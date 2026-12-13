@@ -60,9 +60,12 @@ public final class PowerItem extends Item {
             int y = (int)Math.floor(user.getY()) + random.nextInt(7) - 3;
             BlockPos feet = BlockPos.ofFloored(x, y, z);
             BlockPos head = feet.up();
-            if (world.getBlockState(feet).isAir() && world.getBlockState(head).isAir()
+            if (y > world.getBottomY() && y + 1 < world.getTopY()
+                    && world.getBlockState(feet).isAir() && world.getBlockState(head).isAir()
                     && world.getBlockState(feet.down()).isSolidBlock(world, feet.down())
-                    && world.getBlockState(feet).getFluidState().isEmpty()) {
+                    && world.getBlockState(feet.down()).getFluidState().isEmpty()
+                    && world.getBlockState(feet).getFluidState().isEmpty()
+                    && world.getBlockState(head).getFluidState().isEmpty()) {
                 user.requestTeleport(x + 0.5, y, z + 0.5);
                 return true;
             }
