@@ -164,7 +164,7 @@ public final class PowerCompanions {
             }
             world.spawnParticles(ParticleTypes.REVERSE_PORTAL,cube.getX(),cube.getY(),cube.getZ(),70,.8,.8,.8,.18);
             world.spawnParticles(ParticleTypes.ELECTRIC_SPARK,cube.getX(),cube.getY(),cube.getZ(),35,.6,.6,.6,.12);
-            world.playSound(null,cube.getBlockPos(),SoundEvents.ENTITY_GENERIC_EXPLODE,SoundCategory.PLAYERS,1.2F,.8F);
+            world.playSound(null,cube.getBlockPos(),SoundEvents.ENTITY_GENERIC_EXPLODE.value(),SoundCategory.PLAYERS,1.2F,.8F);
             cube.discard();LIFETIMES.remove(cube.getUuid());return;
         }
         Vec3d step=delta.normalize().multiply(Math.min(.52,distance));
