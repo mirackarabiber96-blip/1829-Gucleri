@@ -14,17 +14,19 @@ public final class GucleriMod implements ModInitializer {
     public static final String MOD_ID = "1829_gucleri";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
-    public static final Item KAYBOLUS = register("kaybolus");
-    public static final Item GLITCH_KUPU = register("glitch_kupu");
-    public static final Item KOPYA_KLON = register("kopya_klon");
-    public static final Item ZAMAN_ATILMASI = register("zaman_atilmasi");
-    public static final Item FREE_LESS = register("free_less");
-    public static final Item HEAS_YILDIRIM_HALKASI = register("heas_yildirim_halkasi");
-    public static final Item AMETIST_KRISTAL_ASASI = register("ametist_kristal_asasi");
-    public static final Item GUC_KITABI = register("1829_guc_kitabi");
+    public static final Item KAYBOLUS = register("kaybolus", PowerItem.Power.KAYBOLUS);
+    public static final Item GLITCH_KUPU = register("glitch_kupu", PowerItem.Power.GLITCH_KUPU);
+    public static final Item KOPYA_KLON = register("kopya_klon", PowerItem.Power.KOPYA_KLON);
+    public static final Item ZAMAN_ATILMASI = register("zaman_atilmasi", PowerItem.Power.ZAMAN_ATILMASI);
+    public static final Item FREE_LESS = register("free_less", PowerItem.Power.FREE_LESS);
+    public static final Item HEAS_YILDIRIM_HALKASI = register("heas_yildirim_halkasi", PowerItem.Power.HEAS_YILDIRIM_HALKASI);
+    public static final Item AMETIST_KRISTAL_ASASI = register("ametist_kristal_asasi", PowerItem.Power.AMETIST_KRISTAL_ASASI);
+    public static final Item GUC_KITABI = Registry.register(Registries.ITEM,
+            Identifier.of(MOD_ID, "1829_guc_kitabi"), new Item(new Item.Settings()));
 
-    private static Item register(String name) {
-        return Registry.register(Registries.ITEM, Identifier.of(MOD_ID, name), new Item(new Item.Settings()));
+    private static Item register(String name, PowerItem.Power power) {
+        return Registry.register(Registries.ITEM, Identifier.of(MOD_ID, name),
+                new PowerItem(new Item.Settings(), power));
     }
 
     @Override
@@ -39,6 +41,6 @@ public final class GucleriMod implements ModInitializer {
             entries.add(AMETIST_KRISTAL_ASASI);
             entries.add(GUC_KITABI);
         });
-        LOGGER.info("1829 Güçleri başlatıldı. İlk 8 eşya kaydedildi.");
+        LOGGER.info("1829 Güçleri: ilk 7 güç etkinleştirildi.");
     }
 }
