@@ -118,10 +118,19 @@ public final class PowerCompanions {
     }
 
     private static void tick(ServerWorld world){
-        for(ItemEntity cube:world.getEntitiesByClass(ItemEntity.class,new net.minecraft.util.math.Box(
-                -3.0E7,-2048,-3.0E7,3.0E7,2048,3.0E7),e->e.getCommandTags().contains(CUBE_TAG)))tickCube(world,cube);
-        for(CopyCloneEntity clone:world.getEntitiesByClass(CopyCloneEntity.class,new net.minecraft.util.math.Box(
-                -3.0E7,-2048,-3.0E7,3.0E7,2048,3.0E7),e->e.getCommandTags().contains(CLONE_TAG)))tickClone(world,clone);
+        // Only scan around online players; the previous world-sized AABB forced
+        // the entity index to consider almost every loaded entity on every tick.
+        for(PlayerEntity player : world.getPlayers()){
+            net.minecraft.util.math.Box scan = player.getBoundingBox().expand(96.0);
+            for(ItemEntity cube : world.getEntitiesByClass(ItemEntity.class, scan,
+                    e -> e.getCommandTags().contains(CUBE_TAG) && owner(world,e) == player)){
+                tickCube(world,cube);
+            }
+            for(CopyCloneEntity clone : world.getEntitiesByClass(CopyCloneEntity.class, scan,
+                    e -> e.getCommandTags().contains(CLONE_TAG) && owner(world,e) == player)){
+                tickClone(world,clone);
+            }
+        }
         tickTasks(world);
         tickBarriers(world);
     }
@@ -187,6 +196,10 @@ public final class PowerCompanions {
         while(it.hasNext()){
             var entry=it.next(); Entity e=world.getEntity(entry.getKey()); Task t=entry.getValue();
             PlayerEntity owner=world.getPlayerByUuid(t.owner());
+            // TASKS is shared by all dimensions. A missing entity in this world
+            // belongs to another world (or is temporarily unloaded), so do not
+            // accidentally erase its active task here.
+            if(e==null)continue;
             if(!(e instanceof LivingEntity target)||!target.isAlive()||owner==null||!owner.isAlive()||t.ticks()<=0){it.remove();continue;}
             if(t.kind().equals("gravity")){
                 Vec3d delta=owner.getPos().add(0,.8,0).subtract(target.getPos());
