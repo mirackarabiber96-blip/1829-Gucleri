@@ -3,6 +3,9 @@ package com.bilgicom.gucleri;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.minecraft.item.Item;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.SpawnGroup;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.item.ItemGroup;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
@@ -13,6 +16,14 @@ import net.minecraft.util.Identifier;
 
 public final class GucleriMod implements ModInitializer {
     public static final String MOD_ID = "1829_gucleri";
+    public static final EntityType<CopyCloneEntity> COPY_CLONE_TYPE = registerCloneType();
+
+    private static EntityType<CopyCloneEntity> registerCloneType() {
+        Identifier id = Identifier.of(MOD_ID, "kopya_klon_entity");
+        RegistryKey<EntityType<?>> key = RegistryKey.of(RegistryKeys.ENTITY_TYPE, id);
+        return Registry.register(Registries.ENTITY_TYPE, id, EntityType.Builder.create(CopyCloneEntity::new, SpawnGroup.CREATURE)
+                .dimensions(0.7F, 1.8F).makeFireImmune().maxTrackingRange(10).build(key));
+    }
 
     public static final Item KAYBOLUS = register("kaybolus", PowerItem.Power.KAYBOLUS);
     public static final Item GLITCH_KUPU = register("glitch_kupu", PowerItem.Power.GLITCH_KUPU);
@@ -61,6 +72,7 @@ public final class GucleriMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        FabricDefaultAttributeRegistry.register(COPY_CLONE_TYPE, CopyCloneEntity.createAttributes());
         PowerCompanions.register();
         RegistryKey<ItemGroup> groupKey = RegistryKey.of(RegistryKeys.ITEM_GROUP, Identifier.of(MOD_ID, "guc_tab"));
         Registry.register(Registries.ITEM_GROUP, groupKey,
