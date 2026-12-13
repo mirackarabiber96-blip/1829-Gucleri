@@ -5,54 +5,86 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
 
 public final class PowerBookScreen extends Screen {
-    private static final String[] POWERS = {
-            "Kayboluş — rastgele konum atlaması",
-            "Glitch Küpü — hedefini avlayan küp",
-            "Kopya Klon — savaşta sana yardım eder",
-            "Zaman Atılması — çevrendekileri yavaşlatır",
-            "Free Less — havada süzülme",
-            "HEAS Yıldırım Halkası — yıldırım çemberi",
-            "Ametist Kristal Asası — ses darbesi",
-            "Faz Atılımı — kısa faz sıçrayışı",
-            "Şok Dalgası — yakındakileri savurur",
-            "Hiçlik Bariyeri — güçlü savunma",
-            "Güneş Patlaması — yakındakileri yakar",
-            "Rüzgâr Sıçrayışı — ileri fırlatır",
-            "Gerçeklik Takası — hedefle yer değiştirir",
-            "Boyutsal Çatlak — çevreye yarık enerjisi salar",
-            "Piksel Çöküşü — hedefleri çevrene çeker",
-            "Yarık Yürüyüşü — ileri mesafe kat eder",
-            "Yerçekimi Kuyusu — düşmanları kendine çeker"
+    private static final String[][] POWERS = {
+        {"Kayboluş","Yakın çevrende güvenli bir noktaya kaybol.","10 sn","Ender incisi + mor boya + obsidyen"},
+        {"Glitch Küpü","Hedefe süzülen küp çarpınca glitch patlaması yapar.","15 sn","Amethyst + redstone + mor boya"},
+        {"Kopya Klon","Sana eşlik eden koruyucu bir kopya çağırır.","35 sn","Totem + amethyst + mor boya"},
+        {"Free Less","4 blok yüksel, beklemeden 6 blok ileri atıl.","20 sn","Feather + slime + mor boya"},
+        {"HEAS Yıldırım Halkası","Çevrendeki sekiz yönde yıldırım indirir.","30 sn","Lightning rod + copper + amethyst"},
+        {"Faz Kontrolü","Baktığın canlıyı 3 saniye boyunca yönlendir.","25 sn","Echo shard + ender pearl + mor boya"},
+        {"Şok Dalgası","Sonic Boom ile yakındaki canlıları savurur.","20 sn","Sculk sensor + gunpowder + amethyst"},
+        {"Hiçlik Bariyeri","2 saniyelik geçici mor bariyer ve koruma sağlar.","30 sn","Glass + obsidian + amethyst"},
+        {"Gerçeklik Takası","Baktığın bloğun kopyasını envanterine alır.","30 sn","Amethyst + diamond + paper"},
+        {"Boyutsal Çatlak","Yakındaki düşmanları havaya savuran çatlak açar.","26 sn","Ender pearl + crying obsidian + dye"},
+        {"Piksel Çöküşü","Hedefi yükseltir, mor yumrukla geriye fırlatır.","35 sn","Nether star + amethyst + gunpowder"},
+        {"Yarık Yürüyüşü","İleri ışınlan, varışta güvenli patlama oluştur.","21 sn","Ender pearl + chorus fruit + obsidian"},
+        {"Yerçekimi Kuyusu","Hedefi blokların içinden çekip 5 sn yanında tutar.","25 sn","Heavy core + amethyst + lead"},
+        {"Zihin Kırılması","Hedefin görüşünü ve dengesini kısa süre bozar.","21 sn","Spider eye + echo shard + dye"},
+        {"Mor Tekillik","Yakındaki canlıları merkezine doğru çeker.","30 sn","Ender eye + amethyst + black dye"},
+        {"Veri Sıçraması","Kısa ve keskin bir boyut atlaması yap.","14 sn","Chorus fruit + redstone + dye"},
+        {"Kod Patlaması","Yakındaki hedeflere mor enerji darbesi gönderir.","26 sn","TNT + amethyst + glowstone"},
+        {"Ters Akış","Hedefi senden uzağa güçlü biçimde savurur.","15 sn","Piston + slime + amethyst"},
+        {"Glitch Kapanı","Hedefi kısa süreliğine yavaşlatıp işaretler.","18 sn","Cobweb + sculk + purple dye"},
+        {"Kod Yağmuru","Yakındaki düşmanlara yukarıdan enerji darbeleri indirir.","25 sn","Dispenser + amethyst + redstone"},
+        {"Boyut Çengeli","Baktığın canlıyı kendine doğru çeker.","21 sn","Fishing rod + ender pearl + dye"},
+        {"Kütle Sıfırlama","Hedefi havada hafifletip süzülmeye zorlar.","20 sn","Feather + phantom membrane + amethyst"},
+        {"Hayalet Adım","Baktığın yönde kısa mesafeli faz geçişi yapar.","11 sn","Ender pearl + glass + dye"},
+        {"Veri Patlaması","Çevrene güçlü bir mor enerji darbesi yayar.","24 sn","Fire charge + amethyst + gunpowder"},
+        {"Çatlak Zırh","Hedefin gücünü ve hareketini geçici azaltır.","18 sn","Anvil + echo shard + dye"},
+        {"Yankı Zinciri","İlk hedefi vurur, yakındaki ikinci hedefe sıçrar.","22 sn","Sculk catalyst + amethyst + redstone"},
+        {"Boşluk Dalgası","Çevrendeki canlıları dışarı doğru fırlatır.","21 sn","Piston + obsidian + purple dye"},
+        {"Piksel Fırtınası","Mor parçacık fırtınasıyla alan hasarı verir.","27 sn","Amethyst cluster + gunpowder + dye"},
+        {"Gerçeklik Çivisi","Baktığın canlıyı kısa süre yerinde sabitler.","18 sn","Iron nugget + chain + amethyst"},
+        {"Faz Kafesi","Hedefi mor faz enerjisiyle kısa süre hapseder.","25 sn","Iron bars + ender pearl + dye"},
+        {"Silinme Alanı","Yakınındaki düşmanları körleştirip zayıflatır.","30 sn","Ink sac + sculk + amethyst"}
     };
 
-    public PowerBookScreen() {
-        super(Text.literal("1829 Güç Kitabı"));
-    }
+    private int page = 0;
+
+    public PowerBookScreen() { super(Text.literal("1829 Güç Kitabı V0.2.0")); }
 
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        this.renderBackground(context, mouseX, mouseY, delta);
-        int left = this.width / 2 - 145;
-        int top = this.height / 2 - 105;
-        int right = this.width / 2 + 145;
-        int bottom = this.height / 2 + 105;
-        context.fill(left, top, right, bottom, 0xEE170D25);
-        context.fill(left + 2, top + 2, right - 2, bottom - 2, 0xEE28143E);
-        context.fill(left + 5, top + 5, right - 5, top + 7, 0xFFB45CFF);
-        context.drawCenteredTextWithShadow(this.textRenderer, "1829 GÜÇ KİTABI", this.width / 2, top + 13, 0xFFE7B7FF);
-        for (int i = 0; i < POWERS.length; i++) {
-            int column = i / 9;
-            int row = i % 9;
-            int x = left + 13 + column * 143;
-            int y = top + 34 + row * 17;
-            context.drawTextWithShadow(this.textRenderer, (i + 1) + ". " + POWERS[i], x, y, 0xFFF4E9FF);
+    public void render(DrawContext context,int mouseX,int mouseY,float delta) {
+        this.renderBackground(context,mouseX,mouseY,delta);
+        int w=Math.min(430,this.width-16), h=Math.min(244,this.height-16);
+        int left=(this.width-w)/2, top=(this.height-h)/2, right=left+w, bottom=top+h;
+        context.fill(left,top,right,bottom,0xF010071E);
+        context.fill(left+3,top+3,right-3,bottom-3,0xF0251042);
+        context.fill(left+5,top+5,right-5,top+8,0xFFB45CFF);
+        context.drawCenteredTextWithShadow(this.textRenderer,"1829 GÜÇ KİTABI • V0.2.0",this.width/2,top+13,0xFFF0D7FF);
+        context.drawCenteredTextWithShadow(this.textRenderer,"Her güç: açıklama • bekleme süresi • üretim tarifi",this.width/2,top+27,0xFFCDB4F5);
+        int cardW=(w-34)/2, cardH=(h-76)/2;
+        for(int i=0;i<4;i++){
+            int index=page*4+i;
+            if(index>=POWERS.length)break;
+            int col=i%2,row=i/2;
+            int x=left+10+col*(cardW+8), y=top+44+row*(cardH+6);
+            context.fill(x,y,x+cardW,y+cardH,0xCC160B2C);
+            context.fill(x,y,x+cardW,y+2,0xFF8F3DCE);
+            String[] p=POWERS[index];
+            context.drawTextWithShadow(this.textRenderer,(index+1)+". "+p[0],x+6,y+6,0xFFFFD7FF);
+            context.drawTextWithShadow(this.textRenderer,p[1],x+6,y+20,0xFFF0E7FF);
+            context.drawTextWithShadow(this.textRenderer,"Cooldown: "+p[2],x+6,y+34,0xFFC9A9FF);
+            context.drawTextWithShadow(this.textRenderer,"Craft: "+p[3],x+6,y+48,0xFFB6E9FF);
         }
-        context.drawCenteredTextWithShadow(this.textRenderer, "Kapatmak için ESC", this.width / 2, bottom - 16, 0xFFBFA8D8);
-        super.render(context, mouseX, mouseY, delta);
+        int pages=(POWERS.length+3)/4;
+        context.drawCenteredTextWithShadow(this.textRenderer,"◀ Önceki",left+52,bottom-18,0xFFE9CCFF);
+        context.drawCenteredTextWithShadow(this.textRenderer,"Sayfa "+(page+1)+" / "+pages,right-52,bottom-18,0xFFE9CCFF);
+        context.drawCenteredTextWithShadow(this.textRenderer,"Sonraki ▶",this.width/2+112,bottom-18,0xFFE9CCFF);
+        super.render(context,mouseX,mouseY,delta);
     }
 
     @Override
-    public boolean shouldPause() {
-        return false;
+    public boolean mouseClicked(double mouseX,double mouseY,int button) {
+        if(button==0){
+            int w=Math.min(430,this.width-16),h=Math.min(244,this.height-16);
+            int left=(this.width-w)/2,bottom=(this.height+h)/2;
+            int pages=(POWERS.length+3)/4;
+            if(mouseY>=bottom-28&&mouseY<=bottom&&mouseX<left+110){page=Math.max(0,page-1);return true;}
+            if(mouseY>=bottom-28&&mouseY<=bottom&&mouseX>this.width/2+65){page=Math.min(pages-1,page+1);return true;}
+        }
+        return super.mouseClicked(mouseX,mouseY,button);
     }
+
+    @Override public boolean shouldPause(){return false;}
 }
