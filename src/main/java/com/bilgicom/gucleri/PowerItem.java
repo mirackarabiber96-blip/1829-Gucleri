@@ -1,25 +1,39 @@
 package com.bilgicom.gucleri;
 
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LightningEntity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.SpawnReason;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Hand;
 import net.minecraft.util.ActionResult;
+import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.Heightmap;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.random.Random;
 import net.minecraft.world.World;
+
+import java.util.Comparator;
 
 public final class PowerItem extends Item {
     public enum Power {
-        KAYBOLUS(200), GLITCH_KUPU(300), KOPYA_KLON(700),
-        ZAMAN_ATILMASI(400), FREE_LESS(500), HEAS_YILDIRIM_HALKASI(600),
-        AMETIST_KRISTAL_ASASI(240), PHASE_DASH(300), SHOCKWAVE(400), VOID_BARRIER(600), SOLAR_FLARE(500), WIND_BURST(240), REALITY_SWAP(500), GLITCH_SHIFT(260), PIXEL_COLLAPSE(600), RIFT_WALK(420), GRAVITY_WELL(600);
+        KAYBOLUS(200), GLITCH_KUPU(300), KOPYA_KLON(700), FREE_LESS(400),
+        HEAS_YILDIRIM_HALKASI(600), FAZ_KONTROLU(500), SHOCKWAVE(400),
+        VOID_BARRIER(600), REALITY_SWAP(600), GLITCH_SHIFT(520),
+        PIXEL_COLLAPSE(700), RIFT_WALK(420), GRAVITY_WELL(500),
+        ZIHIN_KIRILMASI(420), MOR_TEKILLIK(600), VERI_SICRAMASI(280),
+        KOD_PATLAMASI(520), TERS_AKIS(300), GLITCH_KAPANI(360),
+        KOD_YAGMURU(500), BOYUT_CENGELI(420), KUTLE_SIFIRLAMA(400),
+        HAYALET_ADIM(220), VERI_PATLAMASI(480), CATLAK_ZIRH(360),
+        YANKI_ZINCIRI(440), BOSLUK_DALGASI(420), PIKSEL_FIRTINASI(540),
+        GERCEKLIK_CIVISI(360), FAZ_KAFESI(500), SILINME_ALANI(600);
 
-        final int cooldown;
+        public final int cooldown;
         Power(int cooldown) { this.cooldown = cooldown; }
     }
 
@@ -38,312 +52,311 @@ public final class PowerItem extends Item {
             case KAYBOLUS -> vanish(world, user);
             case GLITCH_KUPU -> PowerCompanions.summonCube(world, user);
             case KOPYA_KLON -> PowerCompanions.summonClone(world, user);
-            case ZAMAN_ATILMASI -> timeShift(world, user);
             case FREE_LESS -> freeLess(user);
             case HEAS_YILDIRIM_HALKASI -> lightningRing(world, user);
-            case AMETIST_KRISTAL_ASASI -> amethyst(world, user);
-            case PHASE_DASH -> phaseDash(world, user);
+            case FAZ_KONTROLU -> control(world, user);
             case SHOCKWAVE -> shockwave(world, user);
-            case VOID_BARRIER -> voidBarrier(user);
-            case SOLAR_FLARE -> solarFlare(world, user);
-            case WIND_BURST -> windBurst(world, user);
+            case VOID_BARRIER -> PowerCompanions.makeTemporaryBarrier(world, user);
             case REALITY_SWAP -> realitySwap(world, user);
             case GLITCH_SHIFT -> dimensionalRift(world, user);
             case PIXEL_COLLAPSE -> pixelCollapse(world, user);
             case RIFT_WALK -> riftWalk(world, user);
             case GRAVITY_WELL -> gravityWell(world, user);
+            case ZIHIN_KIRILMASI -> mindBreak(world, user);
+            case MOR_TEKILLIK -> singularity(world, user);
+            case VERI_SICRAMASI -> dataLeap(world, user);
+            case KOD_PATLAMASI -> codeBurst(world, user);
+            case TERS_AKIS -> reverseFlow(world, user);
+            case GLITCH_KAPANI -> glitchTrap(world, user);
+            case KOD_YAGMURU -> codeRain(world, user);
+            case BOYUT_CENGELI -> dimensionHook(world, user);
+            case KUTLE_SIFIRLAMA -> massZero(world, user);
+            case HAYALET_ADIM -> ghostStep(world, user);
+            case VERI_PATLAMASI -> dataExplosion(world, user);
+            case CATLAK_ZIRH -> crackedArmor(world, user);
+            case YANKI_ZINCIRI -> echoChain(world, user);
+            case BOSLUK_DALGASI -> voidWave(world, user);
+            case PIKSEL_FIRTINASI -> pixelStorm(world, user);
+            case GERCEKLIK_CIVISI -> realityPin(world, user);
+            case FAZ_KAFESI -> phaseCage(world, user);
+            case SILINME_ALANI -> eraseField(world, user);
         };
         if (used) user.getItemCooldownManager().set(stack, power.cooldown);
         return ActionResult.SUCCESS;
     }
 
     private boolean vanish(World world, net.minecraft.entity.player.PlayerEntity user) {
-        Random random = world.getRandom();
-        for (int i = 0; i < 24; i++) {
-            double x = user.getX() + random.nextInt(11) - 5;
-            double z = user.getZ() + random.nextInt(11) - 5;
-            int y = (int)Math.floor(user.getY()) + random.nextInt(7) - 3;
+        for (int i = 0; i < 32; i++) {
+            double x = user.getX() + world.getRandom().nextInt(11) - 5;
+            double z = user.getZ() + world.getRandom().nextInt(11) - 5;
+            int y = BlockPos.ofFloored(user.getX(), user.getY(), user.getZ()).getY()
+                    + world.getRandom().nextInt(7) - 3;
             BlockPos feet = BlockPos.ofFloored(x, y, z);
-            BlockPos head = feet.up();
-            if (y > world.getBottomY() && y + 1 < world.getTopY(Heightmap.Type.WORLD_SURFACE, feet.getX(), feet.getZ())
-                    && world.getBlockState(feet).isAir() && world.getBlockState(head).isAir()
-                    && world.getBlockState(feet.down()).isSolidBlock(world, feet.down())
-                    && world.getBlockState(feet.down()).getFluidState().isEmpty()
-                    && world.getBlockState(feet).getFluidState().isEmpty()
-                    && world.getBlockState(head).getFluidState().isEmpty()) {
-                user.requestTeleport(x + 0.5, y, z + 0.5);
+            if (safeSpace(world, feet)) {
+                particles(world, net.minecraft.particle.ParticleTypes.PORTAL, user.getX(), user.getY()+1, user.getZ(), 30);
+                user.requestTeleport(x + .5, y, z + .5);
+                particles(world, net.minecraft.particle.ParticleTypes.REVERSE_PORTAL, x+.5, y+1, z+.5, 36);
                 return true;
             }
         }
         return false;
     }
 
-    private boolean glitch(World world, net.minecraft.entity.player.PlayerEntity user) {
-        LivingEntity target = nearest(world, user, 8.0);
-        if (target == null) return false;
-        damage(world, target, world.getDamageSources().magic(), 8.0F);
-        target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 100, 2));
-        target.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING, 100, 0));
-        return true;
-    }
-
-    private boolean protect(net.minecraft.entity.player.PlayerEntity user) {
-        user.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 300, 1));
-        user.addStatusEffect(new StatusEffectInstance(StatusEffects.ABSORPTION, 300, 2));
-        user.addStatusEffect(new StatusEffectInstance(StatusEffects.REGENERATION, 160, 1));
-        return true;
-    }
-
-    private boolean timeShift(World world, net.minecraft.entity.player.PlayerEntity user) {
-        int affected = 0;
-        for (var entity : world.getOtherEntities(user, user.getBoundingBox().expand(10.0),
-                e -> e instanceof LivingEntity living && living.isAlive())) {
-            ((LivingEntity)entity).addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 160, 3));
-            affected++;
-        }
-        user.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, 160, 1));
-        return affected > 0;
-    }
-
     private boolean freeLess(net.minecraft.entity.player.PlayerEntity user) {
-        user.addStatusEffect(new StatusEffectInstance(StatusEffects.LEVITATION, 50, 1));
-        user.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING, 240, 0));
-        user.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, 240, 1));
+        Vec3d look = user.getRotationVector().normalize();
+        user.addVelocity(0, 1.18, 0);
+        user.addVelocity(look.x * 1.25, 0, look.z * 1.25);
+        user.fallDistance = 0;
+        user.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING, 80, 0));
         return true;
     }
 
     private boolean lightningRing(World world, net.minecraft.entity.player.PlayerEntity user) {
-        int hit = 0;
-        for (var entity : world.getOtherEntities(user, user.getBoundingBox().expand(6.0),
-                e -> e instanceof LivingEntity living && living.isAlive())) {
-            LivingEntity living = (LivingEntity)entity;
-            damage(world, living, world.getDamageSources().lightningBolt(), 6.0F);
-            living.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING, 80, 0));
-            hit++;
+        if (!(world instanceof ServerWorld server)) return false;
+        double[][] dirs = {{1,0},{-1,0},{0,1},{0,-1},{.707,.707},{.707,-.707},{-.707,.707},{-.707,-.707}};
+        for (double[] d : dirs) {
+            LightningEntity bolt = new LightningEntity(EntityType.LIGHTNING_BOLT, world);
+            bolt.refreshPositionAfterTeleport(user.getX()+d[0]*2, user.getY(), user.getZ()+d[1]*2);
+            server.spawnEntity(bolt);
         }
-        return hit > 0;
-    }
-
-    private boolean amethyst(World world, net.minecraft.entity.player.PlayerEntity user) {
-        LivingEntity target = nearest(world, user, 12.0);
-        if (target == null) return false;
-        damage(world, target, world.getDamageSources().sonicBoom(user), 10.0F);
-        target.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 120, 1));
+        particles(world, net.minecraft.particle.ParticleTypes.ELECTRIC_SPARK, user.getX(), user.getY()+1, user.getZ(), 45);
         return true;
     }
 
-
-    private boolean phaseDash(World world, net.minecraft.entity.player.PlayerEntity user) {
-        var direction = user.getRotationVector().normalize();
-        for (int step = 6; step >= 1; step--) {
-            double x = user.getX() + direction.x * step;
-            double y = user.getY() + direction.y * step;
-            double z = user.getZ() + direction.z * step;
-            BlockPos feet = BlockPos.ofFloored(x, y, z);
-            if (world.getBlockState(feet).isAir() && world.getBlockState(feet.up()).isAir()
-                    && world.getBlockState(feet).getFluidState().isEmpty()) {
-                user.requestTeleport(x, y, z);
-                user.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, 50, 1));
-                return true;
-            }
-        }
-        return false;
+    private boolean control(World world, net.minecraft.entity.player.PlayerEntity user) {
+        LivingEntity target = lookedAt(world, user, 18);
+        if (target == null) return false;
+        PowerCompanions.startControl(world, user, target);
+        particles(world, net.minecraft.particle.ParticleTypes.REVERSE_PORTAL, target.getX(), target.getY()+1, target.getZ(), 36);
+        return true;
     }
 
     private boolean shockwave(World world, net.minecraft.entity.player.PlayerEntity user) {
-        int hits = 0;
-        for (var entity : world.getOtherEntities(user, user.getBoundingBox().expand(5.0),
+        int hits=0;
+        for (Entity entity : world.getOtherEntities(user, user.getBoundingBox().expand(6),
                 e -> e instanceof LivingEntity living && living.isAlive())) {
-            LivingEntity target = (LivingEntity) entity;
-            var away = target.getPos().subtract(user.getPos()).normalize();
-            damage(world, target, world.getDamageSources().playerAttack(user), 5.0F);
-            target.addVelocity(away.x * 1.15, 0.45, away.z * 1.15);
+            LivingEntity target=(LivingEntity)entity;
+            Vec3d away=target.getPos().subtract(user.getPos()).normalize();
+            damage(world,target,world.getDamageSources().sonicBoom(user),7);
+            target.addVelocity(away.x*1.25,.55,away.z*1.25);
             hits++;
         }
-        return hits > 0;
+        particles(world, net.minecraft.particle.ParticleTypes.SONIC_BOOM, user.getX(), user.getY()+1, user.getZ(), 1);
+        return hits>0;
     }
-
-    private boolean voidBarrier(net.minecraft.entity.player.PlayerEntity user) {
-        user.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 240, 2));
-        user.addStatusEffect(new StatusEffectInstance(StatusEffects.ABSORPTION, 240, 3));
-        user.addStatusEffect(new StatusEffectInstance(StatusEffects.FIRE_RESISTANCE, 240, 0));
-        return true;
-    }
-
-    private boolean solarFlare(World world, net.minecraft.entity.player.PlayerEntity user) {
-        int hits = 0;
-        for (var entity : world.getOtherEntities(user, user.getBoundingBox().expand(7.0),
-                e -> e instanceof LivingEntity living && living.isAlive())) {
-            LivingEntity target = (LivingEntity) entity;
-            damage(world, target, world.getDamageSources().magic(), 6.0F);
-            target.setOnFireFor(4);
-            target.addStatusEffect(new StatusEffectInstance(StatusEffects.BLINDNESS, 50, 0));
-            hits++;
-        }
-        return hits > 0;
-    }
-
-    private boolean windBurst(World world, net.minecraft.entity.player.PlayerEntity user) {
-        user.addVelocity(user.getRotationVector().x * 1.4, 0.65, user.getRotationVector().z * 1.4);
-        user.fallDistance = 0;
-        user.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING, 100, 0));
-        return true;
-    }
-
 
     private boolean realitySwap(World world, net.minecraft.entity.player.PlayerEntity user) {
-        LivingEntity target = nearest(world, user, 16.0);
-        if (target == null) return false;
-        double px = user.getX(), py = user.getY(), pz = user.getZ();
-        float playerYaw = user.getYaw(), playerPitch = user.getPitch();
-        double tx = target.getX(), ty = target.getY(), tz = target.getZ();
-        float targetYaw = target.getYaw(), targetPitch = target.getPitch();
-        if (!world.getBlockState(BlockPos.ofFloored(tx, ty, tz)).isAir()
-                || !world.getBlockState(BlockPos.ofFloored(tx, ty + 1, tz)).isAir()) return false;
-        user.requestTeleport(tx, ty, tz);
-        target.requestTeleport(px, py, pz);
-        user.setYaw(targetYaw); user.setPitch(targetPitch);
-        target.setYaw(playerYaw); target.setPitch(playerPitch);
-        particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL, px, py + 1, pz, 35, .5, .8, .5, .08);
-        particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL, tx, ty + 1, tz, 35, .5, .8, .5, .08);
-        world.playSound(null, BlockPos.ofFloored(px, py, pz), net.minecraft.sound.SoundEvents.ENTITY_ENDERMAN_TELEPORT,
-                net.minecraft.sound.SoundCategory.PLAYERS, 1.2F, .65F);
+        BlockHitResult hit=user.raycast(24,0,false);
+        if (hit.getType()!=net.minecraft.util.hit.HitResult.Type.BLOCK) return false;
+        var state=world.getBlockState(hit.getBlockPos());
+        if (state.isAir() || state.getBlock().asItem().isEmpty()) return false;
+        ItemStack copy=new ItemStack(state.getBlock().asItem());
+        if (!user.getInventory().insertStack(copy)) user.dropItem(copy,false);
+        particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,
+                hit.getPos().x,hit.getPos().y,hit.getPos().z,28);
+        world.playSound(null,hit.getBlockPos(),net.minecraft.sound.SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,
+                net.minecraft.sound.SoundCategory.PLAYERS,1,.8F);
         return true;
     }
 
-    private boolean glitchShift(World world, net.minecraft.entity.player.PlayerEntity user) {
-        Random random = world.getRandom();
-        for (int attempt = 0; attempt < 40; attempt++) {
-            double angle = random.nextDouble() * Math.PI * 2;
-            double radius = 3 + random.nextDouble() * 9;
-            double x = user.getX() + Math.cos(angle) * radius;
-            double z = user.getZ() + Math.sin(angle) * radius;
-            int y = BlockPos.ofFloored(user.getX(), user.getY(), user.getZ()).getY()
-                    + random.nextInt(7) - 3;
-            BlockPos feet = BlockPos.ofFloored(x, y, z);
-            if (world.getBlockState(feet).isAir() && world.getBlockState(feet.up()).isAir()
-                    && world.getBlockState(feet.down()).isSolidBlock(world, feet.down())
-                    && world.getBlockState(feet).getFluidState().isEmpty()
-                    && world.getBlockState(feet.down()).getFluidState().isEmpty()) {
-                double oldX = user.getX(), oldY = user.getY(), oldZ = user.getZ();
-                particles(world,net.minecraft.particle.ParticleTypes.PORTAL, oldX, oldY + .9, oldZ,
-                        28, .35, .7, .35, .1);
-                user.requestTeleport(x, y, z);
-                particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL, x, y + .9, z,
-                        36, .4, .8, .4, .12);
-                world.playSound(null, feet, net.minecraft.sound.SoundEvents.ENTITY_ENDERMAN_TELEPORT,
-                        net.minecraft.sound.SoundCategory.PLAYERS, 1.0F, 1.4F);
-                return true;
-            }
+    private boolean dimensionalRift(World world, net.minecraft.entity.player.PlayerEntity user) {
+        int hits=0;
+        for (Entity entity:world.getOtherEntities(user,user.getBoundingBox().expand(6),
+                e->e instanceof LivingEntity living && living.isAlive())) {
+            LivingEntity target=(LivingEntity)entity;
+            damage(world,target,world.getDamageSources().magic(),7);
+            target.addVelocity(0,.85,0);
+            target.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS,100,1));
+            particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,target.getX(),target.getY()+1,target.getZ(),22);
+            hits++;
         }
-        return false;
+        particles(world,net.minecraft.particle.ParticleTypes.PORTAL,user.getX(),user.getY()+1,user.getZ(),65);
+        return hits>0;
     }
 
     private boolean pixelCollapse(World world, net.minecraft.entity.player.PlayerEntity user) {
-        var targets = world.getOtherEntities(user, user.getBoundingBox().expand(9.0),
-                e -> e instanceof LivingEntity living && living.isAlive());
-        if (targets.isEmpty()) return false;
-        int moved = 0;
-        for (var entity : targets) {
-            double angle = world.getRandom().nextDouble() * Math.PI * 2;
-            double radius = 2.5 + world.getRandom().nextDouble() * 3.5;
-            double x = user.getX() + Math.cos(angle) * radius;
-            double z = user.getZ() + Math.sin(angle) * radius;
-            int y = BlockPos.ofFloored(user.getX(), user.getY(), user.getZ()).getY();
-            BlockPos feet = BlockPos.ofFloored(x, y, z);
-            if (world.getBlockState(feet).isAir() && world.getBlockState(feet.up()).isAir()
-                    && world.getBlockState(feet.down()).isSolidBlock(world, feet.down())) {
-                particles(world,net.minecraft.particle.ParticleTypes.PORTAL,
-                        entity.getX(), entity.getY() + .8, entity.getZ(), 16, .3, .5, .3, .08);
-                entity.requestTeleport(x, y, z);
-                damage(world, entity, world.getDamageSources().magic(), 4.0F);
-                moved++;
-            }
-        }
-        world.playSound(null, user.getBlockPos(), net.minecraft.sound.SoundEvents.BLOCK_RESPAWN_ANCHOR_CHARGE,
-                net.minecraft.sound.SoundCategory.PLAYERS, 1.1F, .7F);
-        return moved > 0;
-    }
-
-    private boolean riftWalk(World world, net.minecraft.entity.player.PlayerEntity user) {
-        var direction = user.getRotationVector().normalize();
-        double distance = 0;
-        for (double step = 1; step <= 12; step += .5) {
-            double x = user.getX() + direction.x * step;
-            double y = user.getY() + direction.y * step;
-            double z = user.getZ() + direction.z * step;
-            BlockPos feet = BlockPos.ofFloored(x, y, z);
-            if (!world.getBlockState(feet).isAir() || !world.getBlockState(feet.up()).isAir()
-                    || !world.getBlockState(feet).getFluidState().isEmpty()) break;
-            distance = step;
-        }
-        if (distance < 2) return false;
-        double x = user.getX() + direction.x * distance;
-        double y = user.getY() + direction.y * distance;
-        double z = user.getZ() + direction.z * distance;
-        particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,
-                user.getX(), user.getY() + .9, user.getZ(), 40, .35, .7, .35, .08);
-        user.requestTeleport(x, y, z);
-        particles(world,net.minecraft.particle.ParticleTypes.PORTAL, x, y + .9, z,
-                40, .35, .7, .35, .08);
-        world.playSound(null, BlockPos.ofFloored(x, y, z), net.minecraft.sound.SoundEvents.BLOCK_END_PORTAL_SPAWN,
-                net.minecraft.sound.SoundCategory.PLAYERS, .8F, 1.2F);
+        LivingEntity target=lookedAt(world,user,18);
+        if(target==null)return false;
+        PowerCompanions.startPixelPunch(world,user,target);
         return true;
     }
 
-
-    private boolean dimensionalRift(World world, net.minecraft.entity.player.PlayerEntity user) {
-        int affected = 0;
-        double radius = 6.0;
-        for (var entity : world.getOtherEntities(user, user.getBoundingBox().expand(radius),
-                e -> e instanceof LivingEntity living && living.isAlive())) {
-            LivingEntity target = (LivingEntity) entity;
-            damage(world, target, world.getDamageSources().magic(), 7.0F);
-            target.addVelocity(0, 0.9, 0);
-            target.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 100, 1));
-            particles(world, net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,
-                    target.getX(), target.getY() + 0.8, target.getZ(), 24, 0.35, 0.7, 0.35, 0.12);
-            affected++;
+    private boolean riftWalk(World world, net.minecraft.entity.player.PlayerEntity user) {
+        Vec3d look=user.getRotationVector().normalize();
+        double distance=0;
+        for(double step=1;step<=12;step+=.5){
+            BlockPos feet=BlockPos.ofFloored(user.getX()+look.x*step,user.getY()+look.y*step,user.getZ()+look.z*step);
+            if(!safeSpace(world,feet))break;
+            distance=step;
         }
-        particles(world, net.minecraft.particle.ParticleTypes.PORTAL,
-                user.getX(), user.getY() + 1.0, user.getZ(), 70, 1.2, 1.0, 1.2, 0.2);
-        world.playSound(null, user.getBlockPos(), net.minecraft.sound.SoundEvents.BLOCK_END_PORTAL_SPAWN,
-                net.minecraft.sound.SoundCategory.PLAYERS, 1.2F, 0.75F);
+        if(distance<2)return false;
+        double x=user.getX()+look.x*distance,y=user.getY()+look.y*distance,z=user.getZ()+look.z*distance;
+        user.requestTeleport(x,y,z);
+        particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,x,y+1,z,50);
+        world.playSound(null,BlockPos.ofFloored(x,y,z),net.minecraft.sound.SoundEvents.BLOCK_END_PORTAL_SPAWN,
+                net.minecraft.sound.SoundCategory.PLAYERS,1.2F,.7F);
+        for(Entity e:world.getOtherEntities(user,new Box(x-2,y-1,z-2,x+2,y+3,z+2),
+                q->q instanceof LivingEntity living && living.isAlive())){
+            damage(world,e,world.getDamageSources().magic(),6);
+            e.addVelocity(0,.45,0);
+        }
         return true;
     }
 
     private boolean gravityWell(World world, net.minecraft.entity.player.PlayerEntity user) {
-        int hits = 0;
-        for (var entity : world.getOtherEntities(user, user.getBoundingBox().expand(8.0),
-                e -> e instanceof LivingEntity living && living.isAlive())) {
-            LivingEntity target = (LivingEntity) entity;
-            var pull = user.getPos().subtract(target.getPos()).normalize();
-            target.addVelocity(pull.x * 0.85, 0.18, pull.z * 0.85);
-            target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 100, 2));
-            hits++;
+        LivingEntity target=lookedAt(world,user,18);
+        if(target==null)return false;
+        PowerCompanions.startGravityWell(world,user,target);
+        particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,target.getX(),target.getY()+1,target.getZ(),40);
+        return true;
+    }
+
+    private boolean mindBreak(World world, net.minecraft.entity.player.PlayerEntity user) {
+        LivingEntity target=lookedAt(world,user,16); if(target==null)return false;
+        target.addStatusEffect(new StatusEffectInstance(StatusEffects.NAUSEA,140,1));
+        target.addStatusEffect(new StatusEffectInstance(StatusEffects.BLINDNESS,80,0));
+        damage(world,target,world.getDamageSources().magic(),4);
+        particles(world,net.minecraft.particle.ParticleTypes.WITCH,target.getX(),target.getY()+1,target.getZ(),35);
+        return true;
+    }
+    private boolean singularity(World world, net.minecraft.entity.player.PlayerEntity user) {
+        int n=0;
+        for(Entity e:world.getOtherEntities(user,user.getBoundingBox().expand(9),q->q instanceof LivingEntity l&&l.isAlive())){
+            Vec3d v=user.getPos().subtract(e.getPos()).normalize(); e.addVelocity(v.x*.9,.25,v.z*.9); n++;
         }
-        return hits > 0;
+        particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,user.getX(),user.getY()+1,user.getZ(),80);
+        return n>0;
     }
-
-
-    private void damage(World world, net.minecraft.entity.Entity target, net.minecraft.entity.damage.DamageSource source, float amount) {
-        if (world instanceof ServerWorld serverWorld) target.damage(serverWorld, source, amount);
+    private boolean dataLeap(World world, net.minecraft.entity.player.PlayerEntity user) {
+        Vec3d v=user.getRotationVector().normalize();
+        user.requestTeleport(user.getX()+v.x*5,user.getY()+Math.max(-1,Math.min(2,v.y*3)),user.getZ()+v.z*5);
+        particles(world,net.minecraft.particle.ParticleTypes.PORTAL,user.getX(),user.getY()+1,user.getZ(),35);
+        return true;
     }
-
-    private void particles(World world, net.minecraft.particle.SimpleParticleType particle,
-                           double x, double y, double z, int count,
-                           double spreadX, double spreadY, double spreadZ, double speed) {
-        if (world instanceof ServerWorld serverWorld) {
-            serverWorld.spawnParticles(particle, x, y, z, count, spreadX, spreadY, spreadZ, speed);
+    private boolean codeBurst(World world, net.minecraft.entity.player.PlayerEntity user) {
+        return areaDamage(world,user,5,6,1.0);
+    }
+    private boolean reverseFlow(World world, net.minecraft.entity.player.PlayerEntity user) {
+        LivingEntity t=lookedAt(world,user,16); if(t==null)return false;
+        Vec3d v=t.getPos().subtract(user.getPos()).normalize();
+        t.addVelocity(-v.x*1.6,.55,-v.z*1.6);
+        damage(world,t,world.getDamageSources().magic(),3);
+        return true;
+    }
+    private boolean glitchTrap(World world, net.minecraft.entity.player.PlayerEntity user) {
+        LivingEntity t=lookedAt(world,user,16); if(t==null)return false;
+        t.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,100,5));
+        t.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING,100,0));
+        particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,t.getX(),t.getY()+1,t.getZ(),50);
+        return true;
+    }
+    private boolean codeRain(World world, net.minecraft.entity.player.PlayerEntity user) {
+        return areaDamage(world,user,8,4,0.5);
+    }
+    private boolean dimensionHook(World world, net.minecraft.entity.player.PlayerEntity user) {
+        LivingEntity t=lookedAt(world,user,18); if(t==null)return false;
+        Vec3d v=user.getPos().subtract(t.getPos()).normalize();
+        t.addVelocity(v.x*1.3,.35,v.z*1.3);
+        t.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING,100,0));
+        return true;
+    }
+    private boolean massZero(World world, net.minecraft.entity.player.PlayerEntity user) {
+        LivingEntity t=lookedAt(world,user,18); if(t==null)return false;
+        t.addStatusEffect(new StatusEffectInstance(StatusEffects.LEVITATION,80,1));
+        t.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING,120,0));
+        return true;
+    }
+    private boolean ghostStep(World world, net.minecraft.entity.player.PlayerEntity user) {
+        Vec3d v=user.getRotationVector().normalize();
+        for(int i=5;i>=1;i--){
+            BlockPos p=BlockPos.ofFloored(user.getX()+v.x*i,user.getY()+v.y*i,user.getZ()+v.z*i);
+            if(safeSpace(world,p)){user.requestTeleport(p.getX()+.5,p.getY(),p.getZ()+.5);particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,p.getX()+.5,p.getY()+1,p.getZ()+.5,30);return true;}
         }
+        return false;
+    }
+    private boolean dataExplosion(World world, net.minecraft.entity.player.PlayerEntity user) {
+        return areaDamage(world,user,6,8,1.2);
+    }
+    private boolean crackedArmor(World world, net.minecraft.entity.player.PlayerEntity user) {
+        LivingEntity t=lookedAt(world,user,16); if(t==null)return false;
+        t.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS,160,2));
+        t.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,100,1));
+        return true;
+    }
+    private boolean echoChain(World world, net.minecraft.entity.player.PlayerEntity user) {
+        LivingEntity first=lookedAt(world,user,16); if(first==null)return false;
+        damage(world,first,world.getDamageSources().magic(),5);
+        LivingEntity next=world.getOtherEntities(first,first.getBoundingBox().expand(5),
+                e->e instanceof LivingEntity l&&l.isAlive()&&e!=user).stream()
+                .filter(e->e instanceof LivingEntity).map(e->(LivingEntity)e)
+                .min(Comparator.comparingDouble(first::squaredDistanceTo)).orElse(null);
+        if(next!=null){damage(world,next,world.getDamageSources().magic(),5);particles(world,net.minecraft.particle.ParticleTypes.ELECTRIC_SPARK,next.getX(),next.getY()+1,next.getZ(),20);}
+        return true;
+    }
+    private boolean voidWave(World world, net.minecraft.entity.player.PlayerEntity user) {
+        int n=0;
+        for(Entity e:world.getOtherEntities(user,user.getBoundingBox().expand(7),q->q instanceof LivingEntity l&&l.isAlive())){
+            Vec3d v=e.getPos().subtract(user.getPos()).normalize(); e.addVelocity(v.x*1.4,.65,v.z*1.4); n++;
+        }
+        particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,user.getX(),user.getY()+1,user.getZ(),75);
+        return n>0;
+    }
+    private boolean pixelStorm(World world, net.minecraft.entity.player.PlayerEntity user) {
+        particles(world,net.minecraft.particle.ParticleTypes.PORTAL,user.getX(),user.getY()+1,user.getZ(),100);
+        return areaDamage(world,user,7,5,.7);
+    }
+    private boolean realityPin(World world, net.minecraft.entity.player.PlayerEntity user) {
+        LivingEntity t=lookedAt(world,user,18); if(t==null)return false;
+        t.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,120,7));
+        t.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING,120,0));
+        return true;
+    }
+    private boolean phaseCage(World world, net.minecraft.entity.player.PlayerEntity user) {
+        LivingEntity t=lookedAt(world,user,16); if(t==null)return false;
+        t.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,100,4));
+        t.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS,100,1));
+        particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,t.getX(),t.getY()+1,t.getZ(),65);
+        return true;
+    }
+    private boolean eraseField(World world, net.minecraft.entity.player.PlayerEntity user) {
+        int n=0;
+        for(Entity e:world.getOtherEntities(user,user.getBoundingBox().expand(6),q->q instanceof LivingEntity l&&l.isAlive())){
+            LivingEntity t=(LivingEntity)e;
+            t.addStatusEffect(new StatusEffectInstance(StatusEffects.INVISIBILITY,60,0));
+            t.addStatusEffect(new StatusEffectInstance(StatusEffects.BLINDNESS,60,0));
+            damage(world,t,world.getDamageSources().magic(),3); n++;
+        }
+        particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,user.getX(),user.getY()+1,user.getZ(),55);
+        return n>0;
     }
 
-    private LivingEntity nearest(World world, net.minecraft.entity.player.PlayerEntity user, double range) {
-        return world.getOtherEntities(user, user.getBoundingBox().expand(range),
-                e -> e instanceof LivingEntity living && living.isAlive())
-                .stream().filter(e -> e instanceof LivingEntity)
-                .map(e -> (LivingEntity)e)
-                .min((a, b) -> Double.compare(user.squaredDistanceTo(a), user.squaredDistanceTo(b)))
-                .orElse(null);
+    private boolean areaDamage(World world, net.minecraft.entity.player.PlayerEntity user,double radius,float damage,double knockback) {
+        int n=0;
+        for(Entity e:world.getOtherEntities(user,user.getBoundingBox().expand(radius),q->q instanceof LivingEntity l&&l.isAlive())){
+            damage(world,e,world.getDamageSources().magic(),damage);
+            Vec3d v=e.getPos().subtract(user.getPos()).normalize(); e.addVelocity(v.x*knockback,.25,v.z*knockback); n++;
+        }
+        particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,user.getX(),user.getY()+1,user.getZ(),45);
+        return n>0;
+    }
+    private LivingEntity lookedAt(World world, net.minecraft.entity.player.PlayerEntity user,double range) {
+        Vec3d start=user.getCameraPosVec(1), end=start.add(user.getRotationVector().multiply(range));
+        Box box=user.getBoundingBox().stretch(user.getRotationVector().multiply(range)).expand(1.0);
+        return world.getOtherEntities(user,box,e->e instanceof LivingEntity l&&l.isAlive())
+                .stream().map(e->(LivingEntity)e)
+                .filter(e->e.getBoundingBox().expand(.3).raycast(start,end).isPresent())
+                .min(Comparator.comparingDouble(user::squaredDistanceTo)).orElse(null);
+    }
+    private boolean safeSpace(World world,BlockPos feet) {
+        return feet.getY()>world.getBottomY() && world.getBlockState(feet).isAir()
+                && world.getBlockState(feet.up()).isAir()
+                && world.getBlockState(feet.down()).isSolidBlock(world,feet.down())
+                && world.getBlockState(feet).getFluidState().isEmpty();
+    }
+    private void damage(World world,Entity target,net.minecraft.entity.damage.DamageSource source,float amount) {
+        if(world instanceof ServerWorld sw)target.damage(sw,source,amount);
+    }
+    private void particles(World world,net.minecraft.particle.SimpleParticleType type,double x,double y,double z,int count) {
+        if(world instanceof ServerWorld sw)sw.spawnParticles(type,x,y,z,count,.35,.55,.35,.08);
     }
 }
