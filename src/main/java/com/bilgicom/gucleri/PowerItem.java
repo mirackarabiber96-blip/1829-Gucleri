@@ -39,14 +39,14 @@ public final class PowerItem extends Item {
             case GLITCH_KUPU -> PowerCompanions.summonCube(world, user);
             case KOPYA_KLON -> PowerCompanions.summonClone(world, user);
             case ZAMAN_ATILMASI -> timeShift(world, user);
-            case FREE_LESS -> glitchShift(world, user);
+            case FREE_LESS -> freeLess(user);
             case HEAS_YILDIRIM_HALKASI -> lightningRing(world, user);
             case AMETIST_KRISTAL_ASASI -> amethyst(world, user);
             case PHASE_DASH -> phaseDash(world, user);
             case SHOCKWAVE -> shockwave(world, user);
             case VOID_BARRIER -> voidBarrier(user);
             case SOLAR_FLARE -> solarFlare(world, user);
-            case WIND_BURST -> riftWalk(world, user);
+            case WIND_BURST -> windBurst(world, user);
             case REALITY_SWAP -> realitySwap(world, user);
             case GLITCH_SHIFT -> dimensionalRift(world, user);
             case PIXEL_COLLAPSE -> pixelCollapse(world, user);
