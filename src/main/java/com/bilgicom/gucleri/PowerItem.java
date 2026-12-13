@@ -15,7 +15,7 @@ public final class PowerItem extends Item {
     public enum Power {
         KAYBOLUS(200), GLITCH_KUPU(300), KOPYA_KLON(700),
         ZAMAN_ATILMASI(400), FREE_LESS(500), HEAS_YILDIRIM_HALKASI(600),
-        AMETIST_KRISTAL_ASASI(240), PHASE_DASH(300), SHOCKWAVE(400), VOID_BARRIER(600), SOLAR_FLARE(500), WIND_BURST(240), BLOOD_REGEN(700), GRAVITY_WELL(600);
+        AMETIST_KRISTAL_ASASI(240), PHASE_DASH(300), SHOCKWAVE(400), VOID_BARRIER(600), SOLAR_FLARE(500), WIND_BURST(240), REALITY_SWAP(500), GLITCH_SHIFT(260), PIXEL_COLLAPSE(600), RIFT_WALK(420), GRAVITY_WELL(600);
 
         final int cooldown;
         Power(int cooldown) { this.cooldown = cooldown; }
@@ -37,15 +37,18 @@ public final class PowerItem extends Item {
             case GLITCH_KUPU -> PowerCompanions.summonCube(world, user);
             case KOPYA_KLON -> PowerCompanions.summonClone(world, user);
             case ZAMAN_ATILMASI -> timeShift(world, user);
-            case FREE_LESS -> freeLess(user);
+            case FREE_LESS -> glitchShift(world, user);
             case HEAS_YILDIRIM_HALKASI -> lightningRing(world, user);
             case AMETIST_KRISTAL_ASASI -> amethyst(world, user);
             case PHASE_DASH -> phaseDash(world, user);
             case SHOCKWAVE -> shockwave(world, user);
             case VOID_BARRIER -> voidBarrier(user);
             case SOLAR_FLARE -> solarFlare(world, user);
-            case WIND_BURST -> windBurst(world, user);
-            case BLOOD_REGEN -> bloodRegen(user);
+            case WIND_BURST -> riftWalk(world, user);
+            case REALITY_SWAP -> realitySwap(world, user);
+            case GLITCH_SHIFT -> glitchShift(world, user);
+            case PIXEL_COLLAPSE -> pixelCollapse(world, user);
+            case RIFT_WALK -> riftWalk(world, user);
             case GRAVITY_WELL -> gravityWell(world, user);
         };
         if (used) user.getItemCooldownManager().set(this, power.cooldown);
@@ -185,10 +188,104 @@ public final class PowerItem extends Item {
         return true;
     }
 
-    private boolean bloodRegen(net.minecraft.entity.player.PlayerEntity user) {
-        user.addStatusEffect(new StatusEffectInstance(StatusEffects.REGENERATION, 240, 2));
-        user.addStatusEffect(new StatusEffectInstance(StatusEffects.ABSORPTION, 160, 1));
-        user.addStatusEffect(new StatusEffectInstance(StatusEffects.SATURATION, 40, 1));
+
+    private boolean realitySwap(World world, net.minecraft.entity.player.PlayerEntity user) {
+        LivingEntity target = nearest(world, user, 16.0);
+        if (target == null) return false;
+        double px = user.getX(), py = user.getY(), pz = user.getZ();
+        float playerYaw = user.getYaw(), playerPitch = user.getPitch();
+        double tx = target.getX(), ty = target.getY(), tz = target.getZ();
+        float targetYaw = target.getYaw(), targetPitch = target.getPitch();
+        if (!world.getBlockState(BlockPos.ofFloored(tx, ty, tz)).isAir()
+                || !world.getBlockState(BlockPos.ofFloored(tx, ty + 1, tz)).isAir()) return false;
+        user.requestTeleport(tx, ty, tz);
+        target.requestTeleport(px, py, pz);
+        user.setYaw(targetYaw); user.setPitch(targetPitch);
+        target.setYaw(playerYaw); target.setPitch(playerPitch);
+        world.spawnParticles(net.minecraft.particle.ParticleTypes.REVERSE_PORTAL, px, py + 1, pz, 35, .5, .8, .5, .08);
+        world.spawnParticles(net.minecraft.particle.ParticleTypes.REVERSE_PORTAL, tx, ty + 1, tz, 35, .5, .8, .5, .08);
+        world.playSound(null, BlockPos.ofFloored(px, py, pz), net.minecraft.sound.SoundEvents.ENTITY_ENDERMAN_TELEPORT,
+                net.minecraft.sound.SoundCategory.PLAYERS, 1.2F, .65F);
+        return true;
+    }
+
+    private boolean glitchShift(World world, net.minecraft.entity.player.PlayerEntity user) {
+        Random random = world.getRandom();
+        for (int attempt = 0; attempt < 40; attempt++) {
+            double angle = random.nextDouble() * Math.PI * 2;
+            double radius = 3 + random.nextDouble() * 9;
+            double x = user.getX() + Math.cos(angle) * radius;
+            double z = user.getZ() + Math.sin(angle) * radius;
+            int y = BlockPos.ofFloored(user.getX(), user.getY(), user.getZ()).getY()
+                    + random.nextInt(7) - 3;
+            BlockPos feet = BlockPos.ofFloored(x, y, z);
+            if (world.getBlockState(feet).isAir() && world.getBlockState(feet.up()).isAir()
+                    && world.getBlockState(feet.down()).isSolidBlock(world, feet.down())
+                    && world.getBlockState(feet).getFluidState().isEmpty()
+                    && world.getBlockState(feet.down()).getFluidState().isEmpty()) {
+                double oldX = user.getX(), oldY = user.getY(), oldZ = user.getZ();
+                world.spawnParticles(net.minecraft.particle.ParticleTypes.PORTAL, oldX, oldY + .9, oldZ,
+                        28, .35, .7, .35, .1);
+                user.requestTeleport(x, y, z);
+                world.spawnParticles(net.minecraft.particle.ParticleTypes.REVERSE_PORTAL, x, y + .9, z,
+                        36, .4, .8, .4, .12);
+                world.playSound(null, feet, net.minecraft.sound.SoundEvents.ENTITY_ENDERMAN_TELEPORT,
+                        net.minecraft.sound.SoundCategory.PLAYERS, 1.0F, 1.4F);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean pixelCollapse(World world, net.minecraft.entity.player.PlayerEntity user) {
+        var targets = world.getOtherEntities(user, user.getBoundingBox().expand(9.0),
+                e -> e instanceof LivingEntity living && living.isAlive());
+        if (targets.isEmpty()) return false;
+        int moved = 0;
+        for (var entity : targets) {
+            double angle = world.getRandom().nextDouble() * Math.PI * 2;
+            double radius = 2.5 + world.getRandom().nextDouble() * 3.5;
+            double x = user.getX() + Math.cos(angle) * radius;
+            double z = user.getZ() + Math.sin(angle) * radius;
+            int y = BlockPos.ofFloored(user.getX(), user.getY(), user.getZ()).getY();
+            BlockPos feet = BlockPos.ofFloored(x, y, z);
+            if (world.getBlockState(feet).isAir() && world.getBlockState(feet.up()).isAir()
+                    && world.getBlockState(feet.down()).isSolidBlock(world, feet.down())) {
+                world.spawnParticles(net.minecraft.particle.ParticleTypes.PORTAL,
+                        entity.getX(), entity.getY() + .8, entity.getZ(), 16, .3, .5, .3, .08);
+                entity.requestTeleport(x, y, z);
+                entity.damage(world.getDamageSources().magic(), 4.0F);
+                moved++;
+            }
+        }
+        world.playSound(null, user.getBlockPos(), net.minecraft.sound.SoundEvents.BLOCK_RESPAWN_ANCHOR_CHARGE,
+                net.minecraft.sound.SoundCategory.PLAYERS, 1.1F, .7F);
+        return moved > 0;
+    }
+
+    private boolean riftWalk(World world, net.minecraft.entity.player.PlayerEntity user) {
+        var direction = user.getRotationVector().normalize();
+        double distance = 0;
+        for (double step = 1; step <= 12; step += .5) {
+            double x = user.getX() + direction.x * step;
+            double y = user.getY() + direction.y * step;
+            double z = user.getZ() + direction.z * step;
+            BlockPos feet = BlockPos.ofFloored(x, y, z);
+            if (!world.getBlockState(feet).isAir() || !world.getBlockState(feet.up()).isAir()
+                    || !world.getBlockState(feet).getFluidState().isEmpty()) break;
+            distance = step;
+        }
+        if (distance < 2) return false;
+        double x = user.getX() + direction.x * distance;
+        double y = user.getY() + direction.y * distance;
+        double z = user.getZ() + direction.z * distance;
+        world.spawnParticles(net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,
+                user.getX(), user.getY() + .9, user.getZ(), 40, .35, .7, .35, .08);
+        user.requestTeleport(x, y, z);
+        world.spawnParticles(net.minecraft.particle.ParticleTypes.PORTAL, x, y + .9, z,
+                40, .35, .7, .35, .08);
+        world.playSound(null, BlockPos.ofFloored(x, y, z), net.minecraft.sound.SoundEvents.BLOCK_END_PORTAL_SPAWN,
+                net.minecraft.sound.SoundCategory.PLAYERS, .8F, 1.2F);
         return true;
     }
 
