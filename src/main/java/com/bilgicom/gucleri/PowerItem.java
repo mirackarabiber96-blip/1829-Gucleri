@@ -81,7 +81,7 @@ public final class PowerItem extends Item {
     private boolean glitch(World world, net.minecraft.entity.player.PlayerEntity user) {
         LivingEntity target = nearest(world, user, 8.0);
         if (target == null) return false;
-        target.damage(world.getDamageSources().magic(), 8.0F);
+        damage(world, target, world.getDamageSources().magic(), 8.0F);
         target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 100, 2));
         target.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING, 100, 0));
         return true;
@@ -117,7 +117,7 @@ public final class PowerItem extends Item {
         for (var entity : world.getOtherEntities(user, user.getBoundingBox().expand(6.0),
                 e -> e instanceof LivingEntity living && living.isAlive())) {
             LivingEntity living = (LivingEntity)entity;
-            living.damage(world.getDamageSources().lightningBolt(), 6.0F);
+            damage(world, living, world.getDamageSources().lightningBolt(), 6.0F);
             living.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING, 80, 0));
             hit++;
         }
@@ -127,7 +127,7 @@ public final class PowerItem extends Item {
     private boolean amethyst(World world, net.minecraft.entity.player.PlayerEntity user) {
         LivingEntity target = nearest(world, user, 12.0);
         if (target == null) return false;
-        target.damage(world.getDamageSources().sonicBoom(), 10.0F);
+        damage(world, target, world.getDamageSources().sonicBoom(user), 10.0F);
         target.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 120, 1));
         return true;
     }
@@ -156,7 +156,7 @@ public final class PowerItem extends Item {
                 e -> e instanceof LivingEntity living && living.isAlive())) {
             LivingEntity target = (LivingEntity) entity;
             var away = target.getPos().subtract(user.getPos()).normalize();
-            target.damage(world.getDamageSources().playerAttack(user), 5.0F);
+            damage(world, target, world.getDamageSources().playerAttack(user), 5.0F);
             target.addVelocity(away.x * 1.15, 0.45, away.z * 1.15);
             hits++;
         }
@@ -175,7 +175,7 @@ public final class PowerItem extends Item {
         for (var entity : world.getOtherEntities(user, user.getBoundingBox().expand(7.0),
                 e -> e instanceof LivingEntity living && living.isAlive())) {
             LivingEntity target = (LivingEntity) entity;
-            target.damage(world.getDamageSources().magic(), 6.0F);
+            damage(world, target, world.getDamageSources().magic(), 6.0F);
             target.setOnFireFor(4);
             target.addStatusEffect(new StatusEffectInstance(StatusEffects.BLINDNESS, 50, 0));
             hits++;
@@ -204,8 +204,8 @@ public final class PowerItem extends Item {
         target.requestTeleport(px, py, pz);
         user.setYaw(targetYaw); user.setPitch(targetPitch);
         target.setYaw(playerYaw); target.setPitch(playerPitch);
-        world.spawnParticles(net.minecraft.particle.ParticleTypes.REVERSE_PORTAL, px, py + 1, pz, 35, .5, .8, .5, .08);
-        world.spawnParticles(net.minecraft.particle.ParticleTypes.REVERSE_PORTAL, tx, ty + 1, tz, 35, .5, .8, .5, .08);
+        particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL, px, py + 1, pz, 35, .5, .8, .5, .08);
+        particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL, tx, ty + 1, tz, 35, .5, .8, .5, .08);
         world.playSound(null, BlockPos.ofFloored(px, py, pz), net.minecraft.sound.SoundEvents.ENTITY_ENDERMAN_TELEPORT,
                 net.minecraft.sound.SoundCategory.PLAYERS, 1.2F, .65F);
         return true;
@@ -226,10 +226,10 @@ public final class PowerItem extends Item {
                     && world.getBlockState(feet).getFluidState().isEmpty()
                     && world.getBlockState(feet.down()).getFluidState().isEmpty()) {
                 double oldX = user.getX(), oldY = user.getY(), oldZ = user.getZ();
-                world.spawnParticles(net.minecraft.particle.ParticleTypes.PORTAL, oldX, oldY + .9, oldZ,
+                particles(world,net.minecraft.particle.ParticleTypes.PORTAL, oldX, oldY + .9, oldZ,
                         28, .35, .7, .35, .1);
                 user.requestTeleport(x, y, z);
-                world.spawnParticles(net.minecraft.particle.ParticleTypes.REVERSE_PORTAL, x, y + .9, z,
+                particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL, x, y + .9, z,
                         36, .4, .8, .4, .12);
                 world.playSound(null, feet, net.minecraft.sound.SoundEvents.ENTITY_ENDERMAN_TELEPORT,
                         net.minecraft.sound.SoundCategory.PLAYERS, 1.0F, 1.4F);
@@ -253,10 +253,10 @@ public final class PowerItem extends Item {
             BlockPos feet = BlockPos.ofFloored(x, y, z);
             if (world.getBlockState(feet).isAir() && world.getBlockState(feet.up()).isAir()
                     && world.getBlockState(feet.down()).isSolidBlock(world, feet.down())) {
-                world.spawnParticles(net.minecraft.particle.ParticleTypes.PORTAL,
+                particles(world,net.minecraft.particle.ParticleTypes.PORTAL,
                         entity.getX(), entity.getY() + .8, entity.getZ(), 16, .3, .5, .3, .08);
                 entity.requestTeleport(x, y, z);
-                entity.damage(world.getDamageSources().magic(), 4.0F);
+                damage(world, entity, world.getDamageSources().magic(), 4.0F);
                 moved++;
             }
         }
@@ -281,10 +281,10 @@ public final class PowerItem extends Item {
         double x = user.getX() + direction.x * distance;
         double y = user.getY() + direction.y * distance;
         double z = user.getZ() + direction.z * distance;
-        world.spawnParticles(net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,
+        particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,
                 user.getX(), user.getY() + .9, user.getZ(), 40, .35, .7, .35, .08);
         user.requestTeleport(x, y, z);
-        world.spawnParticles(net.minecraft.particle.ParticleTypes.PORTAL, x, y + .9, z,
+        particles(world,net.minecraft.particle.ParticleTypes.PORTAL, x, y + .9, z,
                 40, .35, .7, .35, .08);
         world.playSound(null, BlockPos.ofFloored(x, y, z), net.minecraft.sound.SoundEvents.BLOCK_END_PORTAL_SPAWN,
                 net.minecraft.sound.SoundCategory.PLAYERS, .8F, 1.2F);
@@ -302,6 +302,19 @@ public final class PowerItem extends Item {
             hits++;
         }
         return hits > 0;
+    }
+
+
+    private void damage(World world, LivingEntity target, net.minecraft.entity.damage.DamageSource source, float amount) {
+        if (world instanceof ServerWorld serverWorld) target.damage(serverWorld, source, amount);
+    }
+
+    private void particles(World world, net.minecraft.particle.SimpleParticleType particle,
+                           double x, double y, double z, int count,
+                           double spreadX, double spreadY, double spreadZ, double speed) {
+        if (world instanceof ServerWorld serverWorld) {
+            serverWorld.spawnParticles(particle, x, y, z, count, spreadX, spreadY, spreadZ, speed);
+        }
     }
 
     private LivingEntity nearest(World world, net.minecraft.entity.player.PlayerEntity user, double range) {
