@@ -31,6 +31,7 @@ public final class GucleriMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        PowerCompanions.register();
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.TOOLS).register(entries -> {
             entries.add(KAYBOLUS);
             entries.add(GLITCH_KUPU);
