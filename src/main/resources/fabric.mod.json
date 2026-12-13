@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "1829_gucleri",
+  "version": "${version}",
+  "name": "1829 Güçleri",
+  "description": "Minecraft 1.21.4 için 1829 temalı güç eşyaları.",
+  "authors": ["1829 Güçleri"],
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.bilgicom.gucleri.GucleriMod"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.4",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
