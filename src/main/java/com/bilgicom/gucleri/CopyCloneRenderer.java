@@ -13,7 +13,7 @@ import net.minecraft.client.render.entity.model.EntityModelLayer;
 import net.minecraft.client.render.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Identifier;
 
-public final class CopyCloneRenderer extends MobEntityRenderer<CopyCloneEntity, LivingEntityRenderState> {
+public final class CopyCloneRenderer extends MobEntityRenderer<CopyCloneEntity, LivingEntityRenderState, CopyCloneRenderer.Model> {
     public static final EntityModelLayer MODEL_LAYER = new EntityModelLayer(
             Identifier.of(GucleriMod.MOD_ID, "kopya_klon"), "main");
 
