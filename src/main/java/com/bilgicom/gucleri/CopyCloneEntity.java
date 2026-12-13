@@ -1,7 +1,5 @@
 package com.bilgicom.gucleri;
 
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.entity.EntityRendererFactory;
 import net.minecraft.client.render.entity.MobEntityRenderer;
 import net.minecraft.client.render.entity.model.EntityModel;
@@ -11,7 +9,7 @@ import net.minecraft.client.model.ModelPartBuilder;
 import net.minecraft.client.model.ModelTransform;
 import net.minecraft.client.model.TexturedModelData;
 import net.minecraft.client.model.ModelPartData;
-import net.minecraft.client.render.entity.model.EntityModelLayers;
+import net.minecraft.client.render.entity.model.EntityModelLayer;
 import net.minecraft.client.render.entity.state.LivingEntityRenderState;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.ai.goal.LookAroundGoal;
@@ -29,9 +27,9 @@ import net.minecraft.util.Identifier;
 import net.minecraft.world.World;
 
 public final class CopyCloneEntity extends PathAwareEntity {
+    public static final EntityModelLayer MODEL_LAYER = new EntityModelLayer(Identifier.of(GucleriMod.MOD_ID, "kopya_klon"), "main");
     public CopyCloneEntity(EntityType<? extends PathAwareEntity> type, World world) {
         super(type, world);
-        this.setFireImmune(true);
         this.setPersistent();
     }
 
@@ -93,8 +91,7 @@ public final class CopyCloneEntity extends PathAwareEntity {
 
     public static final class Renderer extends MobEntityRenderer<CopyCloneEntity, LivingEntityRenderState> {
         public Renderer(EntityRendererFactory.Context context) {
-            super(context,new Model(context.getPart(new net.minecraft.client.render.entity.model.EntityModelLayer(
-                    Identifier.of(GucleriMod.MOD_ID,"kopya_klon"),"main"))),.35F);
+            super(context,new Model(context.getPart(MODEL_LAYER)),.35F);
         }
 
         @Override
