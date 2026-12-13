@@ -203,7 +203,7 @@ public final class PowerBookScreen extends Screen {
             String[] p = POWERS[index];
             context.drawTextWithShadow(this.textRenderer, (index + 1) + ". " + p[0], x + 29, y + 10, 0xFFFFD7FF);
             drawWrapped(context, p[1], x + 7, y + 32, cardW - 14, 0xFFF0E7FF, 2);
-            context.drawTextWithShadow(this.textRenderer, "Bekleme: " + p[2], x + 7, y + cardH - 42, 0xFFC9A9FF);
+            context.drawTextWithShadow(this.textRenderer, "Bekleme: " + (PowerItem.Power.values()[index].cooldown / 20) + " sn", x + 7, y + cardH - 42, 0xFFC9A9FF);
             context.drawTextWithShadow(this.textRenderer, "Üretim:", x + 7, y + cardH - 26, 0xFFB6E9FF);
             String[] recipe = recipe(index);
             for (int j = 0; j < recipe.length; j++) {
