@@ -3,6 +3,7 @@ package com.bilgicom.gucleri;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemGroup;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.registry.RegistryKey;
@@ -47,8 +48,7 @@ public final class GucleriMod implements ModInitializer {
     @Override
     public void onInitialize() {
         PowerCompanions.register();
-        RegistryKey<net.minecraft.item.ItemGroup> groupKey =
-                RegistryKey.of(RegistryKeys.ITEM_GROUP, Identifier.of(MOD_ID, "guc_tab"));
+        RegistryKey<ItemGroup> groupKey = RegistryKey.of(RegistryKeys.ITEM_GROUP, Identifier.of(MOD_ID, "guc_tab"));
         Registry.register(Registries.ITEM_GROUP, groupKey,
                 FabricItemGroup.builder()
                         .icon(() -> KAYBOLUS.getDefaultStack())
