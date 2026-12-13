@@ -1,7 +1,6 @@
 package com.bilgicom.gucleri;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.Entity;
@@ -39,18 +38,6 @@ public final class PowerCompanions {
 
     public static void register(){
         ServerTickEvents.END_WORLD_TICK.register(PowerCompanions::tick);
-        UseEntityCallback.EVENT.register((player,world,hand,entity,hit)->{
-            if(world.isClient||hand!=Hand.MAIN_HAND||!(entity instanceof LivingEntity target))return ActionResult.PASS;
-            if(!player.getStackInHand(hand).isOf(GucleriMod.GLITCH_KUPU))return ActionResult.PASS;
-            var cubes=world.getEntitiesByClass(ItemEntity.class,player.getBoundingBox().expand(24),
-                    e->e.getCommandTags().contains(CUBE_TAG)&&e.getCommandTags().contains("owner:"+player.getUuid()));
-            if(cubes.isEmpty())return ActionResult.PASS;
-            ItemEntity cube=cubes.get(0);
-            cube.getCommandTags().stream().filter(t->t.startsWith("target:")).toList().forEach(cube::removeCommandTag);
-            cube.addCommandTag("target:"+target.getUuid());
-            player.sendMessage(Text.literal("§dGlitch Küpü yeni hedefini seçti!"),true);
-            return ActionResult.SUCCESS;
-        });
     }
 
     public static boolean summonCube(World world,PlayerEntity owner){
