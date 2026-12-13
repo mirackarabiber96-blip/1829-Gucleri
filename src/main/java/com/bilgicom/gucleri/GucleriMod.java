@@ -27,7 +27,10 @@ public final class GucleriMod implements ModInitializer {
     public static final Item VOID_BARRIER = register("void_barrier", PowerItem.Power.VOID_BARRIER);
     public static final Item SOLAR_FLARE = register("solar_flare", PowerItem.Power.SOLAR_FLARE);
     public static final Item WIND_BURST = register("wind_burst", PowerItem.Power.WIND_BURST);
-    public static final Item BLOOD_REGEN = register("blood_regen", PowerItem.Power.BLOOD_REGEN);
+    public static final Item REALITY_SWAP = register("reality_swap", PowerItem.Power.REALITY_SWAP);
+    public static final Item GLITCH_SHIFT = register("glitch_shift", PowerItem.Power.GLITCH_SHIFT);
+    public static final Item PIXEL_COLLAPSE = register("pixel_collapse", PowerItem.Power.PIXEL_COLLAPSE);
+    public static final Item RIFT_WALK = register("rift_walk", PowerItem.Power.RIFT_WALK);
     public static final Item GRAVITY_WELL = register("gravity_well", PowerItem.Power.GRAVITY_WELL);
     public static final Item GUC_KITABI = Registry.register(Registries.ITEM,
             Identifier.of(MOD_ID, "1829_guc_kitabi"), new Item(new Item.Settings()));
@@ -53,10 +56,13 @@ public final class GucleriMod implements ModInitializer {
             entries.add(VOID_BARRIER);
             entries.add(SOLAR_FLARE);
             entries.add(WIND_BURST);
-            entries.add(BLOOD_REGEN);
+            entries.add(REALITY_SWAP);
+            entries.add(GLITCH_SHIFT);
+            entries.add(PIXEL_COLLAPSE);
+            entries.add(RIFT_WALK);
             entries.add(GRAVITY_WELL);
             entries.add(GUC_KITABI);
         });
-        LOGGER.info("1829 Güçleri: ilk 14 güç etkinleştirildi.");
+        LOGGER.info("1829 Güçleri: ilk 17 farklı güç mekaniği etkinleştirildi.");
     }
 }
