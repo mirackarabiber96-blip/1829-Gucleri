@@ -1,20 +1,17 @@
 package com.bilgicom.gucleri;
 
 import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.minecraft.item.Item;
-import net.minecraft.item.ItemGroups;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
+import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 public final class GucleriMod implements ModInitializer {
     public static final String MOD_ID = "1829_gucleri";
-    public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
     public static final Item KAYBOLUS = register("kaybolus", PowerItem.Power.KAYBOLUS);
     public static final Item GLITCH_KUPU = register("glitch_kupu", PowerItem.Power.GLITCH_KUPU);
@@ -23,7 +20,6 @@ public final class GucleriMod implements ModInitializer {
     public static final Item FREE_LESS = register("free_less", PowerItem.Power.FREE_LESS);
     public static final Item HEAS_YILDIRIM_HALKASI = register("heas_yildirim_halkasi", PowerItem.Power.HEAS_YILDIRIM_HALKASI);
     public static final Item AMETIST_KRISTAL_ASASI = register("ametist_kristal_asasi", PowerItem.Power.AMETIST_KRISTAL_ASASI);
-
     public static final Item PHASE_DASH = register("phase_dash", PowerItem.Power.PHASE_DASH);
     public static final Item SHOCKWAVE = register("shockwave", PowerItem.Power.SHOCKWAVE);
     public static final Item VOID_BARRIER = register("void_barrier", PowerItem.Power.VOID_BARRIER);
@@ -39,8 +35,7 @@ public final class GucleriMod implements ModInitializer {
     private static Item register(String name, PowerItem.Power power) {
         Identifier id = Identifier.of(MOD_ID, name);
         RegistryKey<Item> key = RegistryKey.of(RegistryKeys.ITEM, id);
-        return Registry.register(Registries.ITEM, id,
-                new PowerItem(new Item.Settings().registryKey(key), power));
+        return Registry.register(Registries.ITEM, id, new PowerItem(new Item.Settings().registryKey(key), power));
     }
 
     private static Item registerSimple(String name) {
@@ -52,26 +47,31 @@ public final class GucleriMod implements ModInitializer {
     @Override
     public void onInitialize() {
         PowerCompanions.register();
-        ItemGroupEvents.modifyEntriesEvent(ItemGroups.TOOLS).register(entries -> {
-            entries.add(KAYBOLUS);
-            entries.add(GLITCH_KUPU);
-            entries.add(KOPYA_KLON);
-            entries.add(ZAMAN_ATILMASI);
-            entries.add(FREE_LESS);
-            entries.add(HEAS_YILDIRIM_HALKASI);
-            entries.add(AMETIST_KRISTAL_ASASI);
-            entries.add(PHASE_DASH);
-            entries.add(SHOCKWAVE);
-            entries.add(VOID_BARRIER);
-            entries.add(SOLAR_FLARE);
-            entries.add(WIND_BURST);
-            entries.add(REALITY_SWAP);
-            entries.add(GLITCH_SHIFT);
-            entries.add(PIXEL_COLLAPSE);
-            entries.add(RIFT_WALK);
-            entries.add(GRAVITY_WELL);
-            entries.add(GUC_KITABI);
-        });
-        LOGGER.info("1829 Güçleri: ilk 17 farklı güç mekaniği etkinleştirildi.");
+        RegistryKey<net.minecraft.item.ItemGroup> groupKey =
+                RegistryKey.of(RegistryKeys.ITEM_GROUP, Identifier.of(MOD_ID, "guc_tab"));
+        Registry.register(Registries.ITEM_GROUP, groupKey,
+                FabricItemGroup.builder()
+                        .icon(() -> KAYBOLUS.getDefaultStack())
+                        .displayName(Text.literal("1829 Güçleri"))
+                        .entries((context, entries) -> {
+                            entries.add(GUC_KITABI);
+                            entries.add(KAYBOLUS);
+                            entries.add(GLITCH_KUPU);
+                            entries.add(KOPYA_KLON);
+                            entries.add(ZAMAN_ATILMASI);
+                            entries.add(FREE_LESS);
+                            entries.add(HEAS_YILDIRIM_HALKASI);
+                            entries.add(AMETIST_KRISTAL_ASASI);
+                            entries.add(PHASE_DASH);
+                            entries.add(SHOCKWAVE);
+                            entries.add(VOID_BARRIER);
+                            entries.add(SOLAR_FLARE);
+                            entries.add(WIND_BURST);
+                            entries.add(REALITY_SWAP);
+                            entries.add(GLITCH_SHIFT);
+                            entries.add(PIXEL_COLLAPSE);
+                            entries.add(RIFT_WALK);
+                            entries.add(GRAVITY_WELL);
+                        }).build());
     }
 }
