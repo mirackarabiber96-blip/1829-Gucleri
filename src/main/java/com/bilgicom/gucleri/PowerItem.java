@@ -48,7 +48,7 @@ public final class PowerItem extends Item {
             case SOLAR_FLARE -> solarFlare(world, user);
             case WIND_BURST -> riftWalk(world, user);
             case REALITY_SWAP -> realitySwap(world, user);
-            case GLITCH_SHIFT -> glitchShift(world, user);
+            case GLITCH_SHIFT -> dimensionalRift(world, user);
             case PIXEL_COLLAPSE -> pixelCollapse(world, user);
             case RIFT_WALK -> riftWalk(world, user);
             case GRAVITY_WELL -> gravityWell(world, user);
@@ -288,6 +288,27 @@ public final class PowerItem extends Item {
                 40, .35, .7, .35, .08);
         world.playSound(null, BlockPos.ofFloored(x, y, z), net.minecraft.sound.SoundEvents.BLOCK_END_PORTAL_SPAWN,
                 net.minecraft.sound.SoundCategory.PLAYERS, .8F, 1.2F);
+        return true;
+    }
+
+
+    private boolean dimensionalRift(World world, net.minecraft.entity.player.PlayerEntity user) {
+        int affected = 0;
+        double radius = 6.0;
+        for (var entity : world.getOtherEntities(user, user.getBoundingBox().expand(radius),
+                e -> e instanceof LivingEntity living && living.isAlive())) {
+            LivingEntity target = (LivingEntity) entity;
+            damage(world, target, world.getDamageSources().magic(), 7.0F);
+            target.addVelocity(0, 0.9, 0);
+            target.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 100, 1));
+            particles(world, net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,
+                    target.getX(), target.getY() + 0.8, target.getZ(), 24, 0.35, 0.7, 0.35, 0.12);
+            affected++;
+        }
+        particles(world, net.minecraft.particle.ParticleTypes.PORTAL,
+                user.getX(), user.getY() + 1.0, user.getZ(), 70, 1.2, 1.0, 1.2, 0.2);
+        world.playSound(null, user.getBlockPos(), net.minecraft.sound.SoundEvents.BLOCK_END_PORTAL_SPAWN,
+                net.minecraft.sound.SoundCategory.PLAYERS, 1.2F, 0.75F);
         return true;
     }
 
