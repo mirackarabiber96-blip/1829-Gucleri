@@ -7,7 +7,7 @@ import net.minecraft.block.Blocks;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.FallingBlockEntity;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.mob.ZombieEntity;
+
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.item.ItemStack;
@@ -71,13 +71,11 @@ public final class PowerCompanions {
 
     public static boolean summonClone(World world,PlayerEntity owner){
         if(world.isClient||!(world instanceof ServerWorld sw))return false;
-        ZombieEntity clone=new ZombieEntity(sw);
+        CopyCloneEntity clone=new CopyCloneEntity(GucleriMod.COPY_CLONE_TYPE,sw);
         clone.refreshPositionAndAngles(owner.getX()+1.2,owner.getY(),owner.getZ()+.5,owner.getYaw(),0);
-        clone.setBaby(false);
         clone.setCustomName(Text.literal("Kopya Klon"));
         clone.setCustomNameVisible(false);
         clone.setPersistent();
-        clone.setCanPickUpLoot(false);
         clone.addCommandTag(CLONE_TAG);
         clone.addCommandTag("owner:"+owner.getUuid());
         if(!sw.spawnEntity(clone))return false;
@@ -136,7 +134,7 @@ public final class PowerCompanions {
     private static void tick(ServerWorld world){
         for(ItemEntity cube:world.getEntitiesByClass(ItemEntity.class,new net.minecraft.util.math.Box(
                 -3.0E7,-2048,-3.0E7,3.0E7,2048,3.0E7),e->e.getCommandTags().contains(CUBE_TAG)))tickCube(world,cube);
-        for(ZombieEntity clone:world.getEntitiesByClass(ZombieEntity.class,new net.minecraft.util.math.Box(
+        for(CopyCloneEntity clone:world.getEntitiesByClass(CopyCloneEntity.class,new net.minecraft.util.math.Box(
                 -3.0E7,-2048,-3.0E7,3.0E7,2048,3.0E7),e->e.getCommandTags().contains(CLONE_TAG)))tickClone(world,clone);
         tickTasks(world);
         tickBarriers(world);
@@ -176,12 +174,10 @@ public final class PowerCompanions {
         if(!countdown(cube))cube.discard();
     }
 
-    private static void tickClone(ServerWorld world,ZombieEntity clone){
+    private static void tickClone(ServerWorld world,CopyCloneEntity clone){
         if(!alive(clone))return;
         PlayerEntity owner=owner(world,clone);
         if(owner==null||!owner.isAlive()){clone.discard();LIFETIMES.remove(clone.getUuid());return;}
-        clone.setFireTicks(0);
-        clone.extinguish();
         LivingEntity target=owner.getAttacking();
         if(target==null||!target.isAlive())target=owner.getAttacker();
         if(target!=null&&target.isAlive()&&target!=owner){
