@@ -1,6 +1,8 @@
 package com.bilgicom.gucleri;
 
 import net.minecraft.entity.Entity;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.CropBlock;
 import net.minecraft.entity.LightningEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.EntityType;
@@ -33,74 +35,7 @@ public final class PowerItem extends Item {
         YANKI_ZINCIRI(440), BOSLUK_DALGASI(420), PIKSEL_FIRTINASI(540),
         GERCEKLIK_CIVISI(360), FAZ_KAFESI(500), SILINME_ALANI(600),
         GOLGE_IZI(260),
-        MOR_CARPISMA(320),
-        BOSLUK_DIKENLERI(420),
-        VERI_SURGUNU(480),
-        CIFT_YARIK(520),
-        KIRIK_YANSIMA(360),
-        HATA_SARMALI(400),
-        PIKSEL_KANCASI(440),
-        KOD_MUHRU(300),
-        SONSUZ_BASAMAK(540),
-        CATLAK_PATIKA(380),
-        YANKI_KAPANI(420),
-        BOYUT_DALGASI(500),
-        KARANLIK_YORUNGE(460),
-        PARCACIK_KASIRGASI(600),
-        SILK_KOPYA(700),
-        GLITCH_MIZRAGI(520),
-        MOR_DEPREM(480),
-        GERCEKLIK_KISKACI(560),
-        BOSLUK_YIRTIGI(420),
-        KARANLIK_IGNE(360),
-        VERI_SOKUMU(440),
-        FAZ_PATIKA(300),
-        YANKI_CARPMASI(380),
-        MOR_CEMBER(460),
-        COKEN_ALAN(500),
-        KOD_ZINCIRI(520),
-        BOYUT_DUGUMU(400),
-        GLITCH_KIRBACI(420),
-        KIRIK_ZEMIN(480),
-        HAYALET_KIVILCIM(360),
-        SILINME_DARBESI(540),
-        VERI_FIRTINASI(580),
-        MOR_PRIZMA(420),
-        BOSLUK_MUHRU(500),
-        CATLAK_KALKAN(460),
-        FAZ_DALGASI(340),
-        KARANLIK_TUNEL(420),
-        PIKSEL_KAPANI(500),
-        YANKI_SICRAMASI(360),
-        GLITCH_KIVILCIMI(380),
-        KOD_CEKIMI(440),
-        BOYUT_SARSINTISI(520),
-        MOR_SURUKLENME(480),
-        VERI_KAFESI(560),
-        BOSLUK_OKU(420),
-        CARPIK_YANKI(500),
-        HAYALET_PATLAMA(540),
-        CATLAK_MIZRAK(600),
-        SILIK_YORUNGE(460),
-        KIRILMA_NOKTASI(420),
-        MOR_TIRPAN(380),
-        KOD_BOZUMU(520),
-        PIKSEL_CEKIRDEGI(440),
-        YANKI_PERDESI(500),
-        BOYUT_KIRBACI(480),
-        KARANLIK_KURE(420),
-        VERI_ATIMI(560),
-        GLITCH_SARMALI(600),
-        BOSLUK_SICRAYISI(400),
-        FAZ_KIRILMASI(520),
-        MOR_COKUS(460),
-        CATLAK_DALGASI(580),
-        SILINME_ZINCIRI(540),
-        KOPYA_YANSIMA(500),
-        GERCEKLIK_CATLAGI(440),
-        KOD_FIRTINASI(520),
-        PIKSEL_MUHRU(440),
-        BOYUT_PATIKA(520);
+        ;
 
         public final int cooldown;
         Power(int cooldown) { this.cooldown = cooldown; }
@@ -149,7 +84,11 @@ public final class PowerItem extends Item {
             case GERCEKLIK_CIVISI -> realityPin(world, user);
             case FAZ_KAFESI -> phaseCage(world, user);
             case SILINME_ALANI -> eraseField(world, user);
-            default -> extraPower(world, user, power);
+            case VERI_TARAMASI -> dataScan(world, user);
+            case PIKSEL_HASADI -> pixelHarvest(world, user);
+            case HATA_SILGECI -> glitchEraser(world, user);
+            case MOR_YAKALAYICI -> purpleCollector(world, user);
+            case YANKI_KESICI -> echoCutter(world, user);
         };
         if (used) user.getItemCooldownManager().set(stack, power.cooldown);
         return ActionResult.SUCCESS;
@@ -401,51 +340,100 @@ public final class PowerItem extends Item {
     }
 
 
-    private boolean extraPower(World world, net.minecraft.entity.player.PlayerEntity user, Power power) {
-        int index = power.ordinal() - 31;
-        int variant = index % 23;
-        int cycle = index / 23;
-        float hit = 4.0F + cycle * 1.5F;
-        double radius = 4.0 + (variant % 4) + cycle;
-        LivingEntity target = lookedAt(world, user, 18.0);
-        switch (variant) {
-            case 0 -> { if (target == null) return false; damage(world,target,world.getDamageSources().magic(),hit); target.addVelocity(0,.55,-.2); }
-            case 1 -> { if (target == null) return false; target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,80+cycle*20,3)); target.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING,100,0)); }
-            case 2 -> { if (target == null) return false; target.addStatusEffect(new StatusEffectInstance(StatusEffects.LEVITATION,45+cycle*10,1)); damage(world,target,world.getDamageSources().magic(),hit); }
-            case 3 -> { return areaPull(world,user,radius,.55+cycle*.08); }
-            case 4 -> { return areaPush(world,user,radius,1.0+cycle*.15); }
-            case 5 -> { user.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE,100+cycle*40,1)); user.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED,100+cycle*40,1)); }
-            case 6 -> { Vec3d v=user.getRotationVector().normalize(); user.requestTeleport(user.getX()+v.x*(3+cycle),user.getY()+v.y*(3+cycle),user.getZ()+v.z*(3+cycle)); }
-            case 7 -> { if (target == null) return false; Vec3d away=target.getPos().subtract(user.getPos()).normalize(); target.addVelocity(away.x*(1.1+cycle*.2),.5,away.z*(1.1+cycle*.2)); }
-            case 8 -> { if (target == null) return false; target.requestTeleport(target.getX(),target.getY()+2+cycle,target.getZ()); particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,target.getX(),target.getY()+1,target.getZ(),32); }
-            case 9 -> { user.addStatusEffect(new StatusEffectInstance(StatusEffects.INVISIBILITY,60+cycle*20,0)); user.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED,100,1)); }
-            case 10 -> { return areaDamage(world,user,radius,hit,0.45+cycle*.1); }
-            case 11 -> { if (target == null) return false; target.addStatusEffect(new StatusEffectInstance(StatusEffects.BLINDNESS,60+cycle*20,0)); target.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS,100,1)); }
-            case 12 -> { if (target == null) return false; Vec3d side=user.getRotationVector().rotateY((float)Math.PI/2).normalize(); target.addVelocity(side.x*(1.2+cycle*.2),.25,side.z*(1.2+cycle*.2)); }
-            case 13 -> { if (target == null) return false; Vec3d v=user.getRotationVector().normalize(); user.requestTeleport(target.getX()-v.x*2,target.getY(),target.getZ()-v.z*2); }
-            case 14 -> { int n=0; for(Entity e:world.getOtherEntities(user,user.getBoundingBox().expand(radius),q->q instanceof LivingEntity l&&l.isAlive())) { ((LivingEntity)e).addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,80+cycle*20,1)); n++; } return n>0; }
-            case 15 -> { return PowerCompanions.makeTemporaryBarrier(world,user); }
-            case 16 -> { if (target == null) return false; Vec3d v=user.getPos().subtract(target.getPos()).normalize(); target.addVelocity(v.x*(.9+cycle*.2),.3,v.z*(.9+cycle*.2)); }
-            case 17 -> { if (target == null) return false; damage(world,target,world.getDamageSources().magic(),hit+2); target.addVelocity(0,1.0+cycle*.1,0); }
-            case 18 -> { return vanish(world,user); }
-            case 19 -> { user.addStatusEffect(new StatusEffectInstance(StatusEffects.ABSORPTION,160,2+cycle)); user.addStatusEffect(new StatusEffectInstance(StatusEffects.FIRE_RESISTANCE,120,0)); }
-            case 20 -> { if (target == null) return false; target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,100+cycle*20,6)); target.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING,100,0)); }
-            case 21 -> { return areaDamage(world,user,radius+2,hit+1,1.1); }
-            case 22 -> { if (target == null) return false; target.addStatusEffect(new StatusEffectInstance(StatusEffects.LEVITATION,70+cycle*10,0)); target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING,100,0)); }
+
+    // Finds nearby ore blocks and briefly marks their exact positions with purple particles.
+    private boolean dataScan(World world, net.minecraft.entity.player.PlayerEntity user) {
+        if (!(world instanceof ServerWorld sw)) return false;
+        int found = 0;
+        BlockPos center = user.getBlockPos();
+        for (BlockPos pos : BlockPos.iterate(center.add(-8,-6,-8), center.add(8,6,8))) {
+            var state = sw.getBlockState(pos);
+            if (state.isOf(Blocks.COAL_ORE) || state.isOf(Blocks.DEEPSLATE_COAL_ORE)
+                    || state.isOf(Blocks.IRON_ORE) || state.isOf(Blocks.DEEPSLATE_IRON_ORE)
+                    || state.isOf(Blocks.COPPER_ORE) || state.isOf(Blocks.DEEPSLATE_COPPER_ORE)
+                    || state.isOf(Blocks.GOLD_ORE) || state.isOf(Blocks.DEEPSLATE_GOLD_ORE)
+                    || state.isOf(Blocks.REDSTONE_ORE) || state.isOf(Blocks.DEEPSLATE_REDSTONE_ORE)
+                    || state.isOf(Blocks.LAPIS_ORE) || state.isOf(Blocks.DEEPSLATE_LAPIS_ORE)
+                    || state.isOf(Blocks.DIAMOND_ORE) || state.isOf(Blocks.DEEPSLATE_DIAMOND_ORE)
+                    || state.isOf(Blocks.EMERALD_ORE) || state.isOf(Blocks.DEEPSLATE_EMERALD_ORE)
+                    || state.isOf(Blocks.ANCIENT_DEBRIS)) {
+                sw.spawnParticles(net.minecraft.particle.ParticleTypes.END_ROD,
+                        pos.getX()+.5, pos.getY()+.5, pos.getZ()+.5, 5, .18,.18,.18,.01);
+                found++;
+            }
         }
-        particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,user.getX(),user.getY()+1,user.getZ(),45);
-        return true;
+        particles(world, net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,
+                user.getX(), user.getY()+1, user.getZ(), 24);
+        return found > 0;
     }
 
-    private boolean areaPull(World world, net.minecraft.entity.player.PlayerEntity user, double radius, double strength) {
-        int n=0; for(Entity e:world.getOtherEntities(user,user.getBoundingBox().expand(radius),q->q instanceof LivingEntity l&&l.isAlive())) {
-            Vec3d v=user.getPos().subtract(e.getPos()).normalize(); e.addVelocity(v.x*strength,.2,v.z*strength); n++;
-        } particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,user.getX(),user.getY()+1,user.getZ(),60); return n>0;
+    // Harvests only fully-grown crops in a small 5x5 area around the targeted block.
+    private boolean pixelHarvest(World world, net.minecraft.entity.player.PlayerEntity user) {
+        if (!(world instanceof ServerWorld sw)) return false;
+        var hit = user.raycast(12, 0, false);
+        if (!(hit instanceof BlockHitResult blockHit)) return false;
+        BlockPos center = blockHit.getBlockPos();
+        int harvested = 0;
+        for (BlockPos pos : BlockPos.iterate(center.add(-2,-1,-2), center.add(2,1,2))) {
+            var state = sw.getBlockState(pos);
+            if (state.getBlock() instanceof CropBlock crop
+                    && state.get(crop.getAgeProperty()) >= crop.getMaxAge()) {
+                if (sw.breakBlock(pos, true, user)) harvested++;
+            }
+        }
+        particles(world, net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,
+                center.getX()+.5, center.getY()+.5, center.getZ()+.5, 28);
+        return harvested > 0;
     }
-    private boolean areaPush(World world, net.minecraft.entity.player.PlayerEntity user, double radius, double strength) {
-        int n=0; for(Entity e:world.getOtherEntities(user,user.getBoundingBox().expand(radius),q->q instanceof LivingEntity l&&l.isAlive())) {
-            Vec3d v=e.getPos().subtract(user.getPos()).normalize(); e.addVelocity(v.x*strength,.45,v.z*strength); n++;
-        } particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,user.getX(),user.getY()+1,user.getZ(),60); return n>0;
+
+    // Erases fire blocks in a modest radius without damaging terrain or entities.
+    private boolean glitchEraser(World world, net.minecraft.entity.player.PlayerEntity user) {
+        if (!(world instanceof ServerWorld sw)) return false;
+        BlockPos center = user.getBlockPos();
+        int removed = 0;
+        for (BlockPos pos : BlockPos.iterate(center.add(-5,-3,-5), center.add(5,3,5))) {
+            var state = sw.getBlockState(pos);
+            if (state.isOf(Blocks.FIRE) || state.isOf(Blocks.SOUL_FIRE)) {
+                sw.removeBlock(pos, false);
+                removed++;
+            }
+        }
+        particles(world, net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,
+                user.getX(), user.getY()+1, user.getZ(), 32);
+        return removed > 0;
+    }
+
+    // Pulls loose item entities into the player's inventory; it does not affect mobs.
+    private boolean purpleCollector(World world, net.minecraft.entity.player.PlayerEntity user) {
+        int collected = 0;
+        for (Entity entity : world.getOtherEntities(user, user.getBoundingBox().expand(8),
+                e -> e instanceof net.minecraft.entity.ItemEntity)) {
+            net.minecraft.entity.ItemEntity item = (net.minecraft.entity.ItemEntity) entity;
+            ItemStack moving = item.getStack().copy();
+            if (user.getInventory().insertStack(moving)) {
+                item.discard();
+                collected++;
+            } else if (moving.getCount() != item.getStack().getCount()) {
+                item.setStack(moving);
+                collected++;
+            }
+        }
+        particles(world, net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,
+                user.getX(), user.getY()+1, user.getZ(), 26);
+        return collected > 0;
+    }
+
+    // Cancels nearby hostile projectiles without affecting living entities or blocks.
+    private boolean echoCutter(World world, net.minecraft.entity.player.PlayerEntity user) {
+        int cleared = 0;
+        for (Entity entity : world.getOtherEntities(user, user.getBoundingBox().expand(7),
+                e -> e instanceof net.minecraft.entity.projectile.ProjectileEntity)) {
+            entity.discard();
+            cleared++;
+        }
+        particles(world, net.minecraft.particle.ParticleTypes.END_ROD,
+                user.getX(), user.getY()+1, user.getZ(), 30);
+        return cleared > 0;
     }
 
     private boolean areaDamage(World world, net.minecraft.entity.player.PlayerEntity user,double radius,float damage,double knockback) {
