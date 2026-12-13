@@ -108,7 +108,7 @@ public final class PowerCompanions {
         Vec3d delta = target.getBoundingBox().getCenter().subtract(cube.getPos());
         double distance = delta.length();
         if (distance < 1.15) {
-            target.damage(world.getDamageSources().magic(), 9.0F);
+            target.damage(world, world.getDamageSources().magic(), 9.0F);
             target.addVelocity(0, 0.32, 0);
             world.spawnParticles(ParticleTypes.PORTAL, cube.getX(), cube.getY() + 0.35, cube.getZ(),
                     32, 0.55, 0.55, 0.55, 0.18);
