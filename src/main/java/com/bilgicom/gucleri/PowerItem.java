@@ -149,7 +149,7 @@ public final class PowerItem extends Item {
         BlockHitResult hit=user.raycast(24,0,false);
         if (hit.getType()!=net.minecraft.util.hit.HitResult.Type.BLOCK) return false;
         var state=world.getBlockState(hit.getBlockPos());
-        if (state.isAir() || state.getBlock().asItem().isEmpty()) return false;
+        if (state.isAir() || state.getBlock().asItem() == net.minecraft.item.Items.AIR) return false;
         ItemStack copy=new ItemStack(state.getBlock().asItem());
         if (!user.getInventory().insertStack(copy)) user.dropItem(copy,false);
         particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,
