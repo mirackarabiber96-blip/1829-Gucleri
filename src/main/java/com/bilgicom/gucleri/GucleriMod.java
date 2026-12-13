@@ -21,6 +21,14 @@ public final class GucleriMod implements ModInitializer {
     public static final Item FREE_LESS = register("free_less", PowerItem.Power.FREE_LESS);
     public static final Item HEAS_YILDIRIM_HALKASI = register("heas_yildirim_halkasi", PowerItem.Power.HEAS_YILDIRIM_HALKASI);
     public static final Item AMETIST_KRISTAL_ASASI = register("ametist_kristal_asasi", PowerItem.Power.AMETIST_KRISTAL_ASASI);
+
+    public static final Item PHASE_DASH = register("phase_dash", PowerItem.Power.PHASE_DASH);
+    public static final Item SHOCKWAVE = register("shockwave", PowerItem.Power.SHOCKWAVE);
+    public static final Item VOID_BARRIER = register("void_barrier", PowerItem.Power.VOID_BARRIER);
+    public static final Item SOLAR_FLARE = register("solar_flare", PowerItem.Power.SOLAR_FLARE);
+    public static final Item WIND_BURST = register("wind_burst", PowerItem.Power.WIND_BURST);
+    public static final Item BLOOD_REGEN = register("blood_regen", PowerItem.Power.BLOOD_REGEN);
+    public static final Item GRAVITY_WELL = register("gravity_well", PowerItem.Power.GRAVITY_WELL);
     public static final Item GUC_KITABI = Registry.register(Registries.ITEM,
             Identifier.of(MOD_ID, "1829_guc_kitabi"), new Item(new Item.Settings()));
 
@@ -40,8 +48,15 @@ public final class GucleriMod implements ModInitializer {
             entries.add(FREE_LESS);
             entries.add(HEAS_YILDIRIM_HALKASI);
             entries.add(AMETIST_KRISTAL_ASASI);
+            entries.add(PHASE_DASH);
+            entries.add(SHOCKWAVE);
+            entries.add(VOID_BARRIER);
+            entries.add(SOLAR_FLARE);
+            entries.add(WIND_BURST);
+            entries.add(BLOOD_REGEN);
+            entries.add(GRAVITY_WELL);
             entries.add(GUC_KITABI);
         });
-        LOGGER.info("1829 Güçleri: ilk 7 güç etkinleştirildi.");
+        LOGGER.info("1829 Güçleri: ilk 14 güç etkinleştirildi.");
     }
 }
