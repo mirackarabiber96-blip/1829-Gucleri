@@ -13,6 +13,9 @@ import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.Locale;
 
 public final class GucleriMod implements ModInitializer {
     public static final String MOD_ID = "1829_gucleri";
@@ -57,6 +60,7 @@ public final class GucleriMod implements ModInitializer {
     public static final Item FAZ_KAFESI = register("faz_kafesi", PowerItem.Power.FAZ_KAFESI);
     public static final Item SILINME_ALANI = register("silinme_alani", PowerItem.Power.SILINME_ALANI);
     public static final Item GUC_KITABI = registerSimple("1829_guc_kitabi");
+    private static final Map<PowerItem.Power, Item> EXTRA_ITEMS = new EnumMap<>(PowerItem.Power.class);
 
     private static Item register(String name, PowerItem.Power power) {
         Identifier id = Identifier.of(MOD_ID, name);
@@ -72,6 +76,9 @@ public final class GucleriMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        for (PowerItem.Power power : PowerItem.Power.values()) {
+            if (power.ordinal() >= 31) EXTRA_ITEMS.put(power, register(power.name().toLowerCase(Locale.ROOT), power));
+        }
         FabricDefaultAttributeRegistry.register(COPY_CLONE_TYPE, CopyCloneEntity.createAttributes());
         PowerCompanions.register();
         RegistryKey<ItemGroup> groupKey = RegistryKey.of(RegistryKeys.ITEM_GROUP, Identifier.of(MOD_ID, "guc_tab"));
@@ -112,6 +119,7 @@ public final class GucleriMod implements ModInitializer {
                             entries.add(GERCEKLIK_CIVISI);
                             entries.add(FAZ_KAFESI);
                             entries.add(SILINME_ALANI);
+                            EXTRA_ITEMS.values().forEach(entries::add);
                         }).build());
     }
 }
