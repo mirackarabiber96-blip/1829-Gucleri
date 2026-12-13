@@ -16,6 +16,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.TypeFilter;
 import net.minecraft.world.World;
 
 import java.util.HashMap;
@@ -81,7 +82,7 @@ public final class PowerCompanions {
     }
 
     private static void tick(ServerWorld world) {
-        for (Entity entity : world.iterateEntities()) {
+        for (Entity entity : world.getEntitiesByType(TypeFilter.instanceOf(Entity.class), e -> true)) {
             if (entity instanceof FallingBlockEntity cube && cube.getCommandTags().contains(CUBE_TAG)) {
                 tickCube(world, cube);
             } else if (entity instanceof ZombieEntity clone && clone.getCommandTags().contains(CLONE_TAG)) {
@@ -106,14 +107,12 @@ public final class PowerCompanions {
         if (distance < 1.15) {
             target.damage(world.getDamageSources().magic(), 9.0F);
             target.addVelocity(0, 0.32, 0);
-            target.velocityModified = true;
             cube.discard();
             LIFETIMES.remove(cube.getUuid());
             return;
         }
         Vec3d velocity = delta.normalize().multiply(0.38);
         cube.setVelocity(velocity);
-        cube.velocityModified = true;
         if (cube.horizontalCollision || cube.verticalCollision) {
             cube.setVelocity(velocity.x * 0.7, velocity.y * 0.7, velocity.z * 0.7);
         }
