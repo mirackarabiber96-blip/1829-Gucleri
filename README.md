@@ -1,40 +1,33 @@
 # 1829 Güçleri
 
-Minecraft Java Edition **1.21.4** ve **Fabric** için geliştirilen güç eşyaları modu.
+Minecraft Java Edition 1.21.4 + Fabric için olağanüstü güçler modu.
 
-## Eklenen güçler
+## Tasarım yönü
 
-Şu an kayıtlı 14 güç eşyası var:
+Bu modun hedefi sıradan iksir efektleri veya komutlarla kolayca taklit edilebilen güçler değil; Java tarafında varlıkların konumunu, hareketini ve etkileşimini değiştiren, görsel olaylarla desteklenen özel mekaniklerdir.
 
-1. **Kayboluş** — Yakın çevrede güvenli bir zemine ışınlanma.
-2. **Glitch Küpü** — Mor blok biçimindeki hareketli varlık hedefini takip eder; çarpışınca hasar verir. Aktifken eldeki eşya ile canlıya sağ tıklayarak hedef değiştirilir.
-3. **Kopya Klon** — 15 saniyelik koruyucu mob. Sahibinin hedefini takip edip saldırır; doğrudan spawn egg olarak verilmez. Şu an zombi tabanlı model kullanır; mor yarı saydam özel render denemesi eklendi ancak oyun içi doğrulaması bekliyor.
-4. **Zaman Atılması** — Yakındaki canlıları yavaşlatır, kullanıcıya hız verir.
-5. **Free Less** — Havalanma, yavaş düşüş ve hız.
-6. **HEAS Yıldırım Halkası** — Yakındaki canlılara alan hasarı verir.
-7. **Ametist Kristal Asası** — Yakın hedefe güçlü büyü hasarı verir.
-8. **Faz Atılımı** — Bakış yönünde boş alana kısa menzilli atılım.
-9. **Şok Dalgası** — Çevredeki canlıları geriye savurur ve hasar verir.
-10. **Hiçlik Bariyeri** — Direnç, emilim ve ateş direnci sağlar.
-11. **Güneş Patlaması** — Yakındaki hedefleri yakar, kör eder ve hasar verir.
-12. **Rüzgâr Sıçrayışı** — Oyuncuyu ileri fırlatır ve yavaş düşüş verir.
-13. **Yaşam Akışı** — Yenilenme, emilim ve doygunluk sağlar.
-14. **Yerçekimi Kuyusu** — Yakındaki canlıları kullanıcıya çeker ve yavaşlatır.
+## Şu an kayıtlı güçler
 
-## Geliştirme notları
+1. **Kayboluş** — Yakın çevrede güvenli zemine rastgele sıçrama.
+2. **Glitch Küpü** — Hareketli mor blok hedefini takip eder ve çarpışır; aktifken eşya eldeyken canlıya sağ tıklayarak hedef değişir.
+3. **Kopya Klon** — 15 saniye koruyucu mob. Şimdilik zombi tabanlı insansı model; özel yarı saydam render denemesi var, oyun içi doğrulama bekliyor.
+4. **Zaman Atılması** — Yakındaki canlıların hareketini yavaşlatıp kullanıcıya hız verir.
+5. **Free Less** — Glitch Kayması mekaniğini kullanarak güvenli bir noktaya rastgele sıçrar.
+6. **HEAS Yıldırım Halkası** — Yakındaki canlılara yıldırım hasarı uygular.
+7. **Ametist Kristal Asası** — Yakın hedefe güçlü ses/büyü hasarı verir.
+8. **Faz Atılımı** — Bakış yönünde kısa mesafeli konum atılımı.
+9. **Şok Dalgası** — Yakındaki canlıları geriye savurur ve hasar verir.
+10. **Hiçlik Bariyeri** — Savunma alanı için direnç ve emilim.
+11. **Güneş Patlaması** — Çevredeki hedeflere büyü hasarı ve ateş uygular.
+12. **Rüzgâr Sıçrayışı** — Şimdilik ileri yönlü hareket gücü.
+13. **Gerçeklik Takası** — En yakın canlıyla oyuncunun konumunu ve bakış yönünü değiştirir.
+14. **Glitch Kayması** — Güvenli bir konuma rastgele, parçacıklı kısa menzilli ışınlanma.
+15. **Piksel Çöküşü** — Yakındaki canlıları oyuncu çevresinde farklı noktalara dağıtır; her hedef kendi konumunda glitch parçacıklarıyla kaybolup yeniden belirir.
+16. **Yarık Yürüyüşü** — Bakış doğrultusunda engel boyunca ilerleyebilen, boşluk kontrolü yapan uzun menzilli yarık atılımı.
+17. **Yerçekimi Kuyusu** — Yakındaki canlıları merkeze doğru çeker.
 
-- Her güç ayrı eşya olarak kayıtlıdır.
-- Eşya adları Türkçedir ve item model JSON dosyaları eklidir; modeller şu anda vanilla ikon dokularını kullanır, özel çizilmiş ikonlar değildir.
-- Mor klon render mixin'i eklendi; alfa/tint görünümü Minecraft 1.21.4 istemcisinde henüz oyun içi test edilmedi.
-- Glitch Küpü ve klon sistemlerinin oyun içi davranışı da henüz doğrulanmadı.
-- 100 gücün tamamı, özel güç kitabı arayüzü, özel ses/animasyon paketi ve tam özel modeller henüz tamamlanmadı.
+**Tasarım temizliği:** Basit can yenileme eşyası kaldırıldı. Yerine Gerçeklik Takası, Glitch Kayması, Piksel Çöküşü ve Yarık Yürüyüşü eklendi. Güçlerin bir kısmı hâlâ ilk prototip düzeyinde; özel animasyonlar, benzersiz çizilmiş ikonlar, kitap GUI'si ve 100 güçlük tam liste tamamlanmadı.
 
 ## Derleme
 
-Java 21 ve Gradle 8.11.1 ile:
-
-```sh
-gradle build
-```
-
-GitHub Actions, başarılı derlemede JAR dosyasını `1829_Gucleri` adlı artifact olarak yükler.
+Java 21 ve Gradle 8.11.1 gerekir. Proje kökünde `gradle build` çalıştır. CI derlemesi GitHub Actions üzerinden yapılır.
