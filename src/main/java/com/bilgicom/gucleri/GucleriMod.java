@@ -6,6 +6,8 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemGroups;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.registry.RegistryKeys;
 import net.minecraft.util.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,12 +34,19 @@ public final class GucleriMod implements ModInitializer {
     public static final Item PIXEL_COLLAPSE = register("pixel_collapse", PowerItem.Power.PIXEL_COLLAPSE);
     public static final Item RIFT_WALK = register("rift_walk", PowerItem.Power.RIFT_WALK);
     public static final Item GRAVITY_WELL = register("gravity_well", PowerItem.Power.GRAVITY_WELL);
-    public static final Item GUC_KITABI = Registry.register(Registries.ITEM,
-            Identifier.of(MOD_ID, "1829_guc_kitabi"), new Item(new Item.Settings()));
+    public static final Item GUC_KITABI = registerSimple("1829_guc_kitabi");
 
     private static Item register(String name, PowerItem.Power power) {
-        return Registry.register(Registries.ITEM, Identifier.of(MOD_ID, name),
-                new PowerItem(new Item.Settings(), power));
+        Identifier id = Identifier.of(MOD_ID, name);
+        RegistryKey<Item> key = RegistryKey.of(RegistryKeys.ITEM, id);
+        return Registry.register(Registries.ITEM, id,
+                new PowerItem(new Item.Settings().registryKey(key), power));
+    }
+
+    private static Item registerSimple(String name) {
+        Identifier id = Identifier.of(MOD_ID, name);
+        RegistryKey<Item> key = RegistryKey.of(RegistryKeys.ITEM, id);
+        return Registry.register(Registries.ITEM, id, new Item(new Item.Settings().registryKey(key)));
     }
 
     @Override
