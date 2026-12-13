@@ -55,17 +55,16 @@ public final class PowerCompanions {
 
     public static boolean summonCube(World world,PlayerEntity owner){
         if(world.isClient||!(world instanceof ServerWorld sw))return false;
-        LivingEntity target=nearestTarget(sw,owner,18);
-        if(target==null)return false;
-        ItemEntity cube=new ItemEntity(sw,owner.getX(),owner.getY()+1.2,owner.getZ(),
+        ItemEntity cube=new ItemEntity(sw,owner.getX(),owner.getEyeY()-.18,owner.getZ(),
                 new ItemStack(GucleriMod.GLITCH_KUPU));
         cube.setNoGravity(true);
         cube.setPickupDelay(1200);
+        cube.setVelocity(owner.getRotationVector().normalize().multiply(.62));
         cube.addCommandTag(CUBE_TAG);
         cube.addCommandTag("owner:"+owner.getUuid());
-        cube.addCommandTag("target:"+target.getUuid());
         sw.spawnEntity(cube);
-        LIFETIMES.put(cube.getUuid(),120);
+        LIFETIMES.put(cube.getUuid(),80);
+        sw.spawnParticles(ParticleTypes.REVERSE_PORTAL,cube.getX(),cube.getY(),cube.getZ(),16,.18,.18,.18,.05);
         return true;
     }
 
@@ -144,31 +143,31 @@ public final class PowerCompanions {
         if(!LIFETIMES.containsKey(cube.getUuid())){cube.discard();return;}
         PlayerEntity owner=owner(world,cube);
         if(owner==null||!owner.isAlive()){cube.discard();LIFETIMES.remove(cube.getUuid());return;}
-        LivingEntity target=taggedTarget(world,cube);
-        if(target==null||!target.isAlive())target=nearestTarget(world,owner,24);
-        if(target==null){cube.discard();LIFETIMES.remove(cube.getUuid());return;}
-        if(!cube.getCommandTags().contains("target:"+target.getUuid())){
-            cube.getCommandTags().stream().filter(t->t.startsWith("target:")).toList().forEach(cube::removeCommandTag);
-            cube.addCommandTag("target:"+target.getUuid());
-        }
-        Vec3d delta=target.getBoundingBox().getCenter().subtract(cube.getPos());
-        double distance=delta.length();
-        if(distance<1.0){
-            for(Entity e:world.getOtherEntities(cube,cube.getBoundingBox().expand(2.5),
-                    q->q instanceof LivingEntity l&&l.isAlive())){
-                ((LivingEntity)e).damage(world,world.getDamageSources().magic(),8);
-                Vec3d away=e.getPos().subtract(cube.getPos()).normalize();
-                e.addVelocity(away.x*.65,.35,away.z*.65);
+        Vec3d velocity=cube.getVelocity();
+        if(velocity.lengthSquared()<.001){cube.discard();LIFETIMES.remove(cube.getUuid());return;}
+        Vec3d next=cube.getPos().add(velocity);
+        var nextBox=cube.getBoundingBox().offset(velocity).expand(.18);
+        LivingEntity hit=world.getOtherEntities(cube,nextBox,
+                e->e instanceof LivingEntity l&&l.isAlive()&&e!=owner)
+                .stream().filter(e->e instanceof LivingEntity).map(e->(LivingEntity)e).findFirst().orElse(null);
+        boolean hitBlock=!world.getBlockState(BlockPos.ofFloored(next)).isAir();
+        if(hit!=null||hitBlock){
+            for(Entity e:world.getOtherEntities(cube,nextBox.expand(2.5),
+                    q->q instanceof LivingEntity l&&l.isAlive()&&q!=owner)){
+                LivingEntity living=(LivingEntity)e;
+                living.damage(world,world.getDamageSources().magic(),8.0F);
+                Vec3d away=living.getPos().subtract(next).normalize();
+                living.addVelocity(away.x*.7,.35,away.z*.7);
             }
-            world.spawnParticles(ParticleTypes.REVERSE_PORTAL,cube.getX(),cube.getY(),cube.getZ(),70,.8,.8,.8,.18);
-            world.spawnParticles(ParticleTypes.ELECTRIC_SPARK,cube.getX(),cube.getY(),cube.getZ(),35,.6,.6,.6,.12);
-            world.playSound(null,cube.getBlockPos(),SoundEvents.ENTITY_GENERIC_EXPLODE.value(),SoundCategory.PLAYERS,1.2F,.8F);
+            world.spawnParticles(ParticleTypes.REVERSE_PORTAL,next.x,next.y,next.z,75,.8,.8,.8,.18);
+            world.spawnParticles(ParticleTypes.ELECTRIC_SPARK,next.x,next.y,next.z,40,.6,.6,.6,.12);
+            world.playSound(null,BlockPos.ofFloored(next),SoundEvents.ENTITY_GENERIC_EXPLODE.value(),
+                    SoundCategory.PLAYERS,1.2F,.8F);
             cube.discard();LIFETIMES.remove(cube.getUuid());return;
         }
-        Vec3d step=delta.normalize().multiply(Math.min(.52,distance));
-        cube.refreshPositionAfterTeleport(cube.getX()+step.x,cube.getY()+step.y,cube.getZ()+step.z);
+        cube.refreshPositionAfterTeleport(next.x,next.y,next.z);
         if(world.getTime()%2==0){
-            world.spawnParticles(ParticleTypes.REVERSE_PORTAL,cube.getX(),cube.getY(),cube.getZ(),5,.12,.12,.12,.03);
+            world.spawnParticles(ParticleTypes.REVERSE_PORTAL,cube.getX(),cube.getY(),cube.getZ(),4,.12,.12,.12,.03);
             world.spawnParticles(ParticleTypes.END_ROD,cube.getX(),cube.getY(),cube.getZ(),1,.04,.04,.04,.01);
         }
         if(!countdown(cube))cube.discard();
