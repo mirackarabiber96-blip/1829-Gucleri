@@ -305,7 +305,7 @@ public final class PowerItem extends Item {
     }
 
 
-    private void damage(World world, LivingEntity target, net.minecraft.entity.damage.DamageSource source, float amount) {
+    private void damage(World world, net.minecraft.entity.Entity target, net.minecraft.entity.damage.DamageSource source, float amount) {
         if (world instanceof ServerWorld serverWorld) target.damage(serverWorld, source, amount);
     }
 
