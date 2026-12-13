@@ -34,8 +34,8 @@ public final class PowerItem extends Item {
         if (world.isClient) return TypedActionResult.success(stack);
         boolean used = switch (power) {
             case KAYBOLUS -> vanish(world, user);
-            case GLITCH_KUPU -> glitch(world, user);
-            case KOPYA_KLON -> protect(user);
+            case GLITCH_KUPU -> PowerCompanions.summonCube(world, user);
+            case KOPYA_KLON -> PowerCompanions.summonClone(world, user);
             case ZAMAN_ATILMASI -> timeShift(world, user);
             case FREE_LESS -> freeLess(user);
             case HEAS_YILDIRIM_HALKASI -> lightningRing(world, user);
