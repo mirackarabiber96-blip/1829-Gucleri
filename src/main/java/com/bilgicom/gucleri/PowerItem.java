@@ -146,8 +146,8 @@ public final class PowerItem extends Item {
     }
 
     private boolean realitySwap(World world, net.minecraft.entity.player.PlayerEntity user) {
-        BlockHitResult hit=user.raycast(24,0,false);
-        if (hit.getType()!=net.minecraft.util.hit.HitResult.Type.BLOCK) return false;
+        var hitResult=user.raycast(24,0,false);
+        if (!(hitResult instanceof BlockHitResult hit)) return false;
         var state=world.getBlockState(hit.getBlockPos());
         if (state.isAir() || state.getBlock().asItem() == net.minecraft.item.Items.AIR) return false;
         ItemStack copy=new ItemStack(state.getBlock().asItem());
