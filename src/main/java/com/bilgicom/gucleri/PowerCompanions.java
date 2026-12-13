@@ -69,14 +69,12 @@ public final class PowerCompanions {
         ZombieEntity clone = new ZombieEntity(serverWorld);
         clone.refreshPositionAndAngles(owner.getX() + 1.2, owner.getY(), owner.getZ() + 0.5, owner.getYaw(), 0);
         clone.setBaby(false);
-        clone.setCustomName(Text.literal("§dKopya Klon"));
+        clone.setCustomName(Text.literal("Kopya Klon"));
         clone.setCustomNameVisible(false);
         clone.setPersistent();
         clone.setCanPickUpLoot(false);
-        clone.setGlowing(false);
         clone.addCommandTag(CLONE_TAG);
         clone.addCommandTag("owner:" + owner.getUuid());
-        clone.setGlowing(true);
         if (!serverWorld.spawnEntity(clone)) return false;
         LIFETIMES.put(clone.getUuid(), 300);
         owner.sendMessage(Text.literal("§dselam, ben senin kopya klonunun, seni korumaya hazırım."), false);
