@@ -15,7 +15,7 @@ public final class PowerItem extends Item {
     public enum Power {
         KAYBOLUS(200), GLITCH_KUPU(300), KOPYA_KLON(700),
         ZAMAN_ATILMASI(400), FREE_LESS(500), HEAS_YILDIRIM_HALKASI(600),
-        AMETIST_KRISTAL_ASASI(240);
+        AMETIST_KRISTAL_ASASI(240), PHASE_DASH(300), SHOCKWAVE(400), VOID_BARRIER(600), SOLAR_FLARE(500), WIND_BURST(240), BLOOD_REGEN(700), GRAVITY_WELL(600);
 
         final int cooldown;
         Power(int cooldown) { this.cooldown = cooldown; }
@@ -40,6 +40,13 @@ public final class PowerItem extends Item {
             case FREE_LESS -> freeLess(user);
             case HEAS_YILDIRIM_HALKASI -> lightningRing(world, user);
             case AMETIST_KRISTAL_ASASI -> amethyst(world, user);
+            case PHASE_DASH -> phaseDash(world, user);
+            case SHOCKWAVE -> shockwave(world, user);
+            case VOID_BARRIER -> voidBarrier(user);
+            case SOLAR_FLARE -> solarFlare(world, user);
+            case WIND_BURST -> windBurst(world, user);
+            case BLOOD_REGEN -> bloodRegen(user);
+            case GRAVITY_WELL -> gravityWell(world, user);
         };
         if (used) user.getItemCooldownManager().set(this, power.cooldown);
         return TypedActionResult.success(stack);
@@ -115,6 +122,84 @@ public final class PowerItem extends Item {
         target.damage(world.getDamageSources().sonicBoom(), 10.0F);
         target.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 120, 1));
         return true;
+    }
+
+
+    private boolean phaseDash(World world, net.minecraft.entity.player.PlayerEntity user) {
+        var direction = user.getRotationVector().normalize();
+        for (int step = 6; step >= 1; step--) {
+            double x = user.getX() + direction.x * step;
+            double y = user.getY() + direction.y * step;
+            double z = user.getZ() + direction.z * step;
+            BlockPos feet = BlockPos.ofFloored(x, y, z);
+            if (world.getBlockState(feet).isAir() && world.getBlockState(feet.up()).isAir()
+                    && world.getBlockState(feet).getFluidState().isEmpty()) {
+                user.requestTeleport(x, y, z);
+                user.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, 50, 1));
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean shockwave(World world, net.minecraft.entity.player.PlayerEntity user) {
+        int hits = 0;
+        for (var entity : world.getOtherEntities(user, user.getBoundingBox().expand(5.0),
+                e -> e instanceof LivingEntity living && living.isAlive())) {
+            LivingEntity target = (LivingEntity) entity;
+            var away = target.getPos().subtract(user.getPos()).normalize();
+            target.damage(world.getDamageSources().playerAttack(user), 5.0F);
+            target.addVelocity(away.x * 1.15, 0.45, away.z * 1.15);
+            hits++;
+        }
+        return hits > 0;
+    }
+
+    private boolean voidBarrier(net.minecraft.entity.player.PlayerEntity user) {
+        user.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 240, 2));
+        user.addStatusEffect(new StatusEffectInstance(StatusEffects.ABSORPTION, 240, 3));
+        user.addStatusEffect(new StatusEffectInstance(StatusEffects.FIRE_RESISTANCE, 240, 0));
+        return true;
+    }
+
+    private boolean solarFlare(World world, net.minecraft.entity.player.PlayerEntity user) {
+        int hits = 0;
+        for (var entity : world.getOtherEntities(user, user.getBoundingBox().expand(7.0),
+                e -> e instanceof LivingEntity living && living.isAlive())) {
+            LivingEntity target = (LivingEntity) entity;
+            target.damage(world.getDamageSources().magic(), 6.0F);
+            target.setOnFireFor(4);
+            target.addStatusEffect(new StatusEffectInstance(StatusEffects.BLINDNESS, 50, 0));
+            hits++;
+        }
+        return hits > 0;
+    }
+
+    private boolean windBurst(World world, net.minecraft.entity.player.PlayerEntity user) {
+        user.addVelocity(user.getRotationVector().x * 1.4, 0.65, user.getRotationVector().z * 1.4);
+        user.fallDistance = 0;
+        user.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING, 100, 0));
+        return true;
+    }
+
+    private boolean bloodRegen(net.minecraft.entity.player.PlayerEntity user) {
+        user.addStatusEffect(new StatusEffectInstance(StatusEffects.REGENERATION, 240, 2));
+        user.addStatusEffect(new StatusEffectInstance(StatusEffects.ABSORPTION, 160, 1));
+        user.addStatusEffect(new StatusEffectInstance(StatusEffects.SATURATION, 40, 1));
+        return true;
+    }
+
+    private boolean gravityWell(World world, net.minecraft.entity.player.PlayerEntity user) {
+        int hits = 0;
+        for (var entity : world.getOtherEntities(user, user.getBoundingBox().expand(8.0),
+                e -> e instanceof LivingEntity living && living.isAlive())) {
+            LivingEntity target = (LivingEntity) entity;
+            var pull = user.getPos().subtract(target.getPos()).normalize();
+            target.addVelocity(pull.x * 0.85, 0.18, pull.z * 0.85);
+            target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 100, 2));
+            hits++;
+        }
+        return hits > 0;
     }
 
     private LivingEntity nearest(World world, net.minecraft.entity.player.PlayerEntity user, double range) {
