@@ -99,9 +99,8 @@ public final class PowerItem extends Item {
         KOPYA_YANSIMA(500),
         GERCEKLIK_CATLAGI(440),
         KOD_FIRTINASI(520),
-        PIKSEL_MUHRU(undefined),
-        BOYUT_PATIKA(undefined),
-        EXTRA_FINAL(400);
+        PIKSEL_MUHRU(440),
+        BOYUT_PATIKA(520);
 
         public final int cooldown;
         Power(int cooldown) { this.cooldown = cooldown; }
