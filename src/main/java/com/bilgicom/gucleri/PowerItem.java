@@ -6,7 +6,7 @@ import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Hand;
-import net.minecraft.util.TypedActionResult;
+import net.minecraft.util.ActionResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.random.Random;
 import net.minecraft.world.World;
@@ -29,9 +29,9 @@ public final class PowerItem extends Item {
     }
 
     @Override
-    public TypedActionResult<ItemStack> use(World world, net.minecraft.entity.player.PlayerEntity user, Hand hand) {
+    public ActionResult use(World world, net.minecraft.entity.player.PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
-        if (world.isClient) return TypedActionResult.success(stack);
+        if (world.isClient) return ActionResult.SUCCESS;
         boolean used = switch (power) {
             case KAYBOLUS -> vanish(world, user);
             case GLITCH_KUPU -> PowerCompanions.summonCube(world, user);
@@ -52,7 +52,7 @@ public final class PowerItem extends Item {
             case GRAVITY_WELL -> gravityWell(world, user);
         };
         if (used) user.getItemCooldownManager().set(this, power.cooldown);
-        return TypedActionResult.success(stack);
+        return ActionResult.SUCCESS;
     }
 
     private boolean vanish(World world, net.minecraft.entity.player.PlayerEntity user) {
