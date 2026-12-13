@@ -17,20 +17,34 @@ public final class GucleriMod implements ModInitializer {
     public static final Item KAYBOLUS = register("kaybolus", PowerItem.Power.KAYBOLUS);
     public static final Item GLITCH_KUPU = register("glitch_kupu", PowerItem.Power.GLITCH_KUPU);
     public static final Item KOPYA_KLON = register("kopya_klon", PowerItem.Power.KOPYA_KLON);
-    public static final Item ZAMAN_ATILMASI = register("zaman_atilmasi", PowerItem.Power.ZAMAN_ATILMASI);
     public static final Item FREE_LESS = register("free_less", PowerItem.Power.FREE_LESS);
     public static final Item HEAS_YILDIRIM_HALKASI = register("heas_yildirim_halkasi", PowerItem.Power.HEAS_YILDIRIM_HALKASI);
-    public static final Item AMETIST_KRISTAL_ASASI = register("ametist_kristal_asasi", PowerItem.Power.AMETIST_KRISTAL_ASASI);
-    public static final Item PHASE_DASH = register("phase_dash", PowerItem.Power.PHASE_DASH);
+    public static final Item FAZ_KONTROLU = register("faz_kontrolu", PowerItem.Power.FAZ_KONTROLU);
     public static final Item SHOCKWAVE = register("shockwave", PowerItem.Power.SHOCKWAVE);
     public static final Item VOID_BARRIER = register("void_barrier", PowerItem.Power.VOID_BARRIER);
-    public static final Item SOLAR_FLARE = register("solar_flare", PowerItem.Power.SOLAR_FLARE);
-    public static final Item WIND_BURST = register("wind_burst", PowerItem.Power.WIND_BURST);
     public static final Item REALITY_SWAP = register("reality_swap", PowerItem.Power.REALITY_SWAP);
     public static final Item GLITCH_SHIFT = register("glitch_shift", PowerItem.Power.GLITCH_SHIFT);
     public static final Item PIXEL_COLLAPSE = register("pixel_collapse", PowerItem.Power.PIXEL_COLLAPSE);
     public static final Item RIFT_WALK = register("rift_walk", PowerItem.Power.RIFT_WALK);
     public static final Item GRAVITY_WELL = register("gravity_well", PowerItem.Power.GRAVITY_WELL);
+    public static final Item ZIHIN_KIRILMASI = register("zihin_kirilmasi", PowerItem.Power.ZIHIN_KIRILMASI);
+    public static final Item MOR_TEKILLIK = register("mor_tekillik", PowerItem.Power.MOR_TEKILLIK);
+    public static final Item VERI_SICRAMASI = register("veri_sicramasi", PowerItem.Power.VERI_SICRAMASI);
+    public static final Item KOD_PATLAMASI = register("kod_patlamasi", PowerItem.Power.KOD_PATLAMASI);
+    public static final Item TERS_AKIS = register("ters_akis", PowerItem.Power.TERS_AKIS);
+    public static final Item GLITCH_KAPANI = register("glitch_kapani", PowerItem.Power.GLITCH_KAPANI);
+    public static final Item KOD_YAGMURU = register("kod_yagmuru", PowerItem.Power.KOD_YAGMURU);
+    public static final Item BOYUT_CENGELI = register("boyut_cengeli", PowerItem.Power.BOYUT_CENGELI);
+    public static final Item KUTLE_SIFIRLAMA = register("kutle_sifirlama", PowerItem.Power.KUTLE_SIFIRLAMA);
+    public static final Item HAYALET_ADIM = register("hayalet_adim", PowerItem.Power.HAYALET_ADIM);
+    public static final Item VERI_PATLAMASI = register("veri_patlamasi", PowerItem.Power.VERI_PATLAMASI);
+    public static final Item CATLAK_ZIRH = register("catlak_zirh", PowerItem.Power.CATLAK_ZIRH);
+    public static final Item YANKI_ZINCIRI = register("yanki_zinciri", PowerItem.Power.YANKI_ZINCIRI);
+    public static final Item BOSLUK_DALGASI = register("bosluk_dalgasi", PowerItem.Power.BOSLUK_DALGASI);
+    public static final Item PIKSEL_FIRTINASI = register("piksel_firtinasi", PowerItem.Power.PIKSEL_FIRTINASI);
+    public static final Item GERCEKLIK_CIVISI = register("gerceklik_civisi", PowerItem.Power.GERCEKLIK_CIVISI);
+    public static final Item FAZ_KAFESI = register("faz_kafesi", PowerItem.Power.FAZ_KAFESI);
+    public static final Item SILINME_ALANI = register("silinme_alani", PowerItem.Power.SILINME_ALANI);
     public static final Item GUC_KITABI = registerSimple("1829_guc_kitabi");
 
     private static Item register(String name, PowerItem.Power power) {
@@ -51,27 +65,41 @@ public final class GucleriMod implements ModInitializer {
         RegistryKey<ItemGroup> groupKey = RegistryKey.of(RegistryKeys.ITEM_GROUP, Identifier.of(MOD_ID, "guc_tab"));
         Registry.register(Registries.ITEM_GROUP, groupKey,
                 FabricItemGroup.builder()
-                        .icon(() -> KAYBOLUS.getDefaultStack())
-                        .displayName(Text.literal("1829 Güçleri"))
+                        .icon(() -> GUC_KITABI.getDefaultStack())
+                        .displayName(Text.literal("1829 Güçleri V0.2.0"))
                         .entries((context, entries) -> {
                             entries.add(GUC_KITABI);
                             entries.add(KAYBOLUS);
                             entries.add(GLITCH_KUPU);
                             entries.add(KOPYA_KLON);
-                            entries.add(ZAMAN_ATILMASI);
                             entries.add(FREE_LESS);
                             entries.add(HEAS_YILDIRIM_HALKASI);
-                            entries.add(AMETIST_KRISTAL_ASASI);
-                            entries.add(PHASE_DASH);
+                            entries.add(FAZ_KONTROLU);
                             entries.add(SHOCKWAVE);
                             entries.add(VOID_BARRIER);
-                            entries.add(SOLAR_FLARE);
-                            entries.add(WIND_BURST);
                             entries.add(REALITY_SWAP);
                             entries.add(GLITCH_SHIFT);
                             entries.add(PIXEL_COLLAPSE);
                             entries.add(RIFT_WALK);
                             entries.add(GRAVITY_WELL);
+                            entries.add(ZIHIN_KIRILMASI);
+                            entries.add(MOR_TEKILLIK);
+                            entries.add(VERI_SICRAMASI);
+                            entries.add(KOD_PATLAMASI);
+                            entries.add(TERS_AKIS);
+                            entries.add(GLITCH_KAPANI);
+                            entries.add(KOD_YAGMURU);
+                            entries.add(BOYUT_CENGELI);
+                            entries.add(KUTLE_SIFIRLAMA);
+                            entries.add(HAYALET_ADIM);
+                            entries.add(VERI_PATLAMASI);
+                            entries.add(CATLAK_ZIRH);
+                            entries.add(YANKI_ZINCIRI);
+                            entries.add(BOSLUK_DALGASI);
+                            entries.add(PIKSEL_FIRTINASI);
+                            entries.add(GERCEKLIK_CIVISI);
+                            entries.add(FAZ_KAFESI);
+                            entries.add(SILINME_ALANI);
                         }).build());
     }
 }
