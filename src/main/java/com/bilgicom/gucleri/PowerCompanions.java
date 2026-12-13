@@ -82,12 +82,15 @@ public final class PowerCompanions {
     }
 
     private static void tick(ServerWorld world) {
-        for (Entity entity : world.getEntitiesByType(TypeFilter.instanceOf(Entity.class), e -> true)) {
-            if (entity instanceof FallingBlockEntity cube && cube.getCommandTags().contains(CUBE_TAG)) {
-                tickCube(world, cube);
-            } else if (entity instanceof ZombieEntity clone && clone.getCommandTags().contains(CLONE_TAG)) {
-                tickClone(world, clone);
-            }
+        for (FallingBlockEntity cube : world.getEntitiesByType(
+                TypeFilter.instanceOf(FallingBlockEntity.class),
+                e -> e.getCommandTags().contains(CUBE_TAG))) {
+            tickCube(world, cube);
+        }
+        for (ZombieEntity clone : world.getEntitiesByType(
+                TypeFilter.instanceOf(ZombieEntity.class),
+                e -> e.getCommandTags().contains(CLONE_TAG))) {
+            tickClone(world, clone);
         }
     }
 
