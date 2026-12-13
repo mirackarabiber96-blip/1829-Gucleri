@@ -171,7 +171,7 @@ tasks.register('generatePowerAssets') {
             iconFile.parentFile.mkdirs()
             javax.imageio.ImageIO.write(image, 'png', iconFile)
             modelFile.text=groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(modelData))
-            def recipeFile=new File(root,"data/1829_gucleri/recipe/${id}.json")
+            def recipeFile=new File(root,"data/1829_gucleri/recipes/${id}.json")
             recipeFile.parentFile.mkdirs()
             recipeFile.text=groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([
                 type:'minecraft:crafting_shapeless',
@@ -262,7 +262,7 @@ tasks.register('generatePowerAssets') {
         cloneSkin.bytes=java.util.Base64.decoder.decode('iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACY0lEQVR42u1bO0sDQRCelTyMClqJHkZQEF8oWEiEgKVNem0UO/MXgj9A/AvaiWm0jo2lImglKD6CaGEgiilUCNGosBYqJpfNJpu9y+7dzXS3m5nZ/W7mm5mDkO7gBAWF8lQ8Jyr9+wAAjMCkEufZjzNQLS3gcWECsDqUhNWhpJChRnS0AsDqC7Ds6QiS51PAx1pcu1kUNtSIjg5CuoMTVGUV0KIM8qTTb3D3Xz+z7ksBs4TbxpnrmcKFO8ug5/sAs+TTy5BPL1d9xghwOwd0DG8BAMDGys9bj/8+P3sFgD+Jb265MwJ4U1mn3+CyvQ4TnRQAAdLO/cFt4ZC7X0u/BQJSB+xvneV+r7h/PyDSETAYitiC7t3bCQAARLvmmftHL7t12ZHVF+IAIzjCcLRd5WBLlSlRvMYy6MoqYGSOyt90OCrkaKZnoez5+HGnqfoYAQgAAoAAIACys4CMyLK2VazfMACiZQ9TAAFwKAewevmB0DQ7LRzW97OE9LXOUHtDjD8O1xpn7R6HSW9wiuvgoXjKdSCrr0UKjIbmmJtXb/t1GZHVRxJEABAABEB5H+C7XC/b+BpLiBmS1McIQAAQALUcIJuzTsl5jAAEAAFAACpIUHZqc8LU5yqJZSmNZWnZd4hUhNJU5H8tl6A0l6DN/S9E6QGqHdQuAKT7ACfJnkGII0PXHKZW/97S8LLDca0L1RPaTclrJcjbyBnm+6i4m1IQLHmhMocSKUl2RUFDZax03a5DKbusCABuaJy0LXWqAfDEMGRunKrykdNToF4CFeolahlUytpOJZBmRJqOXKRlqn0Do8tILGTjWaMAAAAASUVORK5CYII=')
         def bookModel=new File(root,'assets/1829_gucleri/models/item/1829_guc_kitabi.json')
         bookModel.text=groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([parent:'minecraft:item/generated',textures:[layer0:'1829_gucleri:item/1829_guc_kitabi']]))
-        def bookRecipe=new File(root,'data/1829_gucleri/recipe/1829_guc_kitabi.json')
+        def bookRecipe=new File(root,'data/1829_gucleri/recipes/1829_guc_kitabi.json')
         bookRecipe.parentFile.mkdirs()
         bookRecipe.text=groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([
             type:'minecraft:crafting_shapeless',
