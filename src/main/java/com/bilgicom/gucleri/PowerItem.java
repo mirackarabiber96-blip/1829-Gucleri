@@ -8,6 +8,8 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.Hand;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.Heightmap;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.random.Random;
 import net.minecraft.world.World;
 
@@ -51,7 +53,7 @@ public final class PowerItem extends Item {
             case RIFT_WALK -> riftWalk(world, user);
             case GRAVITY_WELL -> gravityWell(world, user);
         };
-        if (used) user.getItemCooldownManager().set(this, power.cooldown);
+        if (used) user.getItemCooldownManager().set(stack, power.cooldown);
         return ActionResult.SUCCESS;
     }
 
@@ -63,7 +65,7 @@ public final class PowerItem extends Item {
             int y = (int)Math.floor(user.getY()) + random.nextInt(7) - 3;
             BlockPos feet = BlockPos.ofFloored(x, y, z);
             BlockPos head = feet.up();
-            if (y > world.getBottomY() && y + 1 < world.getTopY()
+            if (y > world.getBottomY() && y + 1 < world.getTopY(Heightmap.Type.WORLD_SURFACE, feet.getX(), feet.getZ())
                     && world.getBlockState(feet).isAir() && world.getBlockState(head).isAir()
                     && world.getBlockState(feet.down()).isSolidBlock(world, feet.down())
                     && world.getBlockState(feet.down()).getFluidState().isEmpty()
