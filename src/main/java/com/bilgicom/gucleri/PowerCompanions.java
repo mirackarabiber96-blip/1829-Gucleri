@@ -72,6 +72,8 @@ public final class PowerCompanions {
         clone.setCustomName(Text.literal("§dKopya Klon"));
         clone.setCustomNameVisible(false);
         clone.setPersistent();
+        clone.setCanPickUpLoot(false);
+        clone.setGlowing(false);
         clone.addCommandTag(CLONE_TAG);
         clone.addCommandTag("owner:" + owner.getUuid());
         clone.setGlowing(true);
@@ -142,6 +144,12 @@ public final class PowerCompanions {
         } else {
             clone.setTarget(null);
             if (clone.squaredDistanceTo(owner) > 4.0) clone.getNavigation().startMovingTo(owner, 1.15);
+        }
+        if (world.getTime() % 5 == 0) {
+            world.spawnParticles(ParticleTypes.WITCH, clone.getX(), clone.getY() + 0.9, clone.getZ(),
+                    2, 0.28, 0.55, 0.28, 0.01);
+            world.spawnParticles(ParticleTypes.END_ROD, clone.getX(), clone.getY() + 1.0, clone.getZ(),
+                    1, 0.22, 0.48, 0.22, 0.005);
         }
         if (!countdown(clone)) {
             world.spawnParticles(ParticleTypes.PORTAL, clone.getX(), clone.getY() + 0.9, clone.getZ(),
