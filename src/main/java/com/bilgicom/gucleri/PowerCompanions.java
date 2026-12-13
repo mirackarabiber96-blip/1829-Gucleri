@@ -9,6 +9,9 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.mob.ZombieEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
@@ -104,12 +107,20 @@ public final class PowerCompanions {
         if (distance < 1.15) {
             target.damage(world.getDamageSources().magic(), 9.0F);
             target.addVelocity(0, 0.32, 0);
+            world.spawnParticles(ParticleTypes.PORTAL, cube.getX(), cube.getY() + 0.35, cube.getZ(),
+                    32, 0.55, 0.55, 0.55, 0.18);
+            world.playSound(null, cube.getBlockPos(), SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,
+                    SoundCategory.PLAYERS, 1.4F, 0.65F);
             cube.discard();
             LIFETIMES.remove(cube.getUuid());
             return;
         }
         Vec3d velocity = delta.normalize().multiply(0.38);
         cube.setVelocity(velocity);
+        if (world.getTime() % 3 == 0) {
+            world.spawnParticles(ParticleTypes.REVERSE_PORTAL, cube.getX(), cube.getY() + 0.35, cube.getZ(),
+                    2, 0.12, 0.12, 0.12, 0.02);
+        }
         if (cube.horizontalCollision || cube.verticalCollision) {
             cube.setVelocity(velocity.x * 0.7, velocity.y * 0.7, velocity.z * 0.7);
         }
@@ -129,7 +140,13 @@ public final class PowerCompanions {
             clone.setTarget(null);
             if (clone.squaredDistanceTo(owner) > 4.0) clone.getNavigation().startMovingTo(owner, 1.15);
         }
-        if (!countdown(clone)) clone.discard();
+        if (!countdown(clone)) {
+            world.spawnParticles(ParticleTypes.PORTAL, clone.getX(), clone.getY() + 0.9, clone.getZ(),
+                    28, 0.35, 0.8, 0.35, 0.08);
+            world.playSound(null, clone.getBlockPos(), SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,
+                    SoundCategory.PLAYERS, 0.8F, 1.35F);
+            clone.discard();
+        }
     }
 
     private static boolean countdown(Entity entity) {
