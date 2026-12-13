@@ -153,7 +153,23 @@ tasks.register('generatePowerAssets') {
             itemFile.text=groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([model:[type:'minecraft:model',model:"1829_gucleri:item/${id}"]]))
             def modelFile=new File(root,"assets/1829_gucleri/models/item/${id}.json")
             modelFile.parentFile.mkdirs()
-            def modelData = id == 'glitch_kupu' ? [parent:'minecraft:block/cube_all',textures:[all:'1829_gucleri:item/glitch_kupu']] : [parent:'minecraft:item/generated',textures:[layer0:texture]]
+            def modelData = [parent:'minecraft:item/generated',textures:[layer0:"1829_gucleri:item/${id}"]]
+            def image = new java.awt.image.BufferedImage(32, 32, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+            def g = image.createGraphics()
+            g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_OFF)
+            g.setColor(new java.awt.Color(22, 8, 42, 0)); g.fillRect(0, 0, 32, 32)
+            int seed = id.hashCode()
+            g.setColor(new java.awt.Color(45 + Math.floorMod(seed, 35), 12, 82 + Math.floorMod(seed >>> 4, 70), 255))
+            g.fillRect(5, 4, 22, 24)
+            g.setColor(new java.awt.Color(170, 65, 255, 255)); g.fillRect(8, 7, 16, 18)
+            g.setColor(new java.awt.Color(235, 125, 255, 255)); g.fillRect(11, 10, 10, 12)
+            g.setColor(new java.awt.Color(70, 235, 255, 255)); g.fillRect(4 + Math.floorMod(seed, 5), 14, 5, 3)
+            g.fillRect(22, 8 + Math.floorMod(seed >>> 8, 8), 5, 3)
+            g.setColor(new java.awt.Color(255, 255, 255, 255)); g.fillRect(14, 3, 3, 3); g.fillRect(24, 23, 3, 3)
+            g.dispose()
+            def iconFile = new File(root,"assets/1829_gucleri/textures/item/${id}.png")
+            iconFile.parentFile.mkdirs()
+            javax.imageio.ImageIO.write(image, 'png', iconFile)
             modelFile.text=groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(modelData))
             def recipeFile=new File(root,"data/1829_gucleri/recipe/${id}.json")
             recipeFile.parentFile.mkdirs()
@@ -165,6 +181,8 @@ tasks.register('generatePowerAssets') {
         }
 
         def langFile=new File(root,'assets/1829_gucleri/lang/tr_tr.json')
+        langFile.parentFile.mkdirs()
+        if (!langFile.exists()) langFile.text = '{}'
         def langData=new groovy.json.JsonSlurper().parse(langFile)
         def extraNames=[
           'golge_izi':'Gölge İzi',
