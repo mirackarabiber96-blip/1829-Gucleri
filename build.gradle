@@ -153,7 +153,8 @@ tasks.register('generatePowerAssets') {
             itemFile.text=groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([model:[type:'minecraft:model',model:"1829_gucleri:item/${id}"]]))
             def modelFile=new File(root,"assets/1829_gucleri/models/item/${id}.json")
             modelFile.parentFile.mkdirs()
-            modelFile.text=groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([parent:'minecraft:item/generated',textures:[layer0:texture]]))
+            def modelData = id == 'glitch_kupu' ? [parent:'minecraft:block/cube_all',textures:[all:'1829_gucleri:item/glitch_kupu']] : [parent:'minecraft:item/generated',textures:[layer0:texture]]
+            modelFile.text=groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(modelData))
             def recipeFile=new File(root,"data/1829_gucleri/recipe/${id}.json")
             recipeFile.parentFile.mkdirs()
             recipeFile.text=groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([
