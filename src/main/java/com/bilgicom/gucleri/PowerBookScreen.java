@@ -2,7 +2,12 @@ package com.bilgicom.gucleri;
 
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.registry.Registries;
+import net.minecraft.text.OrderedText;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 
 public final class PowerBookScreen extends Screen {
     private static final String[][] POWERS = {
@@ -110,49 +115,130 @@ public final class PowerBookScreen extends Screen {
 
     private int page = 0;
 
-    public PowerBookScreen() { super(Text.literal("1829 Güç Kitabı V0.2.0")); }
+    public PowerBookScreen() { super(Text.literal("1829 Güç Kitabı V0.3.0")); }
 
-    @Override
-    public void render(DrawContext context,int mouseX,int mouseY,float delta) {
-        this.renderBackground(context,mouseX,mouseY,delta);
-        int w=Math.min(430,this.width-16), h=Math.min(244,this.height-16);
-        int left=(this.width-w)/2, top=(this.height-h)/2, right=left+w, bottom=top+h;
-        context.fill(left,top,right,bottom,0xF010071E);
-        context.fill(left+3,top+3,right-3,bottom-3,0xF0251042);
-        context.fill(left+5,top+5,right-5,top+8,0xFFB45CFF);
-        context.drawCenteredTextWithShadow(this.textRenderer,"1829 GÜÇ KİTABI • V0.2.0",this.width/2,top+13,0xFFF0D7FF);
-        context.drawCenteredTextWithShadow(this.textRenderer,"Her güç: açıklama • bekleme süresi • üretim tarifi",this.width/2,top+27,0xFFCDB4F5);
-        int cardW=(w-34)/2, cardH=(h-76)/2;
-        for(int i=0;i<4;i++){
-            int index=page*4+i;
-            if(index>=POWERS.length)break;
-            int col=i%2,row=i/2;
-            int x=left+10+col*(cardW+8), y=top+44+row*(cardH+6);
-            context.fill(x,y,x+cardW,y+cardH,0xCC160B2C);
-            context.fill(x,y,x+cardW,y+2,0xFF8F3DCE);
-            String[] p=POWERS[index];
-            context.drawTextWithShadow(this.textRenderer,(index+1)+". "+p[0],x+6,y+6,0xFFFFD7FF);
-            context.drawTextWithShadow(this.textRenderer,p[1],x+6,y+20,0xFFF0E7FF);
-            context.drawTextWithShadow(this.textRenderer,"Cooldown: "+p[2],x+6,y+34,0xFFC9A9FF);
-            context.drawTextWithShadow(this.textRenderer,"Craft: "+p[3],x+6,y+48,0xFFB6E9FF);
+    private static ItemStack powerStack(int index) {
+        PowerItem.Power[] powers = PowerItem.Power.values();
+        if (index < 0 || index >= powers.length) return ItemStack.EMPTY;
+        Identifier id = Identifier.of(GucleriMod.MOD_ID, powers[index].name().toLowerCase(java.util.Locale.ROOT));
+        return new ItemStack(Registries.ITEM.get(id));
+    }
+
+    private static ItemStack ingredient(String id) {
+        return new ItemStack(Registries.ITEM.get(Identifier.of("minecraft", id)));
+    }
+
+    private static String[] recipe(int index) {
+        return switch (index) {
+            case 0 -> new String[]{"ender_pearl","purple_dye","obsidian"};
+            case 1 -> new String[]{"amethyst_shard","redstone","purple_dye"};
+            case 2 -> new String[]{"totem_of_undying","amethyst_shard","purple_dye"};
+            case 3 -> new String[]{"feather","slime_ball","purple_dye"};
+            case 4 -> new String[]{"lightning_rod","copper_ingot","amethyst_shard"};
+            case 5 -> new String[]{"echo_shard","ender_pearl","purple_dye"};
+            case 6 -> new String[]{"sculk_sensor","gunpowder","amethyst_shard"};
+            case 7 -> new String[]{"glass","obsidian","amethyst_shard"};
+            case 8 -> new String[]{"amethyst_shard","diamond","paper"};
+            case 9 -> new String[]{"ender_pearl","crying_obsidian","purple_dye"};
+            case 10 -> new String[]{"nether_star","amethyst_shard","gunpowder"};
+            case 11 -> new String[]{"ender_pearl","chorus_fruit","obsidian"};
+            case 12 -> new String[]{"heavy_core","amethyst_shard","lead"};
+            case 13 -> new String[]{"spider_eye","echo_shard","purple_dye"};
+            case 14 -> new String[]{"ender_eye","amethyst_shard","black_dye"};
+            case 15 -> new String[]{"chorus_fruit","redstone","purple_dye"};
+            case 16 -> new String[]{"tnt","amethyst_shard","glowstone_dust"};
+            case 17 -> new String[]{"piston","slime_ball","amethyst_shard"};
+            case 18 -> new String[]{"cobweb","sculk","purple_dye"};
+            case 19 -> new String[]{"dispenser","amethyst_shard","redstone"};
+            case 20 -> new String[]{"fishing_rod","ender_pearl","purple_dye"};
+            case 21 -> new String[]{"feather","phantom_membrane","amethyst_shard"};
+            case 22 -> new String[]{"ender_pearl","glass","purple_dye"};
+            case 23 -> new String[]{"fire_charge","amethyst_shard","gunpowder"};
+            case 24 -> new String[]{"anvil","echo_shard","purple_dye"};
+            case 25 -> new String[]{"sculk_catalyst","amethyst_shard","redstone"};
+            case 26 -> new String[]{"piston","obsidian","purple_dye"};
+            case 27 -> new String[]{"amethyst_cluster","gunpowder","purple_dye"};
+            case 28 -> new String[]{"iron_nugget","chain","amethyst_shard"};
+            case 29 -> new String[]{"iron_bars","ender_pearl","purple_dye"};
+            case 30 -> new String[]{"ink_sac","sculk","amethyst_shard"};
+            default -> new String[]{"amethyst_shard","purple_dye","ender_pearl"};
+        };
+    }
+
+    private void drawWrapped(DrawContext context, String value, int x, int y, int width, int color, int maxLines) {
+        int lineY = y;
+        int count = 0;
+        for (OrderedText line : this.textRenderer.wrapLines(Text.literal(value), width)) {
+            if (count++ >= maxLines) break;
+            context.drawTextWithShadow(this.textRenderer, line, x, lineY, color);
+            lineY += 10;
         }
-        int pages=(POWERS.length+3)/4;
-        context.drawCenteredTextWithShadow(this.textRenderer,"◀ Önceki",left+52,bottom-18,0xFFE9CCFF);
-        context.drawCenteredTextWithShadow(this.textRenderer,"Sayfa "+(page+1)+" / "+pages,right-52,bottom-18,0xFFE9CCFF);
-        context.drawCenteredTextWithShadow(this.textRenderer,"Sonraki ▶",this.width/2+112,bottom-18,0xFFE9CCFF);
-        super.render(context,mouseX,mouseY,delta);
     }
 
     @Override
-    public boolean mouseClicked(double mouseX,double mouseY,int button) {
-        if(button==0){
-            int w=Math.min(430,this.width-16),h=Math.min(244,this.height-16);
-            int left=(this.width-w)/2,bottom=(this.height+h)/2;
-            int pages=(POWERS.length+3)/4;
-            if(mouseY>=bottom-28&&mouseY<=bottom&&mouseX<left+110){page=Math.max(0,page-1);return true;}
-            if(mouseY>=bottom-28&&mouseY<=bottom&&mouseX>this.width/2+65){page=Math.min(pages-1,page+1);return true;}
+    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        this.renderBackground(context, mouseX, mouseY, delta);
+        int w = Math.min(620, this.width - 12);
+        int h = Math.min(400, this.height - 12);
+        int left = (this.width - w) / 2, top = (this.height - h) / 2;
+        int right = left + w, bottom = top + h;
+        context.fill(left, top, right, bottom, 0xF010071E);
+        context.fill(left + 3, top + 3, right - 3, bottom - 3, 0xF0251042);
+        context.fill(left + 5, top + 5, right - 5, top + 8, 0xFFB45CFF);
+        context.drawCenteredTextWithShadow(this.textRenderer, "1829 GÜÇ KİTABI • V0.3.0", this.width / 2, top + 13, 0xFFF0D7FF);
+        context.drawCenteredTextWithShadow(this.textRenderer, "Güç açıklamaları ve görselli üretim tarifleri", this.width / 2, top + 27, 0xFFCDB4F5);
+
+        int cardW = (w - 34) / 2;
+        int cardH = (h - 78) / 2;
+        for (int i = 0; i < 4; i++) {
+            int index = page * 4 + i;
+            if (index >= POWERS.length) break;
+            int col = i % 2, row = i / 2;
+            int x = left + 10 + col * (cardW + 8);
+            int y = top + 43 + row * (cardH + 6);
+            context.fill(x, y, x + cardW, y + cardH, 0xCC160B2C);
+            context.fill(x, y, x + cardW, y + 2, 0xFF8F3DCE);
+            ItemStack power = powerStack(index);
+            context.drawItem(power, x + 7, y + 7);
+            String[] p = POWERS[index];
+            context.drawTextWithShadow(this.textRenderer, (index + 1) + ". " + p[0], x + 29, y + 10, 0xFFFFD7FF);
+            drawWrapped(context, p[1], x + 7, y + 32, cardW - 14, 0xFFF0E7FF, 2);
+            context.drawTextWithShadow(this.textRenderer, "Bekleme: " + p[2], x + 7, y + cardH - 42, 0xFFC9A9FF);
+            context.drawTextWithShadow(this.textRenderer, "Üretim:", x + 7, y + cardH - 26, 0xFFB6E9FF);
+            String[] recipe = recipe(index);
+            for (int j = 0; j < recipe.length; j++) {
+                ItemStack item = ingredient(recipe[j]);
+                int itemX = x + 57 + j * 22;
+                int itemY = y + cardH - 31;
+                context.drawItem(item, itemX, itemY);
+                if (mouseX >= itemX && mouseX < itemX + 16 && mouseY >= itemY && mouseY < itemY + 16) {
+                    context.drawItemTooltip(this.textRenderer, item, mouseX, mouseY);
+                }
+            }
         }
-        return super.mouseClicked(mouseX,mouseY,button);
+        int pages = (POWERS.length + 3) / 4;
+        context.drawCenteredTextWithShadow(this.textRenderer, "◀ Önceki", left + 52, bottom - 18, 0xFFE9CCFF);
+        context.drawCenteredTextWithShadow(this.textRenderer, "Sayfa " + (page + 1) + " / " + pages, this.width / 2, bottom - 18, 0xFFE9CCFF);
+        context.drawCenteredTextWithShadow(this.textRenderer, "Sonraki ▶", right - 52, bottom - 18, 0xFFE9CCFF);
+        super.render(context, mouseX, mouseY, delta);
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0) {
+            int w = Math.min(620, this.width - 12), h = Math.min(400, this.height - 12);
+            int left = (this.width - w) / 2, right = left + w, bottom = (this.height + h) / 2;
+            int pages = (POWERS.length + 3) / 4;
+            if (mouseY >= bottom - 28 && mouseY <= bottom && mouseX < left + 110) {
+                page = Math.max(0, page - 1);
+                return true;
+            }
+            if (mouseY >= bottom - 28 && mouseY <= bottom && mouseX > right - 110) {
+                page = Math.min(pages - 1, page + 1);
+                return true;
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override public boolean shouldPause(){return false;}
