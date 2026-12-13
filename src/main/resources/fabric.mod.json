@@ -11,6 +11,9 @@
   "entrypoints": {
     "main": [
       "com.bilgicom.gucleri.GucleriMod"
+    ],
+    "client": [
+      "com.bilgicom.gucleri.GucleriClient"
     ]
   },
   "depends": {
