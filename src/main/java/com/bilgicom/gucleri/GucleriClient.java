@@ -10,8 +10,8 @@ import net.minecraft.util.ActionResult;
 public final class GucleriClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        EntityModelLayerRegistry.registerModelLayer(CopyCloneEntity.MODEL_LAYER, CopyCloneEntity.Model::getTexturedModelData);
-        EntityRendererRegistry.register(GucleriMod.COPY_CLONE_TYPE, CopyCloneEntity.Renderer::new);
+        EntityModelLayerRegistry.registerModelLayer(CopyCloneRenderer.MODEL_LAYER, CopyCloneRenderer.Model::getTexturedModelData);
+        EntityRendererRegistry.register(GucleriMod.COPY_CLONE_TYPE, CopyCloneRenderer::new);
         UseItemCallback.EVENT.register((player, world, hand) -> {
             if (world.isClient && player.getStackInHand(hand).isOf(GucleriMod.GUC_KITABI)) {
                 MinecraftClient.getInstance().setScreen(new PowerBookScreen());
