@@ -376,14 +376,23 @@ public final class PowerItem extends Item {
         int harvested = 0;
         for (BlockPos pos : BlockPos.iterate(center.add(-2,-1,-2), center.add(2,1,2))) {
             var state = sw.getBlockState(pos);
-            if (state.getBlock() instanceof CropBlock crop
-                    && state.get(crop.getAgeProperty()) >= crop.getMaxAge()) {
+            if (state.getBlock() instanceof CropBlock && isMatureCrop(state)) {
                 if (sw.breakBlock(pos, true, user)) harvested++;
             }
         }
         particles(world, net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,
                 center.getX()+.5, center.getY()+.5, center.getZ()+.5, 28);
         return harvested > 0;
+    }
+
+    private boolean isMatureCrop(net.minecraft.block.BlockState state) {
+        for (var entry : state.getEntries().entrySet()) {
+            if (!entry.getKey().getName().equals("age")) continue;
+            Object maximum = null;
+            for (Object value : entry.getKey().getValues()) maximum = value;
+            return maximum != null && maximum.equals(entry.getValue());
+        }
+        return false;
     }
 
     // Erases fire blocks in a modest radius without damaging terrain or entities.
