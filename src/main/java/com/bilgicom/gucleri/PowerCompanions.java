@@ -84,11 +84,9 @@ public final class PowerCompanions {
 
     public static void startPixelPunch(World world,PlayerEntity owner,LivingEntity target){
         Vec3d backward=owner.getRotationVector().multiply(-1,0,-1).normalize();
-        TASKS.put(target.getUuid(),new Task(owner.getUuid(),38,"pixel",backward,0));
-        target.setVelocity(0,1.05,0);
+        TASKS.put(target.getUuid(),new Task(owner.getUuid(),70,"pixel",backward,0));
+        target.setVelocity(0,0,0);
         target.velocityModified=true;
-        target.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
-                net.minecraft.entity.effect.StatusEffects.SLOW_FALLING,18,0));
         particles(world,ParticleTypes.REVERSE_PORTAL,target.getX(),target.getY()+.7,target.getZ(),45);
     }
 
@@ -96,15 +94,15 @@ public final class PowerCompanions {
         if(world.isClient||!(world instanceof ServerWorld sw))return false;
         BlockPos center=owner.getBlockPos();
         List<BlockPos> positions=new ArrayList<>();
-        positions.add(center); positions.add(center.up());
-        for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++){
-            if(dx==0&&dz==0)continue;
-            positions.add(center.add(dx,0,dz));
+        for(int dx=-1;dx<=1;dx++)for(int dy=-1;dy<=1;dy++)for(int dz=-1;dz<=1;dz++){
+            if(Math.max(Math.max(Math.abs(dx),Math.abs(dy)),Math.abs(dz))==1){
+                positions.add(center.add(dx,dy,dz));
+            }
         }
         List<SavedBlock> saved=new ArrayList<>();
         for(BlockPos pos:positions){
             BlockState old=sw.getBlockState(pos);
-            if(old.isOf(Blocks.BEDROCK)||old.getHardness(sw,pos)<0)continue;
+            if(old.isOf(Blocks.BEDROCK)||old.getHardness(sw,pos)<0||old.hasBlockEntity())continue;
             saved.add(new SavedBlock(pos.toImmutable(),old));
             sw.setBlockState(pos,Blocks.PURPLE_STAINED_GLASS.getDefaultState(),3);
         }
@@ -216,15 +214,22 @@ public final class PowerCompanions {
                 target.setVelocity(look.x,look.y,look.z);target.velocityModified=true;
                 if(world.getTime()%5==0)world.spawnParticles(ParticleTypes.END_ROD,target.getX(),target.getY()+.8,target.getZ(),2,.2,.3,.2,.01);
             }else if(t.kind().equals("pixel")){
-                int elapsed=38-t.ticks();
-                if(elapsed==18){
+                int elapsed=70-t.ticks();
+                if(elapsed<50){
+                    BlockPos above=BlockPos.ofFloored(target.getX(),target.getY()+target.getHeight()+.08,target.getZ());
+                    if(world.getBlockState(above).isAir()){
+                        target.requestTeleport(target.getX(),target.getY()+.06,target.getZ());
+                    }
+                    if(elapsed%4==0)world.spawnParticles(ParticleTypes.REVERSE_PORTAL,target.getX(),target.getY()+.8,target.getZ(),5,.25,.35,.25,.02);
+                }
+                if(elapsed==50){
                     target.setVelocity(t.direction().x*1.7,.18,t.direction().z*1.7);
                     target.velocityModified=true;
                     target.damage(world,world.getDamageSources().magic(),20.0F);
                     world.spawnParticles(ParticleTypes.REVERSE_PORTAL,target.getX(),target.getY()+.8,target.getZ(),65,.5,.7,.5,.15);
                     world.playSound(null,target.getBlockPos(),SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK,SoundCategory.PLAYERS,1.3F,.65F);
                 }
-                if(elapsed>=18&&elapsed<=34&&target.horizontalCollision){
+                if(elapsed>=50&&elapsed<=66&&target.horizontalCollision){
                     int broken=0;
                     Vec3d d=t.direction();
                     for(int i=1;i<=5&&broken<5;i++){
