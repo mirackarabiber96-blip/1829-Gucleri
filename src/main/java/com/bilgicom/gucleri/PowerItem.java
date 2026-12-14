@@ -34,8 +34,11 @@ public final class PowerItem extends Item {
         HAYALET_ADIM(220), VERI_PATLAMASI(480), CATLAK_ZIRH(360),
         YANKI_ZINCIRI(440), BOSLUK_DALGASI(420), PIKSEL_FIRTINASI(540),
         GERCEKLIK_CIVISI(360), FAZ_KAFESI(500), SILINME_ALANI(600),
-        GOLGE_IZI(260),
-        ;
+        VERI_TARAMASI(500),
+        PIKSEL_HASADI(360),
+        HATA_SILGECI(300),
+        MOR_YAKALAYICI(420),
+        YANKI_KESICI(360);
 
         public final int cooldown;
         Power(int cooldown) { this.cooldown = cooldown; }
