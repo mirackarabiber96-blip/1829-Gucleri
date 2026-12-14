@@ -129,6 +129,7 @@ public final class PowerItem extends Item {
         for (double[] d : dirs) {
             LightningEntity bolt = new LightningEntity(EntityType.LIGHTNING_BOLT, world);
             bolt.refreshPositionAfterTeleport(user.getX()+d[0]*2, user.getY(), user.getZ()+d[1]*2);
+            bolt.setCosmetic(true);
             server.spawnEntity(bolt);
         }
         particles(world, net.minecraft.particle.ParticleTypes.ELECTRIC_SPARK, user.getX(), user.getY()+1, user.getZ(), 45);
@@ -148,9 +149,7 @@ public final class PowerItem extends Item {
         for (Entity entity : world.getOtherEntities(user, user.getBoundingBox().expand(6),
                 e -> e instanceof LivingEntity living && living.isAlive())) {
             LivingEntity target=(LivingEntity)entity;
-            Vec3d away=target.getPos().subtract(user.getPos()).normalize();
             damage(world,target,world.getDamageSources().sonicBoom(user),7);
-            target.addVelocity(away.x*1.25,.55,away.z*1.25);
             hits++;
         }
         particles(world, net.minecraft.particle.ParticleTypes.SONIC_BOOM, user.getX(), user.getY()+1, user.getZ(), 1);
