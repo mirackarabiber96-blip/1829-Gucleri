@@ -1,6 +1,9 @@
 package com.bilgicom.gucleri;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.item.Items;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.Entity;
@@ -29,6 +32,10 @@ public final class PowerCompanions {
     private static final Map<UUID,Integer> LIFETIMES=new HashMap<>();
     private static final Map<UUID,Task> TASKS=new HashMap<>();
     private static final List<Barrier> BARRIERS=new ArrayList<>();
+    private static final Map<UUID,LeapTask> LEAPS=new HashMap<>();
+    private static final Map<UUID,Integer> PICKAXE_LIFETIMES=new HashMap<>();
+    private static final Set<UUID> AREA_BREAK_GUARD=new HashSet<>();
+    private record LeapTask(Vec3d origin,int phase,int ticks) {}
 
     private record Task(UUID owner,int ticks,String kind,Vec3d direction,int broken) {}
     private record SavedBlock(BlockPos pos,BlockState state) {}
@@ -38,6 +45,22 @@ public final class PowerCompanions {
 
     public static void register(){
         ServerTickEvents.END_WORLD_TICK.register(PowerCompanions::tick);
+        PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, blockEntity) -> {
+            if (!(world instanceof ServerWorld sw) || !(player instanceof ServerPlayerEntity serverPlayer)) return;
+            ItemStack tool=serverPlayer.getMainHandStack();
+            if (!isVoidPickaxe(tool) || AREA_BREAK_GUARD.contains(serverPlayer.getUuid())) return;
+            Direction face=serverPlayer.getHorizontalFacing();
+            AREA_BREAK_GUARD.add(serverPlayer.getUuid());
+            try {
+                for(int a=-1;a<=1;a++) for(int b=-1;b<=1;b++) {
+                    if(a==0&&b==0) continue;
+                    BlockPos extra=face.getAxis()==Direction.Axis.X ? pos.add(0,a,b) : pos.add(a,b,0);
+                    var extraState=sw.getBlockState(extra);
+                    if(extraState.isAir() || extraState.getHardness(sw,extra)<0 || extraState.hasBlockEntity()) continue;
+                    sw.breakBlock(extra,true,serverPlayer);
+                }
+            } finally { AREA_BREAK_GUARD.remove(serverPlayer.getUuid()); }
+        });
     }
 
     public static boolean summonCube(World world,PlayerEntity owner){
@@ -90,6 +113,27 @@ public final class PowerCompanions {
         particles(world,ParticleTypes.REVERSE_PORTAL,target.getX(),target.getY()+.7,target.getZ(),45);
     }
 
+    public static boolean startPixelLeap(World world,PlayerEntity owner){
+        if(world.isClient || !(world instanceof ServerWorld)) return false;
+        LEAPS.put(owner.getUuid(),new LeapTask(owner.getPos(),0,0));
+        owner.setVelocity(0,0,0); owner.velocityModified=true;
+        return true;
+    }
+
+    public static boolean giveVoidPickaxe(PlayerEntity owner){
+        ItemStack tool=new ItemStack(Items.NETHERITE_PICKAXE);
+        tool.setCustomName(net.minecraft.text.Text.literal("§5Hiçlik Kazması"));
+        tool.getOrCreateNbt().putBoolean("1829_void_pickaxe",true);
+        if(!owner.getInventory().insertStack(tool)) owner.dropItem(tool,false);
+        PICKAXE_LIFETIMES.put(owner.getUuid(),200);
+        return true;
+    }
+
+    private static boolean isVoidPickaxe(ItemStack stack){
+        return !stack.isEmpty() && stack.isOf(Items.NETHERITE_PICKAXE)
+                && stack.hasNbt() && stack.getNbt().getBoolean("1829_void_pickaxe");
+    }
+
     public static boolean makeTemporaryBarrier(World world,PlayerEntity owner){
         if(world.isClient||!(world instanceof ServerWorld sw))return false;
         BlockPos center=owner.getBlockPos();
@@ -116,6 +160,8 @@ public final class PowerCompanions {
     }
 
     private static void tick(ServerWorld world){
+        tickLeaps(world);
+        tickPickaxes(world);
         // Only scan around online players; the previous world-sized AABB forced
         // the entity index to consider almost every loaded entity on every tick.
         for(PlayerEntity player : world.getPlayers()){
@@ -131,6 +177,46 @@ public final class PowerCompanions {
         }
         tickTasks(world);
         tickBarriers(world);
+    }
+
+
+    private static void tickLeaps(ServerWorld world){
+        Iterator<Map.Entry<UUID,LeapTask>> it=LEAPS.entrySet().iterator();
+        while(it.hasNext()){
+            var entry=it.next(); PlayerEntity player=world.getPlayerByUuid(entry.getKey()); LeapTask task=entry.getValue();
+            if(player==null || !player.isAlive()){it.remove();continue;}
+            int tick=task.ticks()+1; int phase=task.phase();
+            if(tick>=3){
+                if(phase<6){
+                    double targetY=task.origin().y + ((phase%2==0)?3.0:0.0);
+                    BlockPos feet=BlockPos.ofFloored(player.getX(),targetY,player.getZ());
+                    if(world.getBlockState(feet).isAir() && world.getBlockState(feet.up()).isAir()){
+                        player.requestTeleport(player.getX(),targetY,player.getZ());
+                        world.spawnParticles(ParticleTypes.REVERSE_PORTAL,player.getX(),targetY+1,player.getZ(),24,.35,.5,.35,.08);
+                    }
+                    phase++;
+                } else {
+                    player.requestTeleport(task.origin().x,task.origin().y,task.origin().z);
+                    world.spawnParticles(ParticleTypes.PORTAL,task.origin().x,task.origin().y+1,task.origin().z,45,.45,.6,.45,.1);
+                    it.remove(); continue;
+                }
+                entry.setValue(new LeapTask(task.origin(),phase,0));
+            } else entry.setValue(new LeapTask(task.origin(),phase,tick));
+        }
+    }
+
+    private static void tickPickaxes(ServerWorld world){
+        Iterator<Map.Entry<UUID,Integer>> it=PICKAXE_LIFETIMES.entrySet().iterator();
+        while(it.hasNext()){
+            var entry=it.next(); PlayerEntity player=world.getPlayerByUuid(entry.getKey());
+            if(player==null){it.remove();continue;}
+            int left=entry.getValue()-1;
+            for(int slot=0;slot<player.getInventory().size();slot++){
+                ItemStack stack=player.getInventory().getStack(slot);
+                if(isVoidPickaxe(stack) && left<=0) player.getInventory().setStack(slot,ItemStack.EMPTY);
+            }
+            if(left<=0) it.remove(); else entry.setValue(left);
+        }
     }
 
     private static void tickCube(ServerWorld world,ItemEntity cube){
