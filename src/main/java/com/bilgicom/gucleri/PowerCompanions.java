@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.item.Items;
+import net.minecraft.util.math.Direction;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.Entity;
@@ -123,7 +124,7 @@ public final class PowerCompanions {
     public static boolean giveVoidPickaxe(PlayerEntity owner){
         ItemStack tool=new ItemStack(Items.NETHERITE_PICKAXE);
         tool.setCustomName(net.minecraft.text.Text.literal("§5Hiçlik Kazması"));
-        tool.getOrCreateNbt().putBoolean("1829_void_pickaxe",true);
+        
         if(!owner.getInventory().insertStack(tool)) owner.dropItem(tool,false);
         PICKAXE_LIFETIMES.put(owner.getUuid(),200);
         return true;
@@ -131,7 +132,7 @@ public final class PowerCompanions {
 
     private static boolean isVoidPickaxe(ItemStack stack){
         return !stack.isEmpty() && stack.isOf(Items.NETHERITE_PICKAXE)
-                && stack.hasNbt() && stack.getNbt().getBoolean("1829_void_pickaxe");
+                && stack.getName().getString().equals("Hiçlik Kazması");
     }
 
     public static boolean makeTemporaryBarrier(World world,PlayerEntity owner){
