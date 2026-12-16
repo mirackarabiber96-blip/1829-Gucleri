@@ -46,7 +46,12 @@ public final class PowerBookScreen extends Screen {
         {"Piksel Hasadı","Baktığın olgun ekinleri küçük bir alanda toplar.","18 sn","Iron hoe + amethyst + wheat"},
         {"Hata Silgeci","Yakınındaki ateş ve ruh ateşini siler.","15 sn","Fire charge + amethyst + snowball"},
         {"Mor Yakalayıcı","Yakındaki düşmüş eşyaları envanterine çeker.","21 sn","Hopper + amethyst + mor boya"},
-        {"Yankı Kesici","Yakınındaki mermileri ve fırlatılmış nesneleri yok eder.","18 sn","Shield + echo shard + amethyst"}
+        {"Yankı Kesici","Yakınındaki mermileri ve fırlatılmış nesneleri yok eder.","18 sn","Shield + echo shard + amethyst"},
+        {"Yankı Kaydı","Noktayı kaydet; yeniden etkinleştirince oraya güvenli şekilde dön.","25 sn","Echo shard + ender pearl + mor boya"},
+        {"Mor Ayna","Yakınındaki fırlatılmış mermileri geri sektirir.","21 sn","Amethyst + shield + glass"},
+        {"Kod Arındırma","Üzerindeki olumsuz durum etkilerini temizler.","30 sn","Honey bottle + amethyst + milk bucket"},
+        {"Faz Görüşü","Gece görüşü kazan ve yakındaki canlıları görünür kıl.","25 sn","Spyglass + glowstone dust + amethyst"},
+        {"Boyut Dikişi","Elindeki hasarlı eşyanın dayanıklılığını onarır.","35 sn","Phantom membrane + amethyst + iron ingot"}
     };
 
     private int page = 0;
@@ -102,6 +107,11 @@ public final class PowerBookScreen extends Screen {
             case 33 -> new String[]{"fire_charge","amethyst_shard","snowball"};
             case 34 -> new String[]{"hopper","amethyst_shard","purple_dye"};
             case 35 -> new String[]{"shield","echo_shard","amethyst_shard"};
+            case 36 -> new String[]{"echo_shard","ender_pearl","purple_dye"};
+            case 37 -> new String[]{"amethyst_shard","shield","glass"};
+            case 38 -> new String[]{"honey_bottle","amethyst_shard","milk_bucket"};
+            case 39 -> new String[]{"spyglass","glowstone_dust","amethyst_shard"};
+            case 40 -> new String[]{"phantom_membrane","amethyst_shard","iron_ingot"};
             default -> new String[]{"amethyst_shard","purple_dye","ender_pearl"};
         };
     }
