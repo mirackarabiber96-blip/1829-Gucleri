@@ -117,6 +117,12 @@ tasks.register('generatePowerAssets') {
               default: g.fillRect(7,6,18,20); g.fillPolygon([16,27,16,5] as int[], [3,15,28,15] as int[], 4); break
             }
             g.setColor(cyan); g.fillRect(4 + Math.floorMod(seed, 5), 8 + Math.floorMod(seed >>> 8, 14), 4, 3); g.fillRect(24, 7 + Math.floorMod(seed >>> 12, 15), 4, 3)
+            // Each item receives its own deterministic 5x5 pixel glyph from its registry ID.
+            g.setColor(new java.awt.Color(250, 225, 255, 255))
+            for (int yy = 0; yy < 5; yy++) for (int xx = 0; xx < 5; xx++) {
+                int bit = Math.floorMod(yy * 5 + xx + Math.floorMod(seed, 11), 31)
+                if (((seed >>> bit) & 1) != 0) g.fillRect(10 + xx * 2, 9 + yy * 2, 2, 2)
+            }
             g.setColor(new java.awt.Color(245,225,255,255)); g.fillRect(14,2,4,4); g.fillRect(13,26,5,4)
             g.setColor(new java.awt.Color(255,255,255,110)); g.drawRect(6,4,19,23)
             g.dispose()
