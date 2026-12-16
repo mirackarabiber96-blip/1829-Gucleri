@@ -467,8 +467,13 @@ public final class PowerItem extends Item {
         particles(world,net.minecraft.particle.ParticleTypes.END_ROD,user.getX(),user.getY()+1,user.getZ(),40);return n>0;
     }
     private boolean codeCleanse(net.minecraft.entity.player.PlayerEntity user) {
-        net.minecraft.entity.effect.StatusEffect[] effects={StatusEffects.POISON,StatusEffects.WITHER,StatusEffects.BLINDNESS,StatusEffects.NAUSEA,StatusEffects.SLOWNESS,StatusEffects.WEAKNESS,StatusEffects.MINING_FATIGUE,StatusEffects.HUNGER,StatusEffects.LEVITATION,StatusEffects.DARKNESS};
-        boolean removed=false;for(var effect:effects)removed|=user.removeStatusEffect(effect);return removed;
+        var effects = java.util.List.of(StatusEffects.POISON, StatusEffects.WITHER,
+                StatusEffects.BLINDNESS, StatusEffects.NAUSEA, StatusEffects.SLOWNESS,
+                StatusEffects.WEAKNESS, StatusEffects.MINING_FATIGUE, StatusEffects.HUNGER,
+                StatusEffects.LEVITATION, StatusEffects.DARKNESS);
+        boolean removed = false;
+        for (var effect : effects) removed |= user.removeStatusEffect(effect);
+        return removed;
     }
     private boolean phaseSight(World world, net.minecraft.entity.player.PlayerEntity user) {
         for(Entity e:world.getOtherEntities(user,user.getBoundingBox().expand(18),q->q instanceof LivingEntity living&&living.isAlive()))((LivingEntity)e).addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING,240,0));
