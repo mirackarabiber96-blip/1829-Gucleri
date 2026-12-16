@@ -123,7 +123,7 @@ public final class PowerCompanions {
 
     public static boolean giveVoidPickaxe(PlayerEntity owner){
         ItemStack tool=new ItemStack(Items.NETHERITE_PICKAXE);
-        tool.setCustomName(net.minecraft.text.Text.literal("§5Hiçlik Kazması"));
+        tool.setCustomName(net.minecraft.text.Text.literal("Hiçlik Kazması").formatted(net.minecraft.util.Formatting.DARK_PURPLE));
         
         if(!owner.getInventory().insertStack(tool)) owner.dropItem(tool,false);
         PICKAXE_LIFETIMES.put(owner.getUuid(),200);
