@@ -51,7 +51,17 @@ public final class PowerBookScreen extends Screen {
         {"Mor Ayna","Yakınındaki fırlatılmış mermileri geri sektirir.","21 sn","Amethyst + shield + glass"},
         {"Kod Arındırma","Üzerindeki olumsuz durum etkilerini temizler.","30 sn","Honey bottle + amethyst + milk bucket"},
         {"Faz Görüşü","Gece görüşü kazan ve yakındaki canlıları görünür kıl.","25 sn","Spyglass + glowstone dust + amethyst"},
-        {"Boyut Dikişi","Elindeki hasarlı eşyanın dayanıklılığını onarır.","35 sn","Phantom membrane + amethyst + iron ingot"}
+        {"Boyut Dikişi","Elindeki hasarlı eşyanın dayanıklılığını onarır.","35 sn","Phantom membrane + amethyst + iron ingot"},
+        {"Varlık Takası","Baktığın canlıyla konumunu anında değiştir.","30 sn","Ender pearl + amethyst + chorus fruit"},
+        {"Mor Siper","Geçici emilim kalkanı ve hasar direnci kazan.","40 sn","Shield + amethyst + diamond"},
+        {"Faz Kayması","8 saniyeliğine görünmez ol ve hızlan.","25 sn","Phantom membrane + potion + purple dye"},
+        {"Veri Çekimi","12 blok içindeki deneyim kürelerini kendine çeker.","20 sn","Experience bottle + amethyst + hopper"},
+        {"Yankı İletisi","Yakındaki diğer oyuncuları 4 kalp iyileştirir.","35 sn","Golden apple + echo shard + amethyst"},
+        {"Boyut Dalışı","15 saniye su altında nefes al ve hızlı yüz.","30 sn","Turtle helmet + prismarine + amethyst"},
+        {"Kod Hızlandırıcı","12 saniyeliğine hızlı kazma gücü kazan.","25 sn","Redstone + diamond pickaxe + amethyst"},
+        {"Piksel Sıçrayışı","Yüksek sıçra ve düşüşünü yavaşlat.","21 sn","Slime block + feather + amethyst"},
+        {"Alev Sıfırlama","Yakındaki yanan canlıları söndür ve ateşe direnç kazan.","25 sn","Snowball + fire resistance potion + amethyst"},
+        {"Mor Çağrısı","32 blok içindeki diğer oyuncuları yanına getirir.","35 sn","Ender pearl + lodestone + purple dye"}
     };
 
     private int page = 0;
@@ -112,6 +122,16 @@ public final class PowerBookScreen extends Screen {
             case 38 -> new String[]{"honey_bottle","amethyst_shard","milk_bucket"};
             case 39 -> new String[]{"spyglass","glowstone_dust","amethyst_shard"};
             case 40 -> new String[]{"phantom_membrane","amethyst_shard","iron_ingot"};
+            case 41 -> new String[]{"ender_pearl","amethyst_shard","chorus_fruit"};
+            case 42 -> new String[]{"shield","amethyst_shard","diamond"};
+            case 43 -> new String[]{"phantom_membrane","potion","purple_dye"};
+            case 44 -> new String[]{"experience_bottle","amethyst_shard","hopper"};
+            case 45 -> new String[]{"golden_apple","echo_shard","amethyst_shard"};
+            case 46 -> new String[]{"turtle_helmet","prismarine_shard","amethyst_shard"};
+            case 47 -> new String[]{"redstone","diamond_pickaxe","amethyst_shard"};
+            case 48 -> new String[]{"slime_block","feather","amethyst_shard"};
+            case 49 -> new String[]{"snowball","fire_charge","amethyst_shard"};
+            case 50 -> new String[]{"ender_pearl","lodestone","purple_dye"};
             default -> new String[]{"amethyst_shard","purple_dye","ender_pearl"};
         };
     }
