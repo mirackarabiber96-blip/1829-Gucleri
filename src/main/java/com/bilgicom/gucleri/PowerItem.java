@@ -1,6 +1,7 @@
 package com.bilgicom.gucleri;
 
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.ExperienceOrbEntity;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.CropBlock;
 import net.minecraft.entity.LightningEntity;
@@ -38,7 +39,9 @@ public final class PowerItem extends Item {
         PIKSEL_HASADI(360),
         HATA_SILGECI(300),
         MOR_YAKALAYICI(420),
-        YANKI_KESICI(360), YANKI_KAYDI(500), MOR_AYNA(420), KOD_ARINDIRMA(600), FAZ_GORUSU(500), BOYUT_DIKISI(700);
+        YANKI_KESICI(360), YANKI_KAYDI(500), MOR_AYNA(420), KOD_ARINDIRMA(600), FAZ_GORUSU(500), BOYUT_DIKISI(700),
+        VARLIK_TAKASI(600), MOR_SIPER(800), FAZ_KAYMASI(500), VERI_CEKIMI(400), YANKI_ILETISI(700),
+        BOYUT_DALISI(600), KOD_HIZLANDIRICI(500), PIKSEL_SICRAYISI(420), ALEV_SIFIRLAMA(500), MOR_CAGRISI(700);
 
         public final int cooldown;
         Power(int cooldown) { this.cooldown = cooldown; }
@@ -97,6 +100,16 @@ public final class PowerItem extends Item {
             case KOD_ARINDIRMA -> codeCleanse(user);
             case FAZ_GORUSU -> phaseSight(world, user);
             case BOYUT_DIKISI -> dimensionStitch(world, user);
+            case VARLIK_TAKASI -> entitySwap(world, user);
+            case MOR_SIPER -> purpleShield(user);
+            case FAZ_KAYMASI -> phaseSlip(user);
+            case VERI_CEKIMI -> dataVacuum(world, user);
+            case YANKI_ILETISI -> echoMending(world, user);
+            case BOYUT_DALISI -> dimensionDive(user);
+            case KOD_HIZLANDIRICI -> codeAccelerator(user);
+            case PIKSEL_SICRAYISI -> pixelLeap(user);
+            case ALEV_SIFIRLAMA -> flameReset(world, user);
+            case MOR_CAGRISI -> purpleGather(world, user);
         };
         if (used) user.getItemCooldownManager().set(stack, power.cooldown);
         return ActionResult.SUCCESS;
@@ -476,14 +489,100 @@ public final class PowerItem extends Item {
         return removed;
     }
     private boolean phaseSight(World world, net.minecraft.entity.player.PlayerEntity user) {
-        for(Entity e:world.getOtherEntities(user,user.getBoundingBox().expand(18),q->q instanceof LivingEntity living&&living.isAlive()))((LivingEntity)e).addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING,240,0));
-        user.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION,240,0));particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,user.getX(),user.getY()+1,user.getZ(),35);return true;
+        // 300 ticks = 15 seconds. Glowing outlines remain visible through solid blocks.
+        for (Entity entity : world.getOtherEntities(user, user.getBoundingBox().expand(24),
+                e -> e instanceof LivingEntity living && living.isAlive()
+                        && !(e instanceof net.minecraft.entity.player.PlayerEntity))) {
+            ((LivingEntity) entity).addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING, 300, 0));
+        }
+        user.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION, 300, 0));
+        particles(world, net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,
+                user.getX(), user.getY()+1, user.getZ(), 45);
+        return true;
     }
     private boolean dimensionStitch(World world, net.minecraft.entity.player.PlayerEntity user) {
         ItemStack held=user.getMainHandStack();if(held.isEmpty()||!held.isDamageable()||held.getDamage()<=0)return false;
         held.setDamage(Math.max(0,held.getDamage()-Math.max(1,held.getMaxDamage()/5)));
         particles(world,net.minecraft.particle.ParticleTypes.END_ROD,user.getX(),user.getY()+1,user.getZ(),30);
         world.playSound(null,user.getBlockPos(),net.minecraft.sound.SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,net.minecraft.sound.SoundCategory.PLAYERS,.9F,1.4F);return true;
+    }
+
+
+    private boolean entitySwap(World world, net.minecraft.entity.player.PlayerEntity user) {
+        LivingEntity target=lookedAt(world,user,18);
+        if(target==null||!target.isAlive())return false;
+        Vec3d playerPos=user.getPos(), targetPos=target.getPos();
+        user.requestTeleport(targetPos.x,targetPos.y,targetPos.z);
+        target.requestTeleport(playerPos.x,playerPos.y,playerPos.z);
+        particles(world,net.minecraft.particle.ParticleTypes.PORTAL,playerPos.x,playerPos.y+1,playerPos.z,35);
+        particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,targetPos.x,targetPos.y+1,targetPos.z,35);
+        return true;
+    }
+    private boolean purpleShield(net.minecraft.entity.player.PlayerEntity user) {
+        user.addStatusEffect(new StatusEffectInstance(StatusEffects.ABSORPTION,160,1));
+        user.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE,120,0));
+        return true;
+    }
+    private boolean phaseSlip(net.minecraft.entity.player.PlayerEntity user) {
+        user.addStatusEffect(new StatusEffectInstance(StatusEffects.INVISIBILITY,160,0));
+        user.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED,160,1));
+        return true;
+    }
+    private boolean dataVacuum(World world, net.minecraft.entity.player.PlayerEntity user) {
+        int pulled=0;
+        for(Entity entity:world.getOtherEntities(user,user.getBoundingBox().expand(12),e->e instanceof ExperienceOrbEntity)){
+            Vec3d delta=user.getPos().add(0,user.getHeight()*.5,0).subtract(entity.getPos());
+            if(delta.lengthSquared()>0.01){entity.setVelocity(delta.normalize().multiply(.85));entity.velocityModified=true;pulled++;}
+        }
+        if(pulled>0)particles(world,net.minecraft.particle.ParticleTypes.ENCHANT,user.getX(),user.getY()+1,user.getZ(),25);
+        return pulled>0;
+    }
+    private boolean echoMending(World world, net.minecraft.entity.player.PlayerEntity user) {
+        int healed=0;
+        for(var player:world.getPlayers()){
+            if(player!=user&&player.isAlive()&&player.squaredDistanceTo(user)<=12*12&&player.getHealth()<player.getMaxHealth()){
+                player.heal(4.0F);healed++;
+                particles(world,net.minecraft.particle.ParticleTypes.HEART,player.getX(),player.getY()+1,player.getZ(),8);
+            }
+        }
+        return healed>0;
+    }
+    private boolean dimensionDive(net.minecraft.entity.player.PlayerEntity user) {
+        user.addStatusEffect(new StatusEffectInstance(StatusEffects.WATER_BREATHING,300,0));
+        user.addStatusEffect(new StatusEffectInstance(StatusEffects.DOLPHINS_GRACE,300,0));
+        return true;
+    }
+    private boolean codeAccelerator(net.minecraft.entity.player.PlayerEntity user) {
+        user.addStatusEffect(new StatusEffectInstance(StatusEffects.HASTE,240,1));
+        return true;
+    }
+    private boolean pixelLeap(net.minecraft.entity.player.PlayerEntity user) {
+        user.addStatusEffect(new StatusEffectInstance(StatusEffects.JUMP_BOOST,180,2));
+        user.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING,180,0));
+        user.fallDistance=0;
+        return true;
+    }
+    private boolean flameReset(World world, net.minecraft.entity.player.PlayerEntity user) {
+        int extinguished=0;
+        for(Entity entity:world.getOtherEntities(user,user.getBoundingBox().expand(8),e->e instanceof LivingEntity && e.isOnFire())){
+            entity.extinguish();extinguished++;
+        }
+        if(user.isOnFire()){user.extinguish();extinguished++;}
+        user.addStatusEffect(new StatusEffectInstance(StatusEffects.FIRE_RESISTANCE,200,0));
+        particles(world,net.minecraft.particle.ParticleTypes.SOUL,user.getX(),user.getY()+1,user.getZ(),35);
+        return true;
+    }
+    private boolean purpleGather(World world, net.minecraft.entity.player.PlayerEntity user) {
+        int moved=0;
+        for(var player:world.getPlayers()){
+            if(player!=user&&player.isAlive()&&player.squaredDistanceTo(user)<=32*32){
+                Vec3d pos=user.getPos();
+                player.requestTeleport(pos.x+world.getRandom().nextDouble()*.8-.4,pos.y,pos.z+world.getRandom().nextDouble()*.8-.4);
+                particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,pos.x,pos.y+1,pos.z,18);
+                moved++;
+            }
+        }
+        return moved>0;
     }
 
     private boolean areaDamage(World world, net.minecraft.entity.player.PlayerEntity user,double radius,float damage,double knockback) {
