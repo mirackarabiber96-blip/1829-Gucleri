@@ -87,15 +87,9 @@ tasks.register('generatePowerAssets') {
           ['faz_gorusu','minecraft:item:spyglass',['minecraft:spyglass','minecraft:glowstone_dust','minecraft:amethyst_shard']],
           ['boyut_dikisi','minecraft:item:phantom_membrane',['minecraft:phantom_membrane','minecraft:amethyst_shard','minecraft:iron_ingot']],
           ['varlik_takasi','minecraft:item:ender_pearl',['minecraft:ender_pearl','minecraft:amethyst_shard','minecraft:chorus_fruit']],
-          ['mor_siper','minecraft:item:shield',['minecraft:shield','minecraft:amethyst_shard','minecraft:diamond']],
-          ['faz_kaymasi','minecraft:item:phantom_membrane',['minecraft:phantom_membrane','minecraft:potion','minecraft:purple_dye']],
           ['veri_cekimi','minecraft:item:experience_bottle',['minecraft:experience_bottle','minecraft:amethyst_shard','minecraft:hopper']],
-          ['yanki_iletisi','minecraft:item:golden_apple',['minecraft:golden_apple','minecraft:echo_shard','minecraft:amethyst_shard']],
-          ['boyut_dalisi','minecraft:item:turtle_helmet',['minecraft:turtle_helmet','minecraft:prismarine_shard','minecraft:amethyst_shard']],
-          ['kod_hizlandirici','minecraft:item:diamond_pickaxe',['minecraft:redstone','minecraft:diamond_pickaxe','minecraft:amethyst_shard']],
+          ['hiclik_kazisi','minecraft:item:netherite_pickaxe',['minecraft:redstone','minecraft:diamond_pickaxe','minecraft:amethyst_shard']],
           ['piksel_sicrayisi','minecraft:item:slime_block',['minecraft:slime_block','minecraft:feather','minecraft:amethyst_shard']],
-          ['alev_sifirlama','minecraft:item:snowball',['minecraft:snowball','minecraft:fire_charge','minecraft:amethyst_shard']],
-          ['mor_cagrisi','minecraft:item:lodestone',['minecraft:ender_pearl','minecraft:lodestone','minecraft:purple_dye']]
         ])
         powers.each { p ->
             def id=p[0]; def texture=p[1].replace('minecraft:item:','minecraft:item/')
@@ -229,14 +223,15 @@ tasks.register('generatePowerAssets') {
           'faz_gorusu':'Faz Görüşü',
           'boyut_dikisi':'Boyut Dikişi',
           'varlik_takasi':'Varlık Takası',
-          'mor_siper':'Mor Siper',
-          'faz_kaymasi':'Faz Kayması',
+          
+          
           'veri_cekimi':'Veri Çekimi',
-          'yanki_iletisi':'Yankı İletisi',
-          'boyut_dalisi':'Boyut Dalışı',
-          'kod_hizlandirici':'Kod Hızlandırıcı',
+          
+          
+          
           'piksel_sicrayisi':'Piksel Sıçrayışı',
-          'alev_sifirlama':'Alev Sıfırlama',
+          'hiclik_kazisi':'Hiçlik Kazısı',
+          
           'mor_cagrisi':'Mor Çağrısı'
         ]
         extraNames.each { id,name -> langData["item.1829_gucleri.${id}"]=name }
