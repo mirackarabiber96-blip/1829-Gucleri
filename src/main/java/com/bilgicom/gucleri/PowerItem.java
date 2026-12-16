@@ -38,7 +38,7 @@ public final class PowerItem extends Item {
         PIKSEL_HASADI(360),
         HATA_SILGECI(300),
         MOR_YAKALAYICI(420),
-        YANKI_KESICI(360);
+        YANKI_KESICI(360), YANKI_KAYDI(500), MOR_AYNA(420), KOD_ARINDIRMA(600), FAZ_GORUSU(500), BOYUT_DIKISI(700);
 
         public final int cooldown;
         Power(int cooldown) { this.cooldown = cooldown; }
@@ -92,6 +92,11 @@ public final class PowerItem extends Item {
             case HATA_SILGECI -> glitchEraser(world, user);
             case MOR_YAKALAYICI -> purpleCollector(world, user);
             case YANKI_KESICI -> echoCutter(world, user);
+            case YANKI_KAYDI -> echoBookmark(world, user);
+            case MOR_AYNA -> purpleMirror(world, user);
+            case KOD_ARINDIRMA -> codeCleanse(user);
+            case FAZ_GORUSU -> phaseSight(world, user);
+            case BOYUT_DIKISI -> dimensionStitch(world, user);
         };
         if (used) user.getItemCooldownManager().set(stack, power.cooldown);
         return ActionResult.SUCCESS;
@@ -445,6 +450,35 @@ public final class PowerItem extends Item {
         particles(world, net.minecraft.particle.ParticleTypes.END_ROD,
                 user.getX(), user.getY()+1, user.getZ(), 30);
         return cleared > 0;
+    }
+
+
+    private static final java.util.Map<java.util.UUID, BlockPos> ECHO_BOOKMARKS = new java.util.HashMap<>();
+    private boolean echoBookmark(World world, net.minecraft.entity.player.PlayerEntity user) {
+        BlockPos saved=ECHO_BOOKMARKS.get(user.getUuid());
+        if(saved==null){ECHO_BOOKMARKS.put(user.getUuid(),user.getBlockPos().toImmutable());particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,user.getX(),user.getY()+1,user.getZ(),45);return true;}
+        if(!safeSpace(world,saved))return false;
+        user.requestTeleport(saved.getX()+.5,saved.getY(),saved.getZ()+.5);ECHO_BOOKMARKS.remove(user.getUuid());
+        particles(world,net.minecraft.particle.ParticleTypes.PORTAL,saved.getX()+.5,saved.getY()+1,saved.getZ()+.5,55);return true;
+    }
+    private boolean purpleMirror(World world, net.minecraft.entity.player.PlayerEntity user) {
+        int n=0;for(Entity e:world.getOtherEntities(user,user.getBoundingBox().expand(6),q->q instanceof net.minecraft.entity.projectile.ProjectileEntity)){
+            Vec3d v=e.getVelocity();e.setVelocity(-v.x,Math.max(.15,-v.y),-v.z);e.velocityModified=true;n++;}
+        particles(world,net.minecraft.particle.ParticleTypes.END_ROD,user.getX(),user.getY()+1,user.getZ(),40);return n>0;
+    }
+    private boolean codeCleanse(net.minecraft.entity.player.PlayerEntity user) {
+        net.minecraft.entity.effect.StatusEffect[] effects={StatusEffects.POISON,StatusEffects.WITHER,StatusEffects.BLINDNESS,StatusEffects.NAUSEA,StatusEffects.SLOWNESS,StatusEffects.WEAKNESS,StatusEffects.MINING_FATIGUE,StatusEffects.HUNGER,StatusEffects.LEVITATION,StatusEffects.DARKNESS};
+        boolean removed=false;for(var effect:effects)removed|=user.removeStatusEffect(effect);return removed;
+    }
+    private boolean phaseSight(World world, net.minecraft.entity.player.PlayerEntity user) {
+        for(Entity e:world.getOtherEntities(user,user.getBoundingBox().expand(18),q->q instanceof LivingEntity living&&living.isAlive()))((LivingEntity)e).addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING,240,0));
+        user.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION,240,0));particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,user.getX(),user.getY()+1,user.getZ(),35);return true;
+    }
+    private boolean dimensionStitch(World world, net.minecraft.entity.player.PlayerEntity user) {
+        ItemStack held=user.getMainHandStack();if(held.isEmpty()||!held.isDamageable()||held.getDamage()<=0)return false;
+        held.setDamage(Math.max(0,held.getDamage()-Math.max(1,held.getMaxDamage()/5)));
+        particles(world,net.minecraft.particle.ParticleTypes.END_ROD,user.getX(),user.getY()+1,user.getZ(),30);
+        world.playSound(null,user.getBlockPos(),net.minecraft.sound.SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,net.minecraft.sound.SoundCategory.PLAYERS,.9F,1.4F);return true;
     }
 
     private boolean areaDamage(World world, net.minecraft.entity.player.PlayerEntity user,double radius,float damage,double knockback) {
