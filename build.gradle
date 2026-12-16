@@ -80,7 +80,12 @@ tasks.register('generatePowerAssets') {
           ['piksel_hasadi','minecraft:item:iron_hoe',['minecraft:iron_hoe','minecraft:amethyst_shard','minecraft:wheat']],
           ['hata_silgeci','minecraft:item:snowball',['minecraft:fire_charge','minecraft:amethyst_shard','minecraft:snowball']],
           ['mor_yakalayici','minecraft:item:hopper',['minecraft:hopper','minecraft:amethyst_shard','minecraft:purple_dye']],
-          ['yanki_kesici','minecraft:item:shield',['minecraft:shield','minecraft:echo_shard','minecraft:amethyst_shard']]
+          ['yanki_kesici','minecraft:item:shield',['minecraft:shield','minecraft:echo_shard','minecraft:amethyst_shard']],
+          ['yanki_kaydi','minecraft:item:echo_shard',['minecraft:echo_shard','minecraft:ender_pearl','minecraft:purple_dye']],
+          ['mor_ayna','minecraft:item:shield',['minecraft:amethyst_shard','minecraft:shield','minecraft:glass']],
+          ['kod_arindirma','minecraft:item:honey_bottle',['minecraft:honey_bottle','minecraft:amethyst_shard','minecraft:milk_bucket']],
+          ['faz_gorusu','minecraft:item:spyglass',['minecraft:spyglass','minecraft:glowstone_dust','minecraft:amethyst_shard']],
+          ['boyut_dikisi','minecraft:item:phantom_membrane',['minecraft:phantom_membrane','minecraft:amethyst_shard','minecraft:iron_ingot']]
         ])
         powers.each { p ->
             def id=p[0]; def texture=p[1].replace('minecraft:item:','minecraft:item/')
@@ -95,13 +100,25 @@ tasks.register('generatePowerAssets') {
             g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_OFF)
             g.setColor(new java.awt.Color(22, 8, 42, 0)); g.fillRect(0, 0, 32, 32)
             int seed = id.hashCode()
-            g.setColor(new java.awt.Color(45 + Math.floorMod(seed, 35), 12, 82 + Math.floorMod(seed >>> 4, 70), 255))
-            g.fillRect(5, 4, 22, 24)
-            g.setColor(new java.awt.Color(170, 65, 255, 255)); g.fillRect(8, 7, 16, 18)
-            g.setColor(new java.awt.Color(235, 125, 255, 255)); g.fillRect(11, 10, 10, 12)
-            g.setColor(new java.awt.Color(70, 235, 255, 255)); g.fillRect(4 + Math.floorMod(seed, 5), 14, 5, 3)
-            g.fillRect(22, 8 + Math.floorMod(seed >>> 8, 8), 5, 3)
-            g.setColor(new java.awt.Color(255, 255, 255, 255)); g.fillRect(14, 3, 3, 3); g.fillRect(24, 23, 3, 3)
+            int motif = Math.floorMod(seed, 8)
+            def dark = new java.awt.Color(19 + Math.floorMod(seed, 18), 5, 38 + Math.floorMod(seed >>> 4, 35), 255)
+            def violet = new java.awt.Color(125 + Math.floorMod(seed >>> 7, 90), 35, 220 + Math.floorMod(seed >>> 11, 35), 255)
+            def cyan = new java.awt.Color(55, 205 + Math.floorMod(seed >>> 13, 45), 255, 255)
+            g.setColor(dark); g.fillRoundRect(5, 3, 22, 26, 5, 5)
+            g.setColor(violet)
+            switch(motif) {
+              case 0: g.fillPolygon([16,25,16,7] as int[], [4,15,27,15] as int[], 4); break
+              case 1: g.fillOval(6,6,20,20); g.setColor(dark); g.fillOval(11,11,10,10); break
+              case 2: g.fillRect(8,5,16,22); g.fillRect(4,11,24,10); break
+              case 3: g.fillPolygon([6,26,22,10] as int[], [8,8,24,24] as int[], 4); break
+              case 4: g.fillOval(7,4,18,24); g.fillRect(3,13,26,6); break
+              case 5: g.fillPolygon([16,27,22,10,5] as int[], [3,12,25,25,12] as int[], 5); break
+              case 6: g.fillRoundRect(7,5,18,22,8,8); g.fillRect(3,14,26,4); break
+              default: g.fillRect(7,6,18,20); g.fillPolygon([16,27,16,5] as int[], [3,15,28,15] as int[], 4); break
+            }
+            g.setColor(cyan); g.fillRect(4 + Math.floorMod(seed, 5), 8 + Math.floorMod(seed >>> 8, 14), 4, 3); g.fillRect(24, 7 + Math.floorMod(seed >>> 12, 15), 4, 3)
+            g.setColor(new java.awt.Color(245,225,255,255)); g.fillRect(14,2,4,4); g.fillRect(13,26,5,4)
+            g.setColor(new java.awt.Color(255,255,255,110)); g.drawRect(6,4,19,23)
             g.dispose()
             def iconFile = new File(root,"assets/1829_gucleri/textures/item/${id}.png")
             iconFile.parentFile.mkdirs()
@@ -189,7 +206,12 @@ tasks.register('generatePowerAssets') {
           'gerceklik_catlagi':'Gerçeklik Çatlağı',
           'kod_firtinasi':'Kod Fırtınası',
           'piksel_muhru':'Piksel Mührü',
-          'boyut_patika':'Boyut Patikası'
+          'boyut_patika':'Boyut Patikası',
+          'yanki_kaydi':'Yankı Kaydı',
+          'mor_ayna':'Mor Ayna',
+          'kod_arindirma':'Kod Arındırma',
+          'faz_gorusu':'Faz Görüşü',
+          'boyut_dikisi':'Boyut Dikişi'
         ]
         extraNames.each { id,name -> langData["item.1829_gucleri.${id}"]=name }
         langFile.text=groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(langData))
