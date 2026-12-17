@@ -67,6 +67,7 @@ public final class PowerBookScreen extends Screen {
         {"Gecikmeli Darbe","İşaretlediğin hedefe kısa gecikmeyle ikinci bir enerji darbesi gönderir.","35 sn","Redstone + echo shard + amethyst"},
         {"Alan Çarpıtması","Yakındaki canlıların hareket yönünü tersine çevirir.","50 sn","Compass + chorus fruit + purple dye"},
         {"Lag Tuzağı","Çevrende 4×4 mor gecikme alanı kurar; giren canlıları 5 saniye alan içinde savurur.","60 sn","Sculk sensor + amethyst shard + purple dye"},
+        {"Hasar Zinciri","Gücü etkinleştir; vurduğun ilk hedefe verdiğin hasarın yarısı 5 blok çevresindeki diğer canlılara da aktarılır.","45 sn","Chain + amethyst shard + redstone"},
     };
 
     private int page = 0;
@@ -142,6 +143,7 @@ public final class PowerBookScreen extends Screen {
             case 53 -> new String[]{"redstone","echo_shard","amethyst_shard"};
             case 54 -> new String[]{"compass","chorus_fruit","purple_dye"};
             case 55 -> new String[]{"sculk_sensor","amethyst_shard","purple_dye"};
+            case 56 -> new String[]{"chain","amethyst_shard","redstone"};
             default -> new String[]{"amethyst_shard","purple_dye","ender_pearl"};
         };
     }
