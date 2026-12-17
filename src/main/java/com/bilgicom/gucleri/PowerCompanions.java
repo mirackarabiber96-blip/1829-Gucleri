@@ -62,6 +62,8 @@ public final class PowerCompanions {
     private static final Map<UUID,RealityGlitchTask> REALITY_GLITCHES=new HashMap<>();
     private record PuppetTask(UUID owner, UUID target, int ticks) {}
     private static final Map<UUID,PuppetTask> PIXEL_PUPPETS=new HashMap<>();
+    private record DimensionEchoTask(ServerWorld world, UUID owner, Vec3d center, int ticks) {}
+    private static final Map<UUID,DimensionEchoTask> DIMENSION_ECHOES=new HashMap<>();
 
     private record Task(UUID owner,int ticks,String kind,Vec3d direction,int broken) {}
     private record SavedBlock(BlockPos pos,BlockState state) {}
@@ -226,6 +228,7 @@ public final class PowerCompanions {
         tickSystemCrash(world);
         tickRealityGlitches(world);
         tickPixelPuppets(world);
+        tickDimensionEchoes(world);
         tickLagTraps(world);
         tickAnchors(world);
         tickStairs(world);
@@ -255,6 +258,71 @@ public final class PowerCompanions {
 
 
 
+
+    public static boolean startDimensionEcho(World world, PlayerEntity owner) {
+        if (world.isClient || !(world instanceof ServerWorld sw)) return false;
+        Vec3d look = owner.getRotationVector().normalize();
+        Vec3d center = owner.getPos().add(look.multiply(6.0)).add(0, 1.0, 0);
+        UUID id = UUID.randomUUID();
+        DIMENSION_ECHOES.put(id, new DimensionEchoTask(sw, owner.getUuid(), center, 60));
+        sw.spawnParticles(ParticleTypes.REVERSE_PORTAL, center.x, center.y, center.z,
+                90, 1.1, 1.1, 1.1, .08);
+        sw.spawnParticles(ParticleTypes.ELECTRIC_SPARK, center.x, center.y, center.z,
+                35, .8, .8, .8, .05);
+        sw.playSound(null, BlockPos.ofFloored(center), SoundEvents.BLOCK_BEACON_ACTIVATE,
+                SoundCategory.PLAYERS, 1.0F, .65F);
+        owner.sendMessage(Text.literal("§d[BOYUT YANKISI] §fÖnünde bir yarık açıldı; yakındaki canlılar içine çekiliyor!"), true);
+        return true;
+    }
+
+    private static void tickDimensionEchoes(ServerWorld world) {
+        Iterator<Map.Entry<UUID,DimensionEchoTask>> iterator = DIMENSION_ECHOES.entrySet().iterator();
+        while (iterator.hasNext()) {
+            var entry = iterator.next();
+            DimensionEchoTask task = entry.getValue();
+            if (task.world() != world) continue;
+            if (task.ticks() > 1) {
+                for (Entity entity : world.getOtherEntities(null,
+                        new net.minecraft.util.math.Box(task.center().x-8, task.center().y-8, task.center().z-8,
+                                task.center().x+8, task.center().y+8, task.center().z+8),
+                        e -> e instanceof LivingEntity living && living.isAlive()
+                                && !e.getUuid().equals(task.owner())
+                                && e.squaredDistanceTo(task.center()) <= 64.0)) {
+                    Vec3d pull = task.center().subtract(entity.getPos()).normalize();
+                    Vec3d velocity = entity.getVelocity().add(pull.multiply(.105));
+                    entity.setVelocity(velocity.x, Math.max(velocity.y, .025), velocity.z);
+                    entity.velocityModified = true;
+                }
+                world.spawnParticles(ParticleTypes.REVERSE_PORTAL, task.center().x, task.center().y,
+                        task.center().z, 12, .7, .7, .7, .035);
+                if (task.ticks() % 8 == 0) {
+                    world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, task.center().x, task.center().y,
+                            task.center().z, 8, .55, .55, .55, .025);
+                }
+                entry.setValue(new DimensionEchoTask(world, task.owner(), task.center(), task.ticks()-1));
+            } else {
+                for (Entity entity : world.getOtherEntities(null,
+                        new net.minecraft.util.math.Box(task.center().x-8, task.center().y-8, task.center().z-8,
+                                task.center().x+8, task.center().y+8, task.center().z+8),
+                        e -> e instanceof LivingEntity living && living.isAlive()
+                                && !e.getUuid().equals(task.owner())
+                                && e.squaredDistanceTo(task.center()) <= 64.0)) {
+                    Vec3d away = entity.getPos().subtract(task.center()).normalize();
+                    entity.setVelocity(away.x*1.65, .85 + Math.max(0, away.y*.35), away.z*1.65);
+                    entity.velocityModified = true;
+                }
+                world.spawnParticles(ParticleTypes.EXPLOSION, task.center().x, task.center().y,
+                        task.center().z, 2, .8, .8, .8, .02);
+                world.spawnParticles(ParticleTypes.REVERSE_PORTAL, task.center().x, task.center().y,
+                        task.center().z, 110, 2.2, 1.8, 2.2, .12);
+                world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, task.center().x, task.center().y,
+                        task.center().z, 55, 1.8, 1.2, 1.8, .08);
+                world.playSound(null, BlockPos.ofFloored(task.center()), SoundEvents.ENTITY_GENERIC_EXPLODE,
+                        SoundCategory.PLAYERS, 1.1F, .7F);
+                iterator.remove();
+            }
+        }
+    }
 
     public static boolean startPixelPuppet(World world, PlayerEntity owner, LivingEntity target) {
         if (world.isClient || !(world instanceof ServerWorld sw) || target == owner || !target.isAlive()
