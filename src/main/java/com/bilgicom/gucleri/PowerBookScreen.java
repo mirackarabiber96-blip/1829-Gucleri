@@ -74,6 +74,7 @@ public final class PowerBookScreen extends Screen {
         {"Sistem Çöküşü","10 saniye Hız II kazanırsın. Bu sırada tüm güçlerinin bekleme süresi yarıya iner ve her vuruşunda glitch parçacıkları çıkar.","90 sn","Redstone block + echo shard + amethyst shard"},
         {"Gerçeklik Hatası","8 blok içindeki baktığın hedefin çevresindeki canlıların yerçekimini 5 saniye tersine çevirir; ardından yere çakılıp 4 kalp hasar alırlar.","75 sn","Crying obsidian + echo shard + amethyst shard"},
         {"Piksel Kuklası","12 blok içindeki baktığın canlı 15 saniye boyunca hareketlerini ve baktığın yönü taklit eder; aranızda mor enerji ipleri oluşur.","35 sn","String + amethyst shard + purple dye"},
+        {"Boyut Yankısı","6 blok önünde yarık açar; 8 blok çevresindeki canlıları 3 saniye içine çeker, ardından patlayarak dışarı savurur. Sana etki etmez.","45 sn","Ender eye + echo shard + crying obsidian"},
     };
 
     private int page = 0;
@@ -156,6 +157,7 @@ public final class PowerBookScreen extends Screen {
             case 60 -> new String[]{"redstone_block","echo_shard","amethyst_shard"};
             case 61 -> new String[]{"crying_obsidian","echo_shard","amethyst_shard"};
             case 62 -> new String[]{"string","amethyst_shard","purple_dye"};
+            case 63 -> new String[]{"ender_eye","echo_shard","crying_obsidian"};
             default -> new String[]{"amethyst_shard","purple_dye","ender_pearl"};
         };
     }
