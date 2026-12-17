@@ -564,7 +564,7 @@ public final class PowerItem extends Item {
     private boolean echoChain(World world, net.minecraft.entity.player.PlayerEntity user) {
         LivingEntity current = lookedAt(world, user, 18);
         if (current == null) return false;
-        Set<UUID> struck = new java.util.HashSet<>();
+        java.util.Set<java.util.UUID> struck = new java.util.HashSet<>();
         struck.add(current.getUuid());
         Vec3d previous = current.getPos().add(0, current.getHeight()*.55, 0);
         for (int link = 0; link < 4 && current != null; link++) {
