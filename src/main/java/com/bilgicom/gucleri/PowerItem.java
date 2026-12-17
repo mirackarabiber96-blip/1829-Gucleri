@@ -40,7 +40,7 @@ public final class PowerItem extends Item {
         HATA_SILGECI(300),
         MOR_YAKALAYICI(420),
         YANKI_KESICI(360), YANKI_KAYDI(500), MOR_AYNA(420), KOD_ARINDIRMA(600), FAZ_GORUSU(500), BOYUT_DIKISI(700),
-        VARLIK_TAKASI(600), VERI_CEKIMI(400), PIKSEL_SICRAYISI(500), HICLIK_KAZISI(2400), MADDE_BUKUCU(700), KOPYA_SANDIK(1200);
+        VARLIK_TAKASI(600), VERI_CEKIMI(400), PIKSEL_SICRAYISI(500), HICLIK_KAZISI(2400), MADDE_BUKUCU(700), KOPYA_SANDIK(1200), SONSUZ_BASAMAK(900);
 
         public final int cooldown;
         Power(int cooldown) { this.cooldown = cooldown; }
@@ -105,6 +105,7 @@ public final class PowerItem extends Item {
             case HICLIK_KAZISI -> codeAccelerator(user);
             case MADDE_BUKUCU -> matterBender(world, user);
             case KOPYA_SANDIK -> copyChest(world, user);
+            case SONSUZ_BASAMAK -> PowerCompanions.startInfiniteStairs(world, user);
         };
         if (used) user.getItemCooldownManager().set(stack, power.cooldown);
         return ActionResult.SUCCESS;
