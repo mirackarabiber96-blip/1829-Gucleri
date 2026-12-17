@@ -68,6 +68,7 @@ public final class PowerBookScreen extends Screen {
         {"Alan Çarpıtması","Yakındaki canlıların hareket yönünü tersine çevirir.","50 sn","Compass + chorus fruit + purple dye"},
         {"Lag Tuzağı","Çevrende 4×4 mor gecikme alanı kurar; giren canlıları 5 saniye alan içinde savurur.","60 sn","Sculk sensor + amethyst shard + purple dye"},
         {"Hasar Zinciri","Gücü etkinleştir; vurduğun ilk hedefe verdiğin hasarın yarısı 5 blok çevresindeki diğer canlılara da aktarılır.","45 sn","Chain + amethyst shard + redstone"},
+        {"Boyut Hırsızı","Baktığın canlının elindeki eşyayı 10 saniyeliğine alır, süre bitince geri verir.","60 sn","Ender pearl + amethyst shard + purple dye"},
     };
 
     private int page = 0;
