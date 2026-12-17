@@ -62,7 +62,7 @@ public final class PowerItem extends Item {
             case KAYBOLUS -> vanish(world, user);
             case GLITCH_KUPU -> PowerCompanions.summonCube(world, user);
             case KOPYA_KLON -> PowerCompanions.summonClone(world, user);
-            case FREE_LESS -> freeLess(user);
+            case FREE_LESS -> PowerCompanions.startFreeLess(world, user);
             case HEAS_YILDIRIM_HALKASI -> lightningRing(world, user);
             case FAZ_KONTROLU -> control(world, user);
             case SHOCKWAVE -> shockwave(world, user);
