@@ -75,6 +75,7 @@ public final class PowerBookScreen extends Screen {
         {"Gerçeklik Hatası","8 blok içindeki baktığın hedefin çevresindeki canlıların yerçekimini 5 saniye tersine çevirir; ardından yere çakılıp 4 kalp hasar alırlar.","75 sn","Crying obsidian + echo shard + amethyst shard"},
         {"Piksel Kuklası","12 blok içindeki baktığın canlı 15 saniye boyunca hareketlerini ve baktığın yönü taklit eder; aranızda mor enerji ipleri oluşur.","35 sn","String + amethyst shard + purple dye"},
         {"Boyut Yankısı","6 blok önünde yarık açar; 8 blok çevresindeki canlıları 3 saniye içine çeker, ardından patlayarak dışarı savurur. Sana etki etmez.","45 sn","Ender eye + echo shard + crying obsidian"},
+        {"Minik Kopya Dalgası","5 küçük, zombi duruşlu ve 3 kalpli kopya çağırır. Sen bir canlıya vurunca kopyalar onun çevresinde dolanır; saldırmazlar.","45 sn","Echo shard + rotten flesh + purple dye"},
     };
 
     private int page = 0;
@@ -158,6 +159,7 @@ public final class PowerBookScreen extends Screen {
             case 61 -> new String[]{"crying_obsidian","echo_shard","amethyst_shard"};
             case 62 -> new String[]{"string","amethyst_shard","purple_dye"};
             case 63 -> new String[]{"ender_eye","echo_shard","crying_obsidian"};
+            case 64 -> new String[]{"echo_shard","rotten_flesh","purple_dye"};
             default -> new String[]{"amethyst_shard","purple_dye","ender_pearl"};
         };
     }
@@ -174,7 +176,7 @@ public final class PowerBookScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        this.renderBackground(context, mouseX, mouseY, delta);
+        context.fill(0, 0, this.width, this.height, 0xF0080414);
         int w = Math.min(620, this.width - 12);
         int h = Math.min(400, this.height - 12);
         int left = (this.width - w) / 2, top = (this.height - h) / 2;
@@ -199,7 +201,7 @@ public final class PowerBookScreen extends Screen {
             context.drawItem(power, x + 7, y + 7);
             String[] p = POWERS[index];
             context.drawTextWithShadow(this.textRenderer, (index + 1) + ". " + p[0], x + 29, y + 10, 0xFFFFD7FF);
-            drawWrapped(context, p[1], x + 7, y + 32, cardW - 14, 0xFFF0E7FF, 2);
+            drawWrapped(context, p[1], x + 7, y + 32, cardW - 14, 0xFFF0E7FF, 3);
             context.drawTextWithShadow(this.textRenderer, "Bekleme: " + (PowerItem.Power.values()[index].cooldown / 20) + " sn", x + 7, y + cardH - 42, 0xFFC9A9FF);
             context.drawTextWithShadow(this.textRenderer, "Üretim:", x + 7, y + cardH - 26, 0xFFB6E9FF);
             String[] recipe = recipe(index);
