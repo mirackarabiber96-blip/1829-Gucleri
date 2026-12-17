@@ -37,6 +37,8 @@ public final class PowerCompanions {
     private static final Map<UUID,Integer> PICKAXE_LIFETIMES=new HashMap<>();
     private static final Set<UUID> AREA_BREAK_GUARD=new HashSet<>();
     private record LeapTask(Vec3d origin,int phase,int ticks) {}
+    private record StairTask(int ticks,int step,List<SavedBlock> previous) {}
+    private static final Map<UUID,StairTask> STAIRS=new HashMap<>();
 
     private record Task(UUID owner,int ticks,String kind,Vec3d direction,int broken) {}
     private record SavedBlock(BlockPos pos,BlockState state) {}
@@ -46,6 +48,7 @@ public final class PowerCompanions {
 
     public static void register(){
         ServerTickEvents.END_WORLD_TICK.register(PowerCompanions::tick);
+        
         PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, blockEntity) -> {
             if (!(world instanceof ServerWorld sw) || !(player instanceof ServerPlayerEntity serverPlayer)) return;
             ItemStack tool=serverPlayer.getMainHandStack();
@@ -161,7 +164,8 @@ public final class PowerCompanions {
     }
 
     private static void tick(ServerWorld world){
-        tickLeaps(world);
+        tickStairs(world);
+                tickLeaps(world);
         tickPickaxes(world);
         // Only scan around online players; the previous world-sized AABB forced
         // the entity index to consider almost every loaded entity on every tick.
@@ -180,6 +184,61 @@ public final class PowerCompanions {
         tickBarriers(world);
     }
 
+
+
+    public static boolean startInfiniteStairs(World world, PlayerEntity owner) {
+        if (world.isClient || !(world instanceof ServerWorld)) return false;
+        if (STAIRS.containsKey(owner.getUuid())) return false;
+        STAIRS.put(owner.getUuid(),new StairTask(0,0,List.of()));
+        return true;
+    }
+
+    private static void tickStairs(ServerWorld world) {
+        Iterator<Map.Entry<UUID,StairTask>> it=STAIRS.entrySet().iterator();
+        while(it.hasNext()) {
+            var entry=it.next();
+            PlayerEntity player=world.getPlayerByUuid(entry.getKey());
+            StairTask task=entry.getValue();
+            if(player==null || !player.isAlive() || task.ticks()>=100) {
+                restoreTemporaryGlass(world,task.previous());
+                it.remove();
+                continue;
+            }
+            if(task.ticks()%5==0) {
+                restoreTemporaryGlass(world,task.previous());
+                Direction forward=player.getHorizontalFacing();
+                Direction side=forward.rotateYClockwise();
+                BlockPos center=player.getBlockPos().offset(forward,task.step()+2).up(task.step()/2+1);
+                List<SavedBlock> placed=new ArrayList<>();
+                boolean valid=true;
+                for(int w=-1;w<=1;w++) {
+                    BlockPos pos=center.offset(side,w);
+                    BlockState old=world.getBlockState(pos);
+                    if(!old.isAir() && !old.isReplaceable()) { valid=false; break; }
+                    if(!old.isAir()) { valid=false; break; }
+                    placed.add(new SavedBlock(pos.toImmutable(),old));
+                }
+                if(!valid) {
+                    restoreTemporaryGlass(world,placed);
+                    restoreTemporaryGlass(world,task.previous());
+                    it.remove();
+                    continue;
+                }
+                for(SavedBlock saved:placed) world.setBlockState(saved.pos(),Blocks.PURPLE_STAINED_GLASS.getDefaultState(),3);
+                world.spawnParticles(ParticleTypes.REVERSE_PORTAL,center.getX()+.5,center.getY()+.2,center.getZ()+.5,12,.7,.15,.7,.02);
+                entry.setValue(new StairTask(task.ticks()+1,task.step()+1,placed));
+            } else {
+                entry.setValue(new StairTask(task.ticks()+1,task.step(),task.previous()));
+            }
+        }
+    }
+
+    private static void restoreTemporaryGlass(ServerWorld world,List<SavedBlock> blocks) {
+        for(SavedBlock saved:blocks) {
+            if(world.getBlockState(saved.pos()).isOf(Blocks.PURPLE_STAINED_GLASS))
+                world.setBlockState(saved.pos(),saved.state(),3);
+        }
+    }
 
     private static void tickLeaps(ServerWorld world){
         Iterator<Map.Entry<UUID,LeapTask>> it=LEAPS.entrySet().iterator();
