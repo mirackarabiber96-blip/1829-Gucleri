@@ -73,6 +73,8 @@ public final class PowerCompanions {
     private record GlitchTrap(ServerWorld world, BlockPos pos, UUID owner, int ticks) {}
     private static final Map<UUID, GlitchTrap> GLITCH_TRAPS = new HashMap<>();
     private static final Map<UUID, Integer> PURPLE_MIRRORS = new HashMap<>();
+    private record FreeLessTask(Vec3d direction, int ticks) {}
+    private static final Map<UUID, FreeLessTask> FREE_LESS_TASKS = new HashMap<>();
     private static final Map<UUID,DimensionEchoTask> DIMENSION_ECHOES=new HashMap<>();
 
     private record Task(UUID owner,int ticks,String kind,Vec3d direction,int broken) {}
@@ -244,6 +246,7 @@ public final class PowerCompanions {
         tickSwapBacks(world);
         tickGlitchTraps(world);
         tickPurpleMirrors(world);
+        tickFreeLess(world);
         tickLagTraps(world);
         tickAnchors(world);
         tickStairs(world);
@@ -440,6 +443,37 @@ public final class PowerCompanions {
         }
     }
 
+
+
+    public static boolean startFreeLess(World world, PlayerEntity player) {
+        if (!(world instanceof ServerWorld)) return false;
+        Vec3d look = player.getRotationVector();
+        Vec3d direction = new Vec3d(look.x, 0, look.z).normalize();
+        if (direction.lengthSquared() < .001) direction = new Vec3d(0,0,1);
+        player.setVelocity(direction.x * .34, .38, direction.z * .34);
+        player.velocityModified = true;
+        player.fallDistance = 0;
+        player.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
+                net.minecraft.entity.effect.StatusEffects.SLOW_FALLING, 35, 0));
+        FREE_LESS_TASKS.put(player.getUuid(), new FreeLessTask(direction, 12));
+        return true;
+    }
+
+    private static void tickFreeLess(ServerWorld world) {
+        Iterator<Map.Entry<UUID, FreeLessTask>> it = FREE_LESS_TASKS.entrySet().iterator();
+        while (it.hasNext()) {
+            var entry = it.next();
+            PlayerEntity player = world.getPlayerByUuid(entry.getKey());
+            FreeLessTask task = entry.getValue();
+            if (player == null || !player.isAlive() || task.ticks() <= 0) { it.remove(); continue; }
+            Vec3d back = task.direction().multiply(-.55);
+            double x = player.getX() + back.x;
+            double z = player.getZ() + back.z;
+            world.spawnParticles(ParticleTypes.REVERSE_PORTAL, x, player.getY()+.45, z, 5, .12,.16,.12,.025);
+            world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, x, player.getY()+.5, z, 2, .08,.12,.08,.02);
+            entry.setValue(new FreeLessTask(task.direction(), task.ticks()-1));
+        }
+    }
 
     public static boolean activatePurpleMirror(World world, PlayerEntity owner) {
         if (!(world instanceof ServerWorld)) return false;
