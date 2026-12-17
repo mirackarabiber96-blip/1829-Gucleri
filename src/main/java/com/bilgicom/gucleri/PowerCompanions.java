@@ -60,6 +60,8 @@ public final class PowerCompanions {
     private static final Map<UUID,Long> SYSTEM_CRASH_UNTIL=new HashMap<>();
     private record RealityGlitchTask(UUID owner, int ticks, boolean falling) {}
     private static final Map<UUID,RealityGlitchTask> REALITY_GLITCHES=new HashMap<>();
+    private record PuppetTask(UUID owner, UUID target, int ticks) {}
+    private static final Map<UUID,PuppetTask> PIXEL_PUPPETS=new HashMap<>();
 
     private record Task(UUID owner,int ticks,String kind,Vec3d direction,int broken) {}
     private record SavedBlock(BlockPos pos,BlockState state) {}
@@ -223,6 +225,7 @@ public final class PowerCompanions {
         tickDataPrisons(world);
         tickSystemCrash(world);
         tickRealityGlitches(world);
+        tickPixelPuppets(world);
         tickLagTraps(world);
         tickAnchors(world);
         tickStairs(world);
@@ -251,6 +254,55 @@ public final class PowerCompanions {
 
 
 
+
+
+    public static boolean startPixelPuppet(World world, PlayerEntity owner, LivingEntity target) {
+        if (world.isClient || !(world instanceof ServerWorld sw) || target == owner || !target.isAlive()
+                || owner.squaredDistanceTo(target) > 144 || PIXEL_PUPPETS.containsKey(target.getUuid())) return false;
+        PIXEL_PUPPETS.put(target.getUuid(), new PuppetTask(owner.getUuid(), target.getUuid(), 300));
+        sw.spawnParticles(ParticleTypes.REVERSE_PORTAL, target.getX(), target.getY()+target.getHeight()*.5,
+                target.getZ(), 35, .35, .55, .35, .06);
+        sw.playSound(null, target.getBlockPos(), SoundEvents.BLOCK_BEACON_ACTIVATE,
+                SoundCategory.PLAYERS, .8F, 1.35F);
+        owner.sendMessage(Text.literal("§dPiksel Kuklası: Hedef 15 saniye boyunca hareketlerini taklit edecek."), true);
+        return true;
+    }
+
+    private static void tickPixelPuppets(ServerWorld world) {
+        Iterator<Map.Entry<UUID,PuppetTask>> it=PIXEL_PUPPETS.entrySet().iterator();
+        while(it.hasNext()) {
+            var entry=it.next();
+            PuppetTask task=entry.getValue();
+            Entity targetEntity=world.getEntity(task.target());
+            PlayerEntity owner=world.getPlayerByUuid(task.owner());
+            if (!(targetEntity instanceof LivingEntity target) || !target.isAlive()
+                    || owner==null || !owner.isAlive() || task.ticks()<=0) {
+                if (targetEntity instanceof LivingEntity target) {
+                    world.spawnParticles(ParticleTypes.PORTAL,target.getX(),target.getY()+.8,target.getZ(),20,.3,.5,.3,.04);
+                }
+                it.remove();
+                continue;
+            }
+            Vec3d movement=owner.getVelocity();
+            target.setVelocity(movement.x, movement.y, movement.z);
+            target.setYaw(owner.getYaw());
+            target.setHeadYaw(owner.getHeadYaw());
+            target.setBodyYaw(owner.getBodyYaw());
+            target.setPitch(owner.getPitch());
+            target.velocityModified=true;
+            if(world.getTime()%3==0) {
+                Vec3d start=owner.getPos().add(0,owner.getHeight()*.65,0);
+                Vec3d end=target.getPos().add(0,target.getHeight()*.65,0);
+                Vec3d delta=end.subtract(start);
+                for(int i=0;i<=8;i++) {
+                    Vec3d point=start.add(delta.multiply(i/8.0));
+                    world.spawnParticles(ParticleTypes.REVERSE_PORTAL,point.x,point.y,point.z,1,.025,.025,.025,.005);
+                }
+                world.spawnParticles(ParticleTypes.ELECTRIC_SPARK,target.getX(),target.getY()+.8,target.getZ(),2,.18,.3,.18,.01);
+            }
+            entry.setValue(new PuppetTask(task.owner(),task.target(),task.ticks()-1));
+        }
+    }
 
     public static boolean startRealityGlitch(World world, PlayerEntity owner, LivingEntity aimedTarget) {
         if (world.isClient || !(world instanceof ServerWorld sw) || aimedTarget == owner || !aimedTarget.isAlive()) return false;
