@@ -100,6 +100,7 @@ tasks.register('generatePowerAssets') {
           ['piksel_yagmuru','minecraft:item:amethyst_cluster',['minecraft:amethyst_cluster','minecraft:glass','minecraft:purple_dye']],
           ['gecikmeli_darbe','minecraft:item:redstone',['minecraft:redstone','minecraft:echo_shard','minecraft:amethyst_shard']],
           ['alan_carpitirmasi','minecraft:item:compass',['minecraft:compass','minecraft:chorus_fruit','minecraft:purple_dye']],
+          ['boyut_hirsizi','minecraft:item:ender_eye',['minecraft:ender_pearl','minecraft:amethyst_shard','minecraft:purple_dye']],
         ])
         powers.each { p ->
             def id=p[0]; def texture=p[1].replace('minecraft:item:','minecraft:item/')
@@ -175,6 +176,7 @@ tasks.register('generatePowerAssets') {
           'piksel_yagmuru':'Piksel Yağmuru',
           'gecikmeli_darbe':'Gecikmeli Darbe',
           'alan_carpitirmasi':'Alan Çarpıtması',
+          'boyut_hirsizi':'Boyut Hırsızı',
           'catlak_patika':'Çatlak Patika',
           'yanki_kapani':'Yankı Kapanı',
           'boyut_dalgasi':'Boyut Dalgası',
