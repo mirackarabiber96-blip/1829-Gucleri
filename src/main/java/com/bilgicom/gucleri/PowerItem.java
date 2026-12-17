@@ -519,10 +519,23 @@ public final class PowerItem extends Item {
         return true;
     }
     private boolean dimensionHook(World world, net.minecraft.entity.player.PlayerEntity user) {
-        LivingEntity t=lookedAt(world,user,18); if(t==null)return false;
-        Vec3d v=user.getPos().subtract(t.getPos()).normalize();
-        t.addVelocity(v.x*1.3,.35,v.z*1.3);
-        t.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING,100,0));
+        LivingEntity target = lookedAt(world, user, 18);
+        if (target == null) return false;
+        Vec3d direction = user.getPos().add(0, .7, 0).subtract(target.getPos()).normalize();
+        target.setVelocity(direction.x * 1.35, .42, direction.z * 1.35);
+        target.velocityModified = true;
+        target.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING, 100, 0));
+        Vec3d start = user.getCameraPosVec(1.0F);
+        Vec3d end = target.getPos().add(0, target.getHeight()*.55, 0);
+        Vec3d line = end.subtract(start);
+        int steps = Math.max(8, (int)(line.length()*6));
+        if (world instanceof ServerWorld sw) for (int i=0;i<=steps;i++) {
+            Vec3d point = start.add(line.multiply(i/(double)steps));
+            sw.spawnParticles(net.minecraft.particle.ParticleTypes.REVERSE_PORTAL, point.x,point.y,point.z, 2,.02,.02,.02,.01);
+            if (i%3==0) sw.spawnParticles(net.minecraft.particle.ParticleTypes.ELECTRIC_SPARK, point.x,point.y,point.z, 1,.015,.015,.015,.005);
+        }
+        particles(world, net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,
+                target.getX(), target.getY()+target.getHeight()*.55, target.getZ(), 24);
         return true;
     }
     private boolean massZero(World world, net.minecraft.entity.player.PlayerEntity user) {
