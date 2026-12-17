@@ -59,6 +59,13 @@ public final class PowerBookScreen extends Screen {
         {"Madde Bükücü","Baktığın yüzeydeki 3×3 blokları güvenli rastgele bloklara dönüştürür.","35 sn","Amethyst + redstone + purple dye"},
         {"Kopya Sandık","İlk kullanımda sandığı seçer; ikinci kullanımda içindekilerle 3 blok önüne taşır.","60 sn","Chest + amethyst shard + purple dye"},
         {"Sonsuz Basamak","Önünde yukarı doğru ilerleyen, yalnızca son üçlü cam sırasını bırakan geçici yol oluşturur.","45 sn","Glass + amethyst shard + purple dye"},
+        {"Gerçeklik Çapası","5 saniye boyunca hareketini, bakışını ve hasar almanı kilitler.","90 sn","Obsidian + amethyst + clock"},
+        {"Kütle Yankısı","Yakındaki canlıları farklı yönlere savurup havaya kaldırır.","45 sn","Heavy core + amethyst + purple dye"},
+        {"İz Sökücü","Baktığın hedefi işaretleyip kısa süre yavaşlatır; izi görünür kılar.","35 sn","Echo shard + glow ink + amethyst"},
+        {"Boyut Darbesi","Önündeki dar koridorda boyutsal itme dalgası gönderir.","30 sn","Piston + crying obsidian + amethyst"},
+        {"Piksel Yağmuru","İleri hedef alanın üzerinde mor parçacık yağmuru oluşturur.","40 sn","Amethyst cluster + glass + purple dye"},
+        {"Gecikmeli Darbe","İşaretlediğin hedefe kısa gecikmeyle ikinci bir enerji darbesi gönderir.","35 sn","Redstone + echo shard + amethyst"},
+        {"Alan Çarpıtması","Yakındaki canlıların hareket yönünü tersine çevirir.","50 sn","Compass + chorus fruit + purple dye"},
     };
 
     private int page = 0;
@@ -126,6 +133,13 @@ public final class PowerBookScreen extends Screen {
             case 45 -> new String[]{"amethyst_shard","redstone","purple_dye"};
             case 46 -> new String[]{"chest","amethyst_shard","purple_dye"};
             case 47 -> new String[]{"glass","amethyst_shard","purple_dye"};
+            case 48 -> new String[]{"obsidian","amethyst_shard","clock"};
+            case 49 -> new String[]{"heavy_core","amethyst_shard","purple_dye"};
+            case 50 -> new String[]{"echo_shard","glow_ink_sac","amethyst_shard"};
+            case 51 -> new String[]{"piston","crying_obsidian","amethyst_shard"};
+            case 52 -> new String[]{"amethyst_cluster","glass","purple_dye"};
+            case 53 -> new String[]{"redstone","echo_shard","amethyst_shard"};
+            case 54 -> new String[]{"compass","chorus_fruit","purple_dye"};
             default -> new String[]{"amethyst_shard","purple_dye","ender_pearl"};
         };
     }
