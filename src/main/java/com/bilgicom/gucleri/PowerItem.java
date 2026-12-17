@@ -40,7 +40,7 @@ public final class PowerItem extends Item {
         HATA_SILGECI(300),
         MOR_YAKALAYICI(420),
         YANKI_KESICI(360), YANKI_KAYDI(500), MOR_AYNA(420), KOD_ARINDIRMA(600), FAZ_GORUSU(500), BOYUT_DIKISI(700),
-        VARLIK_TAKASI(600), VERI_CEKIMI(400), PIKSEL_SICRAYISI(500), HICLIK_KAZISI(2400), MADDE_BUKUCU(700), KOPYA_SANDIK(1200), SONSUZ_BASAMAK(900);
+        VARLIK_TAKASI(600), VERI_CEKIMI(400), PIKSEL_SICRAYISI(500), HICLIK_KAZISI(2400), MADDE_BUKUCU(700), KOPYA_SANDIK(1200), SONSUZ_BASAMAK(900), GERCEKLIK_CAPASI(1800), KUTLE_YANKISI(900), IZ_SOKUCU(700), BOYUT_DARBESI(600), PIKSEL_YAGMURU(800), GECIKMELI_DARBE(700), ALAN_CARPTIRMASI(1000);
 
         public final int cooldown;
         Power(int cooldown) { this.cooldown = cooldown; }
@@ -106,6 +106,13 @@ public final class PowerItem extends Item {
             case MADDE_BUKUCU -> matterBender(world, user);
             case KOPYA_SANDIK -> copyChest(world, user);
             case SONSUZ_BASAMAK -> PowerCompanions.startInfiniteStairs(world, user);
+            case GERCEKLIK_CAPASI -> PowerCompanions.startRealityAnchor(world, user);
+            case KUTLE_YANKISI -> massEcho(world,user);
+            case IZ_SOKUCU -> trailBreaker(world,user);
+            case BOYUT_DARBESI -> dimensionPulse(world,user);
+            case PIKSEL_YAGMURU -> pixelRain(world,user);
+            case GECIKMELI_DARBE -> delayedStrike(world,user);
+            case ALAN_CARPTIRMASI -> areaWarp(world,user);
         };
         if (used) user.getItemCooldownManager().set(stack, power.cooldown);
         return ActionResult.SUCCESS;
@@ -165,6 +172,67 @@ public final class PowerItem extends Item {
         world.playSound(null, destination, net.minecraft.sound.SoundEvents.BLOCK_CHEST_OPEN,
                 net.minecraft.sound.SoundCategory.PLAYERS, 1.0F, .7F);
         return true;
+    }
+
+
+    private boolean massEcho(World world, net.minecraft.entity.player.PlayerEntity user) {
+        int count=0;
+        for(Entity e:world.getOtherEntities(user,user.getBoundingBox().expand(5),q->q instanceof LivingEntity l&&l.isAlive())) {
+            Vec3d away=e.getPos().subtract(user.getPos()).normalize();
+            e.setVelocity(away.x*1.05,0.85,away.z*1.05); e.velocityModified=true; count++;
+        }
+        particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,user.getX(),user.getY()+1,user.getZ(),65);
+        return count>0;
+    }
+    private boolean trailBreaker(World world, net.minecraft.entity.player.PlayerEntity user) {
+        LivingEntity target=lookedAt(world,user,18); if(target==null)return false;
+        target.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING,160,0));
+        target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,50,1));
+        particles(world,net.minecraft.particle.ParticleTypes.PORTAL,target.getX(),target.getY()+1,target.getZ(),55);
+        return true;
+    }
+    private boolean dimensionPulse(World world, net.minecraft.entity.player.PlayerEntity user) {
+        Vec3d dir=user.getRotationVector().normalize(); int hits=0;
+        for(Entity e:world.getOtherEntities(user,user.getBoundingBox().stretch(dir.multiply(7)).expand(1.4),
+                q->q instanceof LivingEntity l&&l.isAlive())) {
+            Vec3d delta=e.getPos().subtract(user.getPos());
+            if(delta.dotProduct(dir)<0)continue;
+            e.setVelocity(dir.x*1.45,.25+dir.y*.4,dir.z*1.45); e.velocityModified=true; hits++;
+            particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,e.getX(),e.getY()+.8,e.getZ(),14);
+        }
+        particles(world,net.minecraft.particle.ParticleTypes.SONIC_BOOM,user.getX()+dir.x*2,user.getY()+1+dir.y*2,user.getZ()+dir.z*2,1);
+        return hits>0;
+    }
+    private boolean pixelRain(World world, net.minecraft.entity.player.PlayerEntity user) {
+        if(!(world instanceof ServerWorld sw))return false;
+        Vec3d look=user.getRotationVector().normalize();
+        BlockPos center=BlockPos.ofFloored(user.getX()+look.x*6,user.getY()+look.y*6,user.getZ()+look.z*6);
+        int count=0;
+        for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++){
+            double px=center.getX()+x+.5,pz=center.getZ()+z+.5;
+            sw.spawnParticles(net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,px,center.getY()+5,pz,8,.12,.2,.12,.04);
+            sw.spawnParticles(net.minecraft.particle.ParticleTypes.END_ROD,px,center.getY()+3,pz,2,.08,.15,.08,.02);
+            count++;
+        }
+        world.playSound(null,center,net.minecraft.sound.SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,net.minecraft.sound.SoundCategory.PLAYERS,1,.7F);
+        return count>0;
+    }
+    private static final java.util.Map<java.util.UUID,Long> DELAYED_STRIKES=new java.util.HashMap<>();
+    private boolean delayedStrike(World world, net.minecraft.entity.player.PlayerEntity user) {
+        LivingEntity target=lookedAt(world,user,18); if(target==null)return false;
+        DELAYED_STRIKES.put(target.getUuid(),world.getTime()+40);
+        particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,target.getX(),target.getY()+1,target.getZ(),45);
+        target.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING,45,0));
+        return true;
+    }
+    private boolean areaWarp(World world, net.minecraft.entity.player.PlayerEntity user) {
+        int count=0;
+        for(Entity e:world.getOtherEntities(user,user.getBoundingBox().expand(5),q->q instanceof LivingEntity l&&l.isAlive())) {
+            Vec3d v=e.getVelocity();
+            e.setVelocity(-v.x,Math.max(.18,-v.y),-v.z); e.velocityModified=true; count++;
+            particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,e.getX(),e.getY()+.7,e.getZ(),12);
+        }
+        return count>0;
     }
 
     private boolean matterBender(World world, net.minecraft.entity.player.PlayerEntity user) {
