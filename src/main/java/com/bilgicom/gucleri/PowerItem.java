@@ -297,10 +297,23 @@ public final class PowerItem extends Item {
 
     private boolean freeLess(net.minecraft.entity.player.PlayerEntity user) {
         Vec3d look = user.getRotationVector().normalize();
-        user.addVelocity(0, 1.18, 0);
-        user.addVelocity(look.x * 1.25, 0, look.z * 1.25);
+        Vec3d forward = new Vec3d(look.x, 0, look.z).normalize();
+        user.setVelocity(forward.x * 1.45, 0.16, forward.z * 1.45);
+        user.velocityModified = true;
         user.fallDistance = 0;
-        user.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING, 80, 0));
+        user.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING, 35, 0));
+        if (user.getWorld() instanceof ServerWorld sw) {
+            Vec3d back = forward.multiply(-0.45);
+            for (int i = 0; i < 7; i++) {
+                double t = i * .45;
+                sw.spawnParticles(net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,
+                        user.getX()+back.x*t, user.getY()+.45-t*.025, user.getZ()+back.z*t,
+                        5, .12, .18, .12, .025);
+                sw.spawnParticles(net.minecraft.particle.ParticleTypes.ELECTRIC_SPARK,
+                        user.getX()+back.x*t, user.getY()+.5-t*.025, user.getZ()+back.z*t,
+                        2, .08, .12, .08, .015);
+            }
+        }
         return true;
     }
 
@@ -326,15 +339,25 @@ public final class PowerItem extends Item {
     }
 
     private boolean shockwave(World world, net.minecraft.entity.player.PlayerEntity user) {
-        int hits=0;
-        for (Entity entity : world.getOtherEntities(user, user.getBoundingBox().expand(6),
-                e -> e instanceof LivingEntity living && living.isAlive())) {
-            LivingEntity target=(LivingEntity)entity;
-            damage(world,target,world.getDamageSources().sonicBoom(user),7);
-            hits++;
+        LivingEntity target = lookedAt(world, user, 18);
+        if (target == null) return false;
+        Vec3d start = user.getCameraPosVec(1.0F);
+        Vec3d end = target.getPos().add(0, target.getHeight() * .55, 0);
+        Vec3d delta = end.subtract(start);
+        int steps = Math.max(12, (int)(delta.length() * 8));
+        for (int i = 0; i <= steps; i++) {
+            Vec3d point = start.add(delta.multiply(i / (double)steps));
+            if (world instanceof ServerWorld sw) {
+                sw.spawnParticles(net.minecraft.particle.ParticleTypes.ELECTRIC_SPARK,
+                        point.x, point.y, point.z, 2, .025, .025, .025, .01);
+                if (i % 3 == 0) sw.spawnParticles(net.minecraft.particle.ParticleTypes.END_ROD,
+                        point.x, point.y, point.z, 1, .015, .015, .015, .005);
+            }
         }
-        particles(world, net.minecraft.particle.ParticleTypes.SONIC_BOOM, user.getX(), user.getY()+1, user.getZ(), 1);
-        return hits>0;
+        damage(world, target, world.getDamageSources().sonicBoom(user), 7);
+        particles(world, net.minecraft.particle.ParticleTypes.SONIC_BOOM,
+                end.x, end.y, end.z, 1);
+        return true;
     }
 
     private boolean realitySwap(World world, net.minecraft.entity.player.PlayerEntity user) {
@@ -412,12 +435,23 @@ public final class PowerItem extends Item {
         return true;
     }
     private boolean singularity(World world, net.minecraft.entity.player.PlayerEntity user) {
-        int n=0;
-        for(Entity e:world.getOtherEntities(user,user.getBoundingBox().expand(9),q->q instanceof LivingEntity l&&l.isAlive())){
-            Vec3d v=user.getPos().subtract(e.getPos()).normalize(); e.addVelocity(v.x*.9,.25,v.z*.9); n++;
+        int affected = 0;
+        for (Entity entity : world.getOtherEntities(user, user.getBoundingBox().expand(2.6),
+                e -> e instanceof LivingEntity living && living.isAlive())) {
+            LivingEntity target = (LivingEntity) entity;
+            damage(world, target, world.getDamageSources().magic(), 8.0F);
+            Vec3d away = target.getPos().subtract(user.getPos()).normalize();
+            target.setVelocity(away.x * .85, .55, away.z * .85);
+            target.velocityModified = true;
+            particles(world, net.minecraft.particle.ParticleTypes.EXPLOSION,
+                    target.getX(), target.getY()+.7, target.getZ(), 1);
+            particles(world, net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,
+                    target.getX(), target.getY()+.7, target.getZ(), 24);
+            affected++;
         }
-        particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,user.getX(),user.getY()+1,user.getZ(),80);
-        return n>0;
+        particles(world, net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,
+                user.getX(), user.getY()+1, user.getZ(), 55);
+        return affected > 0;
     }
     private boolean dataLeap(World world, net.minecraft.entity.player.PlayerEntity user) {
         Vec3d v=user.getRotationVector().normalize();
@@ -429,18 +463,15 @@ public final class PowerItem extends Item {
         return areaDamage(world,user,5,6,1.0);
     }
     private boolean reverseFlow(World world, net.minecraft.entity.player.PlayerEntity user) {
-        LivingEntity t=lookedAt(world,user,16); if(t==null)return false;
-        Vec3d v=t.getPos().subtract(user.getPos()).normalize();
-        t.addVelocity(-v.x*1.6,.55,-v.z*1.6);
-        damage(world,t,world.getDamageSources().magic(),3);
-        return true;
+        LivingEntity target = lookedAt(world, user, 16);
+        if (target == null) return false;
+        Vec3d direction = target.getPos().subtract(user.getPos()).normalize();
+        target.setVelocity(direction.x * 1.65, .48, direction.z * 1.65);
+        target.velocityModified = true;
+        return PowerCompanions.scheduleReverseFlowBurst(world, target);
     }
     private boolean glitchTrap(World world, net.minecraft.entity.player.PlayerEntity user) {
-        LivingEntity t=lookedAt(world,user,16); if(t==null)return false;
-        t.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,100,5));
-        t.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING,100,0));
-        particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,t.getX(),t.getY()+1,t.getZ(),50);
-        return true;
+        return PowerCompanions.placeGlitchTrap(world, user);
     }
     private boolean codeRain(World world, net.minecraft.entity.player.PlayerEntity user) {
         return areaDamage(world,user,8,4,0.5);
@@ -672,23 +703,29 @@ public final class PowerItem extends Item {
 
 
     private boolean entitySwap(World world, net.minecraft.entity.player.PlayerEntity user) {
-        LivingEntity target=lookedAt(world,user,18);
-        if(target==null||!target.isAlive())return false;
-        Vec3d playerPos=user.getPos(), targetPos=target.getPos();
-        user.requestTeleport(targetPos.x,targetPos.y,targetPos.z);
-        target.requestTeleport(playerPos.x,playerPos.y,playerPos.z);
-        particles(world,net.minecraft.particle.ParticleTypes.PORTAL,playerPos.x,playerPos.y+1,playerPos.z,35);
-        particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,targetPos.x,targetPos.y+1,targetPos.z,35);
-        return true;
+        LivingEntity target = lookedAt(world, user, 18);
+        if (target == null || !target.isAlive()) return false;
+        Vec3d playerPos = user.getPos(), targetPos = target.getPos();
+        user.requestTeleport(targetPos.x, targetPos.y, targetPos.z);
+        target.requestTeleport(playerPos.x, playerPos.y, playerPos.z);
+        particles(world, net.minecraft.particle.ParticleTypes.PORTAL, playerPos.x, playerPos.y+1, playerPos.z, 35);
+        particles(world, net.minecraft.particle.ParticleTypes.REVERSE_PORTAL, targetPos.x, targetPos.y+1, targetPos.z, 35);
+        return PowerCompanions.scheduleSwapBack(world, user, target, playerPos, targetPos);
     }
     private boolean dataVacuum(World world, net.minecraft.entity.player.PlayerEntity user) {
-        int pulled=0;
-        for(Entity entity:world.getOtherEntities(user,user.getBoundingBox().expand(12),e->e instanceof ExperienceOrbEntity)){
-            Vec3d delta=user.getPos().add(0,user.getHeight()*.5,0).subtract(entity.getPos());
-            if(delta.lengthSquared()>0.01){entity.setVelocity(delta.normalize().multiply(.85));entity.velocityModified=true;pulled++;}
+        int pulled = 0;
+        for (Entity entity : world.getOtherEntities(user, user.getBoundingBox().expand(12),
+                e -> e instanceof ItemEntity item && !item.getStack().isEmpty())) {
+            Vec3d delta = user.getPos().add(0, user.getHeight()*.5, 0).subtract(entity.getPos());
+            if (delta.lengthSquared() > .01) {
+                entity.setVelocity(delta.normalize().multiply(.95));
+                entity.velocityModified = true;
+                pulled++;
+            }
         }
-        if(pulled>0)particles(world,net.minecraft.particle.ParticleTypes.ENCHANT,user.getX(),user.getY()+1,user.getZ(),25);
-        return pulled>0;
+        if (pulled > 0) particles(world, net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,
+                user.getX(), user.getY()+1, user.getZ(), 30);
+        return pulled > 0;
     }
     private boolean codeAccelerator(net.minecraft.entity.player.PlayerEntity user) {
         return PowerCompanions.giveVoidPickaxe(user);
