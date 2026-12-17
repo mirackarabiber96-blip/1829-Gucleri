@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.item.Items;
 import net.minecraft.util.math.Direction;
@@ -47,6 +48,8 @@ public final class PowerCompanions {
     private static final Map<UUID,DelayedTask> DELAYED=new HashMap<>();
     private record LagTrap(Vec3d center,int ticks) {}
     private static final Map<UUID,LagTrap> LAG_TRAPS=new HashMap<>();
+    private static final Set<UUID> DAMAGE_CHAIN_ARMED=new HashSet<>();
+    private static final Set<UUID> DAMAGE_CHAIN_GUARD=new HashSet<>();
 
     private record Task(UUID owner,int ticks,String kind,Vec3d direction,int broken) {}
     private record SavedBlock(BlockPos pos,BlockState state) {}
@@ -64,6 +67,23 @@ public final class PowerCompanions {
                 player.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS)
                         && player.getStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS).getAmplifier()==200
                         ? ActionResult.FAIL : ActionResult.PASS);
+        ServerLivingEntityEvents.AFTER_DAMAGE.register((target, source, baseDamage, damageTaken, blocked) -> {
+            if (blocked || damageTaken <= 0 || !(target.getWorld() instanceof ServerWorld sw)
+                    || DAMAGE_CHAIN_GUARD.contains(target.getUuid())) return;
+            Entity attacker = source.getAttacker();
+            if (!(attacker instanceof PlayerEntity player) || !DAMAGE_CHAIN_ARMED.remove(player.getUuid())) return;
+            float splash = damageTaken * 0.5F;
+            var nearby = sw.getOtherEntities(target, target.getBoundingBox().expand(2.5),
+                    e -> e instanceof LivingEntity living && living.isAlive() && e != player);
+            for (Entity other : nearby) {
+                if (!(other instanceof LivingEntity living)) continue;
+                DAMAGE_CHAIN_GUARD.add(living.getUuid());
+                try { living.damage(sw, sw.getDamageSources().magic(), splash); }
+                finally { DAMAGE_CHAIN_GUARD.remove(living.getUuid()); }
+                sw.spawnParticles(ParticleTypes.ELECTRIC_SPARK,living.getX(),living.getY()+.8,living.getZ(),10,.2,.3,.2,.02);
+            }
+            sw.spawnParticles(ParticleTypes.REVERSE_PORTAL,target.getX(),target.getY()+.8,target.getZ(),28,.35,.45,.35,.04);
+        });
         
         PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, blockEntity) -> {
             if (!(world instanceof ServerWorld sw) || !(player instanceof ServerPlayerEntity serverPlayer)) return;
@@ -204,6 +224,12 @@ public final class PowerCompanions {
     }
 
 
+
+    public static boolean armDamageChain(PlayerEntity owner) {
+        DAMAGE_CHAIN_ARMED.add(owner.getUuid());
+        owner.sendMessage(Text.literal("§dGüç enjekte edildi."), false);
+        return true;
+    }
 
     public static boolean startLagTrap(World world, PlayerEntity owner) {
         if (world.isClient || !(world instanceof ServerWorld sw)) return false;
