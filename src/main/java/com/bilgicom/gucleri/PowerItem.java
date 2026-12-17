@@ -466,7 +466,22 @@ public final class PowerItem extends Item {
         return true;
     }
     private boolean codeBurst(World world, net.minecraft.entity.player.PlayerEntity user) {
-        return areaDamage(world,user,5,6,1.0);
+        LivingEntity center = lookedAt(world, user, 16);
+        if (center == null) return false;
+        int hitCount = 0;
+        for (Entity entity : world.getOtherEntities(center, center.getBoundingBox().expand(3.2),
+                e -> e instanceof LivingEntity living && living.isAlive() && e != user)) {
+            LivingEntity victim = (LivingEntity) entity;
+            damage(world, victim, world.getDamageSources().magic(), 5.0F);
+            Vec3d away = victim.getPos().subtract(center.getPos()).normalize();
+            victim.setVelocity(away.x * 1.0, .55, away.z * 1.0);
+            victim.velocityModified = true;
+            hitCount++;
+        }
+        damage(world, center, world.getDamageSources().magic(), 6.0F);
+        particles(world, net.minecraft.particle.ParticleTypes.EXPLOSION, center.getX(), center.getY()+.8, center.getZ(), 2);
+        particles(world, net.minecraft.particle.ParticleTypes.REVERSE_PORTAL, center.getX(), center.getY()+.8, center.getZ(), 65);
+        return true;
     }
     private boolean reverseFlow(World world, net.minecraft.entity.player.PlayerEntity user) {
         LivingEntity target = lookedAt(world, user, 16);
@@ -480,7 +495,28 @@ public final class PowerItem extends Item {
         return PowerCompanions.placeGlitchTrap(world, user);
     }
     private boolean codeRain(World world, net.minecraft.entity.player.PlayerEntity user) {
-        return areaDamage(world,user,8,4,0.5);
+        LivingEntity target = lookedAt(world, user, 20);
+        if (target == null || !(world instanceof ServerWorld sw)) return false;
+        Vec3d center = target.getPos();
+        for (int i = 0; i < 18; i++) {
+            double angle = world.getRandom().nextDouble() * Math.PI * 2;
+            double radius = world.getRandom().nextDouble() * 3.2;
+            double x = center.x + Math.cos(angle) * radius;
+            double z = center.z + Math.sin(angle) * radius;
+            for (int step = 0; step < 8; step++) {
+                double y = center.y + 5.5 - step * .65;
+                sw.spawnParticles(net.minecraft.particle.ParticleTypes.ELECTRIC_SPARK, x, y, z, 2, .04,.04,.04,.01);
+                if (step % 2 == 0) sw.spawnParticles(net.minecraft.particle.ParticleTypes.REVERSE_PORTAL, x, y, z, 2, .07,.07,.07,.015);
+            }
+        }
+        for (Entity entity : world.getOtherEntities(target, target.getBoundingBox().expand(3.5),
+                e -> e instanceof LivingEntity living && living.isAlive() && e != user)) {
+            damage(world, entity, world.getDamageSources().magic(), 4.0F);
+        }
+        damage(world, target, world.getDamageSources().magic(), 4.0F);
+        world.playSound(null, target.getBlockPos(), net.minecraft.sound.SoundEvents.BLOCK_BEACON_POWER_SELECT,
+                net.minecraft.sound.SoundCategory.PLAYERS, 1.0F, .55F);
+        return true;
     }
     private boolean dimensionHook(World world, net.minecraft.entity.player.PlayerEntity user) {
         LivingEntity t=lookedAt(world,user,18); if(t==null)return false;
@@ -513,13 +549,28 @@ public final class PowerItem extends Item {
         return true;
     }
     private boolean echoChain(World world, net.minecraft.entity.player.PlayerEntity user) {
-        LivingEntity first=lookedAt(world,user,16); if(first==null)return false;
-        damage(world,first,world.getDamageSources().magic(),5);
-        LivingEntity next=world.getOtherEntities(first,first.getBoundingBox().expand(5),
-                e->e instanceof LivingEntity l&&l.isAlive()&&e!=user).stream()
-                .filter(e->e instanceof LivingEntity).map(e->(LivingEntity)e)
-                .min(Comparator.comparingDouble(first::squaredDistanceTo)).orElse(null);
-        if(next!=null){damage(world,next,world.getDamageSources().magic(),5);particles(world,net.minecraft.particle.ParticleTypes.ELECTRIC_SPARK,next.getX(),next.getY()+1,next.getZ(),20);}
+        LivingEntity current = lookedAt(world, user, 18);
+        if (current == null) return false;
+        Set<UUID> struck = new java.util.HashSet<>();
+        struck.add(current.getUuid());
+        Vec3d previous = current.getPos().add(0, current.getHeight()*.55, 0);
+        for (int link = 0; link < 4 && current != null; link++) {
+            damage(world, current, world.getDamageSources().magic(), 3.5F);
+            Vec3d nextPoint = current.getPos().add(0, current.getHeight()*.55, 0);
+            Vec3d line = nextPoint.subtract(previous);
+            int steps = Math.max(4, (int)(line.length()*6));
+            if (world instanceof ServerWorld sw) for (int i=0;i<=steps;i++) {
+                Vec3d point = previous.add(line.multiply(i/(double)steps));
+                sw.spawnParticles(net.minecraft.particle.ParticleTypes.ELECTRIC_SPARK, point.x,point.y,point.z, 2,.02,.02,.02,.01);
+            }
+            previous = nextPoint;
+            LivingEntity from = current;
+            current = world.getOtherEntities(from, from.getBoundingBox().expand(5.0),
+                    e -> e instanceof LivingEntity living && living.isAlive() && e != user && !struck.contains(e.getUuid()))
+                    .stream().filter(e -> e instanceof LivingEntity).map(e -> (LivingEntity)e)
+                    .min(Comparator.comparingDouble(from::squaredDistanceTo)).orElse(null);
+            if (current != null) struck.add(current.getUuid());
+        }
         return true;
     }
     private boolean voidWave(World world, net.minecraft.entity.player.PlayerEntity user) {
@@ -568,28 +619,24 @@ public final class PowerItem extends Item {
 
     // Finds nearby ore blocks and briefly marks their exact positions with purple particles.
     private boolean dataScan(World world, net.minecraft.entity.player.PlayerEntity user) {
-        if (!(world instanceof ServerWorld sw)) return false;
-        int found = 0;
-        BlockPos center = user.getBlockPos();
-        for (BlockPos pos : BlockPos.iterate(center.add(-8,-6,-8), center.add(8,6,8))) {
-            var state = sw.getBlockState(pos);
-            if (state.isOf(Blocks.COAL_ORE) || state.isOf(Blocks.DEEPSLATE_COAL_ORE)
-                    || state.isOf(Blocks.IRON_ORE) || state.isOf(Blocks.DEEPSLATE_IRON_ORE)
-                    || state.isOf(Blocks.COPPER_ORE) || state.isOf(Blocks.DEEPSLATE_COPPER_ORE)
-                    || state.isOf(Blocks.GOLD_ORE) || state.isOf(Blocks.DEEPSLATE_GOLD_ORE)
-                    || state.isOf(Blocks.REDSTONE_ORE) || state.isOf(Blocks.DEEPSLATE_REDSTONE_ORE)
-                    || state.isOf(Blocks.LAPIS_ORE) || state.isOf(Blocks.DEEPSLATE_LAPIS_ORE)
-                    || state.isOf(Blocks.DIAMOND_ORE) || state.isOf(Blocks.DEEPSLATE_DIAMOND_ORE)
-                    || state.isOf(Blocks.EMERALD_ORE) || state.isOf(Blocks.DEEPSLATE_EMERALD_ORE)
-                    || state.isOf(Blocks.ANCIENT_DEBRIS)) {
-                sw.spawnParticles(net.minecraft.particle.ParticleTypes.END_ROD,
-                        pos.getX()+.5, pos.getY()+.5, pos.getZ()+.5, 5, .18,.18,.18,.01);
-                found++;
-            }
+        LivingEntity target = lookedAt(world, user, 24);
+        if (target == null) {
+            user.sendMessage(net.minecraft.text.Text.literal("§cTaranacak bir canlıya bakmalısın."), true);
+            return false;
         }
-        particles(world, net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,
-                user.getX(), user.getY()+1, user.getZ(), 24);
-        return found > 0;
+        double maxHealth = target.getMaxHealth();
+        double health = Math.max(0.0, target.getHealth());
+        double distance = Math.sqrt(user.squaredDistanceTo(target));
+        user.sendMessage(net.minecraft.text.Text.literal(String.format(java.util.Locale.ROOT,
+                "§d[VERİ TARAMASI] §f%s §7| §c%.1f / %.1f HP §7| §b%.1f blok",
+                target.getName().getString(), health, maxHealth, distance)), false);
+        if (world instanceof ServerWorld sw) {
+            sw.spawnParticles(net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,
+                    target.getX(), target.getY()+target.getHeight()*.55, target.getZ(), 38,.3,.45,.3,.04);
+            sw.spawnParticles(net.minecraft.particle.ParticleTypes.ELECTRIC_SPARK,
+                    target.getX(), target.getY()+target.getHeight()*.55, target.getZ(), 16,.2,.3,.2,.025);
+        }
+        return true;
     }
 
     // Harvests only fully-grown crops in a small 5x5 area around the targeted block.
@@ -725,19 +772,24 @@ public final class PowerItem extends Item {
         return PowerCompanions.scheduleSwapBack(world, user, target, playerPos, targetPos);
     }
     private boolean dataVacuum(World world, net.minecraft.entity.player.PlayerEntity user) {
-        int pulled = 0;
-        for (Entity entity : world.getOtherEntities(user, user.getBoundingBox().expand(12),
-                e -> e instanceof ItemEntity item && !item.getStack().isEmpty())) {
-            Vec3d delta = user.getPos().add(0, user.getHeight()*.5, 0).subtract(entity.getPos());
-            if (delta.lengthSquared() > .01) {
-                entity.setVelocity(delta.normalize().multiply(.95));
-                entity.velocityModified = true;
-                pulled++;
+        LivingEntity target = lookedAt(world, user, 16);
+        if (target == null || target == user || !target.isAlive() || user.getHealth() >= user.getMaxHealth()) return false;
+        float drained = Math.min(6.0F, Math.max(0.0F, target.getHealth()-1.0F));
+        if (drained <= 0) return false;
+        damage(world, target, world.getDamageSources().magic(), drained);
+        user.heal(drained);
+        if (world instanceof ServerWorld sw) {
+            Vec3d from = target.getPos().add(0,target.getHeight()*.55,0);
+            Vec3d to = user.getPos().add(0,user.getHeight()*.55,0);
+            Vec3d delta = to.subtract(from);
+            int steps = Math.max(8,(int)(delta.length()*7));
+            for(int i=0;i<=steps;i++) {
+                Vec3d point=from.add(delta.multiply(i/(double)steps));
+                sw.spawnParticles(net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,point.x,point.y,point.z,2,.025,.025,.025,.01);
             }
+            sw.spawnParticles(net.minecraft.particle.ParticleTypes.ELECTRIC_SPARK,to.x,to.y,to.z,18,.2,.25,.2,.025);
         }
-        if (pulled > 0) particles(world, net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,
-                user.getX(), user.getY()+1, user.getZ(), 30);
-        return pulled > 0;
+        return true;
     }
     private boolean codeAccelerator(net.minecraft.entity.player.PlayerEntity user) {
         return PowerCompanions.giveVoidPickaxe(user);
