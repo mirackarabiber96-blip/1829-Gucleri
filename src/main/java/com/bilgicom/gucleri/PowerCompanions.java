@@ -34,6 +34,9 @@ import java.util.*;
 public final class PowerCompanions {
     private static final String CUBE_TAG="1829_glitch_cube";
     private static final String CLONE_TAG="1829_copy_clone";
+    private static final String MINI_COPY_TAG="1829_mini_copy";
+    private static final String MINI_COPY_OWNER_PREFIX="1829_mini_owner_";
+    private static final String MINI_COPY_TARGET_PREFIX="1829_mini_target_";
     private static final Map<UUID,Integer> LIFETIMES=new HashMap<>();
     private static final Map<UUID,Task> TASKS=new HashMap<>();
     private static final List<Barrier> BARRIERS=new ArrayList<>();
@@ -74,6 +77,7 @@ public final class PowerCompanions {
     public static void register(){
         ServerTickEvents.END_WORLD_TICK.register(PowerCompanions::tick);
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
+            if (!world.isClient && world instanceof ServerWorld sw) markMiniCopiesTarget(sw, player, entity);
             if (!world.isClient && world instanceof ServerWorld sw && isSystemCrashActive(player)) {
                 sw.spawnParticles(ParticleTypes.REVERSE_PORTAL, entity.getX(), entity.getY()+entity.getHeight()*.5,
                         entity.getZ(), 18, .35, .45, .35, .07);
@@ -229,6 +233,7 @@ public final class PowerCompanions {
         tickRealityGlitches(world);
         tickPixelPuppets(world);
         tickDimensionEchoes(world);
+        tickMiniCopies(world);
         tickLagTraps(world);
         tickAnchors(world);
         tickStairs(world);
@@ -258,6 +263,88 @@ public final class PowerCompanions {
 
 
 
+
+
+    public static boolean startMiniCopyWave(World world, PlayerEntity owner) {
+        if (world.isClient || !(world instanceof ServerWorld sw)) return false;
+        for (int i = 0; i < 5; i++) {
+            net.minecraft.entity.mob.ZombieEntity copy = net.minecraft.entity.EntityType.ZOMBIE.create(sw,
+                    net.minecraft.entity.SpawnReason.MOB_SUMMONED);
+            if (copy == null) continue;
+            double angle = (Math.PI * 2.0 * i) / 5.0;
+            double x = owner.getX() + Math.cos(angle) * 1.35;
+            double z = owner.getZ() + Math.sin(angle) * 1.35;
+            copy.refreshPositionAndAngles(x, owner.getY(), z, owner.getYaw(), 0);
+            copy.setBaby(true);
+            copy.setAttacking(true);
+            copy.setAiDisabled(true);
+            copy.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.MAX_HEALTH).setBaseValue(6.0);
+            copy.setHealth(6.0F);
+            copy.addCommandTag(MINI_COPY_TAG);
+            copy.addCommandTag(MINI_COPY_OWNER_PREFIX + owner.getUuid());
+            copy.setPersistent();
+            sw.spawnEntity(copy);
+        }
+        sw.spawnParticles(ParticleTypes.REVERSE_PORTAL, owner.getX(), owner.getY()+.6, owner.getZ(),
+                65, .8, .5, .8, .06);
+        sw.spawnParticles(ParticleTypes.ELECTRIC_SPARK, owner.getX(), owner.getY()+.6, owner.getZ(),
+                24, .6, .5, .6, .04);
+        sw.playSound(null, owner.getBlockPos(), SoundEvents.ENTITY_ZOMBIE_AMBIENT,
+                SoundCategory.PLAYERS, .65F, 1.65F);
+        owner.sendMessage(Text.literal("§d[MINİK KOPYA DALGASI] §f5 küçük kopya çağrıldı. Bir canlıya vurduğunda etrafında dolanacaklar."), true);
+        return true;
+    }
+
+    private static void markMiniCopiesTarget(ServerWorld world, PlayerEntity owner, Entity target) {
+        if (!(target instanceof LivingEntity living) || !living.isAlive() || target == owner) return;
+        String targetTag = MINI_COPY_TARGET_PREFIX + target.getUuid();
+        for (Entity entity : world.getOtherEntities(owner, owner.getBoundingBox().expand(96.0),
+                e -> e.getCommandTags().contains(MINI_COPY_TAG)
+                        && e.getCommandTags().contains(MINI_COPY_OWNER_PREFIX + owner.getUuid()))) {
+            entity.getCommandTags().removeIf(tag -> tag.startsWith(MINI_COPY_TARGET_PREFIX));
+            entity.addCommandTag(targetTag);
+        }
+    }
+
+    private static void tickMiniCopies(ServerWorld world) {
+        for (Entity entity : world.iterateEntities()) {
+            if (!(entity instanceof net.minecraft.entity.mob.ZombieEntity copy)
+                    || !copy.getCommandTags().contains(MINI_COPY_TAG)) continue;
+            String ownerTag = copy.getCommandTags().stream()
+                    .filter(tag -> tag.startsWith(MINI_COPY_OWNER_PREFIX)).findFirst().orElse(null);
+            if (ownerTag == null) { copy.discard(); continue; }
+            UUID ownerId;
+            try { ownerId = UUID.fromString(ownerTag.substring(MINI_COPY_OWNER_PREFIX.length())); }
+            catch (IllegalArgumentException ex) { copy.discard(); continue; }
+            PlayerEntity owner = world.getPlayerByUuid(ownerId);
+            if (owner == null || !owner.isAlive()) { copy.discard(); continue; }
+            String targetTag = copy.getCommandTags().stream()
+                    .filter(tag -> tag.startsWith(MINI_COPY_TARGET_PREFIX)).findFirst().orElse(null);
+            Entity target = null;
+            if (targetTag != null) {
+                try { target = world.getEntity(UUID.fromString(targetTag.substring(MINI_COPY_TARGET_PREFIX.length()))); }
+                catch (IllegalArgumentException ignored) { }
+            }
+            if (target instanceof LivingEntity living && living.isAlive()) {
+                double angle = (world.getTime() * .16) + (copy.getUuid().getLeastSignificantBits() % 1000) * .006;
+                double radius = 1.45 + (Math.abs(copy.getUuid().getMostSignificantBits() % 3) * .22);
+                double x = target.getX() + Math.cos(angle) * radius;
+                double z = target.getZ() + Math.sin(angle) * radius;
+                copy.refreshPositionAndAngles(x, target.getY(), z, (float)(angle * 57.29578) + 90.0F, 0);
+                if (world.getTime() % 4 == 0) {
+                    world.spawnParticles(ParticleTypes.REVERSE_PORTAL, x, target.getY()+.45, z, 3, .12, .2, .12, .01);
+                    world.spawnParticles(ParticleTypes.END_ROD, x, target.getY()+.55, z, 1, .08, .12, .08, .005);
+                }
+            } else {
+                double angle = (world.getTime() * .08) + (copy.getUuid().getLeastSignificantBits() % 1000) * .006;
+                double x = owner.getX() + Math.cos(angle) * 1.35;
+                double z = owner.getZ() + Math.sin(angle) * 1.35;
+                copy.refreshPositionAndAngles(x, owner.getY(), z, owner.getYaw(), 0);
+            }
+            copy.setTarget(null);
+            copy.setHealth(Math.min(copy.getHealth(), 6.0F));
+        }
+    }
 
     public static boolean startDimensionEcho(World world, PlayerEntity owner) {
         if (world.isClient || !(world instanceof ServerWorld sw)) return false;
