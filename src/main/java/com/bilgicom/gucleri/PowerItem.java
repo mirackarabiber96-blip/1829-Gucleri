@@ -115,7 +115,7 @@ public final class PowerItem extends Item {
             case ALAN_CARPTIRMASI -> areaWarp(world,user);
             case LAG_TUZAGI -> PowerCompanions.startLagTrap(world,user);
             case HASAR_ZINCIRI -> PowerCompanions.armDamageChain(user);
-            case BOYUT_HIRSIZI -> { LivingEntity target = lookedAt(world, user, 18); yield target != null && PowerCompanions.startDimensionThief(world, user, target); }
+            case BOYUT_HIRSIZI -> { LivingEntity target = lookedAt(world, user, 18); if (target == null) { user.sendMessage(net.minecraft.text.Text.literal("§cÖnünde hedef yok."), true); yield false; } yield PowerCompanions.startDimensionThief(world, user, target); }
         };
         if (used) user.getItemCooldownManager().set(stack, power.cooldown);
         return ActionResult.SUCCESS;
