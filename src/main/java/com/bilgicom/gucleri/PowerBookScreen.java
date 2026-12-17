@@ -69,6 +69,7 @@ public final class PowerBookScreen extends Screen {
         {"Lag Tuzağı","Çevrende 4×4 mor gecikme alanı kurar; giren canlıları 5 saniye alan içinde savurur.","60 sn","Sculk sensor + amethyst shard + purple dye"},
         {"Hasar Zinciri","Gücü etkinleştir; vurduğun ilk hedefe verdiğin hasarın yarısı 5 blok çevresindeki diğer canlılara da aktarılır.","45 sn","Chain + amethyst shard + redstone"},
         {"Boyut Hırsızı","Baktığın canlının elindeki eşyayı 10 saniyeliğine alır, süre bitince geri verir.","60 sn","Ender pearl + amethyst shard + purple dye"},
+        {"Glitch Kapısı","Hedefin 3 blok arkasında 2 blok yüksekliğinde mor cam kapı açar; dokunan canlıyı rastgele güvenli bir konuma yollar. 5 saniye sürer.","50 sn","Purple stained glass + ender pearl + amethyst shard"},
     };
 
     private int page = 0;
@@ -146,6 +147,7 @@ public final class PowerBookScreen extends Screen {
             case 55 -> new String[]{"sculk_sensor","amethyst_shard","purple_dye"};
             case 56 -> new String[]{"chain","amethyst_shard","redstone"};
             case 57 -> new String[]{"ender_pearl","amethyst_shard","purple_dye"};
+            case 58 -> new String[]{"purple_stained_glass","ender_pearl","amethyst_shard"};
             default -> new String[]{"amethyst_shard","purple_dye","ender_pearl"};
         };
     }
