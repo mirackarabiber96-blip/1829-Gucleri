@@ -27,6 +27,7 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+import net.minecraft.registry.RegistryKey;
 
 import java.util.*;
 
@@ -50,6 +51,8 @@ public final class PowerCompanions {
     private static final Map<UUID,LagTrap> LAG_TRAPS=new HashMap<>();
     private static final Set<UUID> DAMAGE_CHAIN_ARMED=new HashSet<>();
     private static final Set<UUID> DAMAGE_CHAIN_GUARD=new HashSet<>();
+    private record StolenItem(UUID target, ItemStack stack, Hand hand, BlockPos returnPos, long dueTick, RegistryKey<World> dimension) {}
+    private static final Map<UUID,StolenItem> STOLEN_ITEMS=new HashMap<>();
 
     private record Task(UUID owner,int ticks,String kind,Vec3d direction,int broken) {}
     private record SavedBlock(BlockPos pos,BlockState state) {}
@@ -201,6 +204,7 @@ public final class PowerCompanions {
 
     private static void tick(ServerWorld world){
         tickDelayed(world);
+        tickStolenItems(world);
         tickLagTraps(world);
         tickAnchors(world);
         tickStairs(world);
@@ -224,6 +228,54 @@ public final class PowerCompanions {
     }
 
 
+
+
+    public static boolean startDimensionThief(World world, PlayerEntity owner, LivingEntity target) {
+        if (world.isClient || !(world instanceof ServerWorld sw) || target == owner || !target.isAlive()) return false;
+        if (STOLEN_ITEMS.containsKey(owner.getUuid())) return false;
+        Hand hand = target.getMainHandStack().isEmpty() ? Hand.OFF_HAND : Hand.MAIN_HAND;
+        ItemStack held = target.getStackInHand(hand);
+        if (held.isEmpty()) {
+            owner.sendMessage(Text.literal("§cHedefin elinde çalınabilecek bir eşya yok."), true);
+            return false;
+        }
+        ItemStack stolen = held.copy();
+        BlockPos returnPos = target.getBlockPos().toImmutable();
+        target.setStackInHand(hand, ItemStack.EMPTY);
+        owner.giveItemStack(stolen.copy());
+        STOLEN_ITEMS.put(owner.getUuid(), new StolenItem(target.getUuid(), stolen, hand,
+                returnPos, sw.getTime() + 200L, sw.getRegistryKey()));
+        owner.sendMessage(Text.literal("§d[BOYUT] §fEşya 10 saniyeliğine sana aktarıldı."), false);
+        sw.spawnParticles(ParticleTypes.REVERSE_PORTAL, target.getX(), target.getY()+.8, target.getZ(), 35, .35, .55, .35, .06);
+        sw.spawnParticles(ParticleTypes.END_ROD, owner.getX(), owner.getY()+1, owner.getZ(), 18, .25, .4, .25, .04);
+        sw.playSound(null, target.getBlockPos(), SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,
+                SoundCategory.PLAYERS, .9F, .55F);
+        return true;
+    }
+
+    private static void tickStolenItems(ServerWorld world) {
+        Iterator<Map.Entry<UUID,StolenItem>> it = STOLEN_ITEMS.entrySet().iterator();
+        while (it.hasNext()) {
+            var entry = it.next();
+            StolenItem stolen = entry.getValue();
+            if (!world.getRegistryKey().equals(stolen.dimension()) || world.getTime() < stolen.dueTick()) continue;
+            Entity found = world.getEntity(stolen.target());
+            ItemStack returning = stolen.stack().copy();
+            if (found instanceof LivingEntity target && target.isAlive()
+                    && target.getStackInHand(stolen.hand()).isEmpty()) {
+                target.setStackInHand(stolen.hand(), returning);
+                world.spawnParticles(ParticleTypes.REVERSE_PORTAL, target.getX(), target.getY()+.8, target.getZ(), 28, .3, .5, .3, .05);
+            } else {
+                ItemEntity dropped = new ItemEntity(world, stolen.returnPos().getX()+.5,
+                        stolen.returnPos().getY()+.5, stolen.returnPos().getZ()+.5, returning);
+                dropped.setPickupDelay(10);
+                world.spawnEntity(dropped);
+            }
+            PlayerEntity owner = world.getPlayerByUuid(entry.getKey());
+            if (owner != null) owner.sendMessage(Text.literal("§d[BOYUT] §fÇalınan eşya asıl konumuna geri döndü."), false);
+            it.remove();
+        }
+    }
 
     public static boolean armDamageChain(PlayerEntity owner) {
         DAMAGE_CHAIN_ARMED.add(owner.getUuid());
