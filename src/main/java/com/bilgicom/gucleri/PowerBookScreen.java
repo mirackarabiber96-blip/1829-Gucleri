@@ -56,6 +56,7 @@ public final class PowerBookScreen extends Screen {
         {"Veri Çekimi","12 blok içindeki deneyim kürelerini kendine çeker.","20 sn","Experience bottle + amethyst + hopper"},
         {"Hiçlik Kazısı","10 saniyeliğine 3×3 kazı yapan özel netherit kazması verir.","120 sn","Redstone + diamond pickaxe + amethyst"},
         {"Piksel Sıçrayışı","3 blok yukarı-aşağı hareketini üç kez yapar ve başlangıç noktasına döner.","25 sn","Slime block + feather + amethyst"},
+        {"Madde Bükücü","Baktığın yüzeydeki 3×3 blokları güvenli rastgele bloklara dönüştürür.","35 sn","Amethyst + redstone + purple dye"},
     };
 
     private int page = 0;
@@ -120,6 +121,7 @@ public final class PowerBookScreen extends Screen {
             case 42 -> new String[]{"experience_bottle","amethyst_shard","hopper"};
             case 43 -> new String[]{"slime_block","feather","amethyst_shard"};
             case 44 -> new String[]{"redstone","diamond_pickaxe","amethyst_shard"};
+            case 45 -> new String[]{"amethyst_shard","redstone","purple_dye"};
             default -> new String[]{"amethyst_shard","purple_dye","ender_pearl"};
         };
     }
