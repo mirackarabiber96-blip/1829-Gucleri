@@ -93,6 +93,13 @@ tasks.register('generatePowerAssets') {
           ['madde_bukucu','minecraft:item:amethyst_shard',['minecraft:amethyst_shard','minecraft:redstone','minecraft:purple_dye']],
           ['kopya_sandik','minecraft:item:chest',['minecraft:chest','minecraft:amethyst_shard','minecraft:purple_dye']],
           ['sonsuz_basamak','minecraft:item:glass',['minecraft:glass','minecraft:amethyst_shard','minecraft:purple_dye']],
+          ['gerceklik_capasi','minecraft:item:obsidian',['minecraft:obsidian','minecraft:amethyst_shard','minecraft:clock']],
+          ['kutle_yankisi','minecraft:item:heavy_core',['minecraft:heavy_core','minecraft:amethyst_shard','minecraft:purple_dye']],
+          ['iz_sokucu','minecraft:item:echo_shard',['minecraft:echo_shard','minecraft:glow_ink_sac','minecraft:amethyst_shard']],
+          ['boyut_darbesi','minecraft:item:piston',['minecraft:piston','minecraft:crying_obsidian','minecraft:amethyst_shard']],
+          ['piksel_yagmuru','minecraft:item:amethyst_cluster',['minecraft:amethyst_cluster','minecraft:glass','minecraft:purple_dye']],
+          ['gecikmeli_darbe','minecraft:item:redstone',['minecraft:redstone','minecraft:echo_shard','minecraft:amethyst_shard']],
+          ['alan_carpitirmasi','minecraft:item:compass',['minecraft:compass','minecraft:chorus_fruit','minecraft:purple_dye']],
         ])
         powers.each { p ->
             def id=p[0]; def texture=p[1].replace('minecraft:item:','minecraft:item/')
@@ -161,6 +168,13 @@ tasks.register('generatePowerAssets') {
           'piksel_kancasi':'Piksel Kancası',
           'kod_muhru':'Kod Mührü',
           'sonsuz_basamak':'Sonsuz Basamak',
+          'gerceklik_capasi':'Gerçeklik Çapası',
+          'kutle_yankisi':'Kütle Yankısı',
+          'iz_sokucu':'İz Sökücü',
+          'boyut_darbesi':'Boyut Darbesi',
+          'piksel_yagmuru':'Piksel Yağmuru',
+          'gecikmeli_darbe':'Gecikmeli Darbe',
+          'alan_carpitirmasi':'Alan Çarpıtması',
           'catlak_patika':'Çatlak Patika',
           'yanki_kapani':'Yankı Kapanı',
           'boyut_dalgasi':'Boyut Dalgası',
