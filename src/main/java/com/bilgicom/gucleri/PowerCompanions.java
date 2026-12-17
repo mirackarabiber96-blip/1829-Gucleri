@@ -57,6 +57,7 @@ public final class PowerCompanions {
     private static final Map<UUID,GlitchGate> GLITCH_GATES=new HashMap<>();
     private record PrisonTask(ServerWorld world, List<SavedBlock> blocks, BlockPos center, int ticks, UUID owner) {}
     private static final Map<UUID,PrisonTask> DATA_PRISONS=new HashMap<>();
+    private static final Map<UUID,Long> SYSTEM_CRASH_UNTIL=new HashMap<>();
 
     private record Task(UUID owner,int ticks,String kind,Vec3d direction,int broken) {}
     private record SavedBlock(BlockPos pos,BlockState state) {}
@@ -66,10 +67,17 @@ public final class PowerCompanions {
 
     public static void register(){
         ServerTickEvents.END_WORLD_TICK.register(PowerCompanions::tick);
-        AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) ->
-                player.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS)
+        AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
+            if (!world.isClient && world instanceof ServerWorld sw && isSystemCrashActive(player)) {
+                sw.spawnParticles(ParticleTypes.REVERSE_PORTAL, entity.getX(), entity.getY()+entity.getHeight()*.5,
+                        entity.getZ(), 18, .35, .45, .35, .07);
+                sw.spawnParticles(ParticleTypes.ELECTRIC_SPARK, entity.getX(), entity.getY()+entity.getHeight()*.5,
+                        entity.getZ(), 10, .25, .35, .25, .04);
+            }
+            return player.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS)
                         && player.getStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS).getAmplifier()==200
-                        ? ActionResult.FAIL : ActionResult.PASS);
+                        ? ActionResult.FAIL : ActionResult.PASS;
+        });
         UseItemCallback.EVENT.register((player, world, hand) ->
                 player.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS)
                         && player.getStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS).getAmplifier()==200
@@ -211,6 +219,7 @@ public final class PowerCompanions {
         tickStolenItems(world);
         tickGlitchGates(world);
         tickDataPrisons(world);
+        tickSystemCrash(world);
         tickLagTraps(world);
         tickAnchors(world);
         tickStairs(world);
@@ -237,6 +246,37 @@ public final class PowerCompanions {
 
 
 
+
+
+    public static boolean startSystemCrash(ServerWorld world, PlayerEntity owner) {
+        SYSTEM_CRASH_UNTIL.put(owner.getUuid(), world.getTime() + 200L);
+        owner.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
+                net.minecraft.entity.effect.StatusEffects.SPEED, 200, 1, false, true, true));
+        owner.sendMessage(Text.literal("§d[SİSTEM ÇÖKÜŞÜ] §f10 saniye boyunca hızın arttı; güç bekleme süreleri yarıya indi!"), false);
+        world.spawnParticles(ParticleTypes.REVERSE_PORTAL, owner.getX(), owner.getY()+1, owner.getZ(), 85, .8, 1, .8, .1);
+        world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, owner.getX(), owner.getY()+1, owner.getZ(), 45, .7, .8, .7, .08);
+        world.playSound(null, owner.getBlockPos(), SoundEvents.BLOCK_BEACON_POWER_SELECT,
+                SoundCategory.PLAYERS, 1.0F, .65F);
+        return true;
+    }
+
+    public static boolean isSystemCrashActive(PlayerEntity player) {
+        if (!(player.getWorld() instanceof ServerWorld world)) return false;
+        Long until = SYSTEM_CRASH_UNTIL.get(player.getUuid());
+        return until != null && world.getTime() < until;
+    }
+
+    private static void tickSystemCrash(ServerWorld world) {
+        Iterator<Map.Entry<UUID,Long>> iterator = SYSTEM_CRASH_UNTIL.entrySet().iterator();
+        while (iterator.hasNext()) {
+            var entry = iterator.next();
+            if (world.getTime() >= entry.getValue()) {
+                PlayerEntity player = world.getPlayerByUuid(entry.getKey());
+                if (player != null) player.sendMessage(Text.literal("§8[SİSTEM] §7Çöküş etkisi sona erdi."), true);
+                iterator.remove();
+            }
+        }
+    }
 
     public static boolean startDataPrison(World world, PlayerEntity owner, LivingEntity target) {
         if (world.isClient || !(world instanceof ServerWorld sw) || target == owner || !target.isAlive()) return false;
