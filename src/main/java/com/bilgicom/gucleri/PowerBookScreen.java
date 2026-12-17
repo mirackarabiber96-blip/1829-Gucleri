@@ -73,6 +73,7 @@ public final class PowerBookScreen extends Screen {
         {"Veri Hapishanesi","Baktığın canlıyı 3×3×3 mor cam kafese kapatır. 5 saniye sonra kafes dağılır ve eski bloklar geri yüklenir.","60 sn","Iron bars + amethyst shard + purple dye"},
         {"Sistem Çöküşü","10 saniye Hız II kazanırsın. Bu sırada tüm güçlerinin bekleme süresi yarıya iner ve her vuruşunda glitch parçacıkları çıkar.","90 sn","Redstone block + echo shard + amethyst shard"},
         {"Gerçeklik Hatası","8 blok içindeki baktığın hedefin çevresindeki canlıların yerçekimini 5 saniye tersine çevirir; ardından yere çakılıp 4 kalp hasar alırlar.","75 sn","Crying obsidian + echo shard + amethyst shard"},
+        {"Piksel Kuklası","12 blok içindeki baktığın canlı 15 saniye boyunca hareketlerini ve baktığın yönü taklit eder; aranızda mor enerji ipleri oluşur.","35 sn","String + amethyst shard + purple dye"},
     };
 
     private int page = 0;
@@ -154,6 +155,7 @@ public final class PowerBookScreen extends Screen {
             case 59 -> new String[]{"iron_bars","amethyst_shard","purple_dye"};
             case 60 -> new String[]{"redstone_block","echo_shard","amethyst_shard"};
             case 61 -> new String[]{"crying_obsidian","echo_shard","amethyst_shard"};
+            case 62 -> new String[]{"string","amethyst_shard","purple_dye"};
             default -> new String[]{"amethyst_shard","purple_dye","ender_pearl"};
         };
     }
