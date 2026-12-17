@@ -72,6 +72,7 @@ public final class PowerCompanions {
     private static final List<SwapBack> SWAP_BACKS = new ArrayList<>();
     private record GlitchTrap(ServerWorld world, BlockPos pos, UUID owner, int ticks) {}
     private static final Map<UUID, GlitchTrap> GLITCH_TRAPS = new HashMap<>();
+    private static final Map<UUID, Integer> PURPLE_MIRRORS = new HashMap<>();
     private static final Map<UUID,DimensionEchoTask> DIMENSION_ECHOES=new HashMap<>();
 
     private record Task(UUID owner,int ticks,String kind,Vec3d direction,int broken) {}
@@ -242,6 +243,7 @@ public final class PowerCompanions {
         tickReverseBursts(world);
         tickSwapBacks(world);
         tickGlitchTraps(world);
+        tickPurpleMirrors(world);
         tickLagTraps(world);
         tickAnchors(world);
         tickStairs(world);
@@ -436,6 +438,40 @@ public final class PowerCompanions {
                 world.spawnParticles(ParticleTypes.REVERSE_PORTAL,
                         trap.pos().getX()+.5, trap.pos().getY()+1.02, trap.pos().getZ()+.5, 5, .38,.02,.38,.015);
             }
+        }
+    }
+
+
+    public static boolean activatePurpleMirror(World world, PlayerEntity owner) {
+        if (!(world instanceof ServerWorld)) return false;
+        PURPLE_MIRRORS.put(owner.getUuid(), 100);
+        world.playSound(null, owner.getBlockPos(), SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,
+                SoundCategory.PLAYERS, 1.0F, 1.35F);
+        world.spawnParticles(ParticleTypes.REVERSE_PORTAL, owner.getX(), owner.getY()+1, owner.getZ(), 65, .8,.8,.8,.05);
+        owner.sendMessage(Text.literal("§d[MOR AYNA] §f5 saniyelik yansıtma alanı etkin."), true);
+        return true;
+    }
+
+    private static void tickPurpleMirrors(ServerWorld world) {
+        Iterator<Map.Entry<UUID, Integer>> it = PURPLE_MIRRORS.entrySet().iterator();
+        while (it.hasNext()) {
+            var entry = it.next();
+            PlayerEntity owner = world.getPlayerByUuid(entry.getKey());
+            if (owner == null || !owner.isAlive() || entry.getValue() <= 0) { it.remove(); continue; }
+            String reflectedTag = "1829_mirror_reflected_" + owner.getUuid();
+            for (Entity entity : world.getOtherEntities(owner, owner.getBoundingBox().expand(7.0),
+                    e -> e instanceof net.minecraft.entity.projectile.ProjectileEntity
+                            && !e.getCommandTags().contains(reflectedTag))) {
+                Vec3d velocity = entity.getVelocity();
+                entity.setVelocity(-velocity.x * 1.15, Math.max(.12, -velocity.y), -velocity.z * 1.15);
+                entity.velocityModified = true;
+                entity.addCommandTag(reflectedTag);
+                world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, entity.getX(), entity.getY(), entity.getZ(), 12, .2,.2,.2,.04);
+                world.spawnParticles(ParticleTypes.END_ROD, entity.getX(), entity.getY(), entity.getZ(), 8, .16,.16,.16,.025);
+            }
+            if (world.getTime() % 5 == 0) world.spawnParticles(ParticleTypes.REVERSE_PORTAL,
+                    owner.getX(), owner.getY()+1, owner.getZ(), 8, .65,.8,.65,.025);
+            entry.setValue(entry.getValue()-1);
         }
     }
 
