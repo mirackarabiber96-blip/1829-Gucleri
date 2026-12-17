@@ -600,8 +600,23 @@ public final class PowerItem extends Item {
         return count > 0;
     }
     private boolean pixelStorm(World world, net.minecraft.entity.player.PlayerEntity user) {
-        particles(world,net.minecraft.particle.ParticleTypes.PORTAL,user.getX(),user.getY()+1,user.getZ(),100);
-        return areaDamage(world,user,7,5,.7);
+        if (world instanceof ServerWorld sw) {
+            for (int ring = 1; ring <= 4; ring++) {
+                double radius = ring * 1.7;
+                for (int i = 0; i < 24; i++) {
+                    double angle = (Math.PI * 2.0 * i / 24.0) + ring * .35;
+                    double x = user.getX() + Math.cos(angle) * radius;
+                    double z = user.getZ() + Math.sin(angle) * radius;
+                    double y = user.getY() + .35 + (i % 4) * .42;
+                    sw.spawnParticles(net.minecraft.particle.ParticleTypes.REVERSE_PORTAL, x,y,z, 2,.08,.12,.08,.025);
+                    if (i % 2 == 0) sw.spawnParticles(net.minecraft.particle.ParticleTypes.ELECTRIC_SPARK, x,y+.2,z, 1,.04,.08,.04,.015);
+                }
+            }
+            sw.spawnParticles(net.minecraft.particle.ParticleTypes.EXPLOSION, user.getX(),user.getY()+.8,user.getZ(), 2,.7,.5,.7,.02);
+        }
+        world.playSound(null, user.getBlockPos(), net.minecraft.sound.SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,
+                net.minecraft.sound.SoundCategory.PLAYERS, 1.0F, .55F);
+        return areaDamage(world, user, 7.0, 5.0F, .85);
     }
     private boolean realityPin(World world, net.minecraft.entity.player.PlayerEntity user) {
         LivingEntity t=lookedAt(world,user,18); if(t==null)return false;
