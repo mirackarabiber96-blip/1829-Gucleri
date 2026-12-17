@@ -40,7 +40,7 @@ public final class PowerItem extends Item {
         HATA_SILGECI(300),
         MOR_YAKALAYICI(420),
         YANKI_KESICI(360), YANKI_KAYDI(500), MOR_AYNA(420), KOD_ARINDIRMA(600), FAZ_GORUSU(500), BOYUT_DIKISI(700),
-        VARLIK_TAKASI(600), VERI_CEKIMI(400), PIKSEL_SICRAYISI(500), HICLIK_KAZISI(2400), MADDE_BUKUCU(700);
+        VARLIK_TAKASI(600), VERI_CEKIMI(400), PIKSEL_SICRAYISI(500), HICLIK_KAZISI(2400), MADDE_BUKUCU(700), KOPYA_SANDIK(1200);
 
         public final int cooldown;
         Power(int cooldown) { this.cooldown = cooldown; }
@@ -104,11 +104,69 @@ public final class PowerItem extends Item {
             case PIKSEL_SICRAYISI -> pixelLeap(world, user);
             case HICLIK_KAZISI -> codeAccelerator(user);
             case MADDE_BUKUCU -> matterBender(world, user);
+            case KOPYA_SANDIK -> copyChest(world, user);
         };
         if (used) user.getItemCooldownManager().set(stack, power.cooldown);
         return ActionResult.SUCCESS;
     }
 
+
+    private static final java.util.Map<java.util.UUID, BlockPos> SELECTED_CHESTS = new java.util.HashMap<>();
+
+    private boolean copyChest(World world, net.minecraft.entity.player.PlayerEntity user) {
+        var hit = user.raycast(6, 0, false);
+        if (!(hit instanceof BlockHitResult blockHit)) return false;
+        BlockPos clicked = blockHit.getBlockPos();
+        var state = world.getBlockState(clicked);
+        if (!(state.getBlock() instanceof net.minecraft.block.ChestBlock)
+                || state.get(net.minecraft.block.ChestBlock.CHEST_TYPE) != net.minecraft.block.enums.ChestType.SINGLE)) {
+            user.sendMessage(net.minecraft.text.Text.literal("§cÖnce tekli bir sandığa bakmalısın."), true);
+            return false;
+        }
+        BlockPos selected = SELECTED_CHESTS.get(user.getUuid());
+        if (selected == null) {
+            SELECTED_CHESTS.put(user.getUuid(), clicked.toImmutable());
+            user.sendMessage(net.minecraft.text.Text.literal("§aHedef seçildi"), false);
+            return false;
+        }
+        if (!world.getBlockState(selected).getBlock() instanceof net.minecraft.block.ChestBlock) {
+            SELECTED_CHESTS.remove(user.getUuid());
+            user.sendMessage(net.minecraft.text.Text.literal("§cSeçilen sandık artık bulunamıyor."), true);
+            return false;
+        }
+        BlockPos destination = user.getBlockPos().offset(user.getHorizontalFacing(), 3);
+        if (!world.getBlockState(destination).isAir() || !world.getBlockState(destination.up()).isAir()) {
+            user.sendMessage(net.minecraft.text.Text.literal("§cÜç blok ileride yer yok."), true);
+            return false;
+        }
+        var sourceEntity = world.getBlockEntity(selected);
+        if (!(sourceEntity instanceof net.minecraft.block.entity.ChestBlockEntity source)) {
+            SELECTED_CHESTS.remove(user.getUuid());
+            return false;
+        }
+        var sourceState = world.getBlockState(selected);
+        world.setBlockState(destination, sourceState
+                .with(net.minecraft.block.ChestBlock.CHEST_TYPE, net.minecraft.block.enums.ChestType.SINGLE)
+                .with(net.minecraft.block.ChestBlock.FACING, user.getHorizontalFacing().getOpposite()), 3);
+        var targetEntity = world.getBlockEntity(destination);
+        if (!(targetEntity instanceof net.minecraft.block.entity.ChestBlockEntity target)) {
+            world.setBlockState(destination, Blocks.AIR.getDefaultState(), 3);
+            return false;
+        }
+        for (int slot = 0; slot < source.size(); slot++) {
+            target.setStack(slot, source.getStack(slot).copy());
+        }
+        if (source.getCustomName() != null) target.setCustomName(source.getCustomName());
+        target.markDirty();
+        source.clear();
+        world.setBlockState(selected, Blocks.AIR.getDefaultState(), 3);
+        SELECTED_CHESTS.remove(user.getUuid());
+        particles(world, net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,
+                destination.getX() + .5, destination.getY() + .5, destination.getZ() + .5, 45);
+        world.playSound(null, destination, net.minecraft.sound.SoundEvents.BLOCK_CHEST_OPEN,
+                net.minecraft.sound.SoundCategory.PLAYERS, 1.0F, .7F);
+        return true;
+    }
 
     private boolean matterBender(World world, net.minecraft.entity.player.PlayerEntity user) {
         var hitResult = user.raycast(12, 0, false);
