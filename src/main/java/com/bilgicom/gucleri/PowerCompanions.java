@@ -290,7 +290,7 @@ public final class PowerCompanions {
             // Rebuild the 3x3 platform every server tick directly beneath the player's feet.
             // Restore only the exact blocks this power placed; water/replaceable states are preserved.
             restoreTemporaryGlass(world,task.previous());
-            BlockPos center=BlockPos.ofFloored(player.getX(),player.getY()-0.05,player.getZ()).down();
+            BlockPos center=BlockPos.ofFloored(player.getX(),player.getY(),player.getZ()).down();
             List<SavedBlock> placed=new ArrayList<>();
             boolean valid=true;
             for(int x=-1;x<=1;x++) for(int z=-1;z<=1;z++) {
