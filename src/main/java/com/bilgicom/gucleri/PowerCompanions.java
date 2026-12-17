@@ -287,32 +287,27 @@ public final class PowerCompanions {
                 it.remove();
                 continue;
             }
-            if(task.ticks()%5==0) {
-                restoreTemporaryGlass(world,task.previous());
-                Direction forward=player.getHorizontalFacing();
-                Direction side=forward.rotateYClockwise();
-                BlockPos center=player.getBlockPos().offset(forward,task.step()+2).up(task.step()/2+1);
-                List<SavedBlock> placed=new ArrayList<>();
-                boolean valid=true;
-                for(int w=-1;w<=1;w++) {
-                    BlockPos pos=center.offset(side,w);
-                    BlockState old=world.getBlockState(pos);
-                    if(!old.isAir() && !old.isReplaceable()) { valid=false; break; }
-                    if(!old.isAir()) { valid=false; break; }
-                    placed.add(new SavedBlock(pos.toImmutable(),old));
-                }
-                if(!valid) {
-                    restoreTemporaryGlass(world,placed);
-                    restoreTemporaryGlass(world,task.previous());
-                    it.remove();
-                    continue;
-                }
-                for(SavedBlock saved:placed) world.setBlockState(saved.pos(),Blocks.PURPLE_STAINED_GLASS.getDefaultState(),3);
-                world.spawnParticles(ParticleTypes.REVERSE_PORTAL,center.getX()+.5,center.getY()+.2,center.getZ()+.5,12,.7,.15,.7,.02);
-                entry.setValue(new StairTask(task.ticks()+1,task.step()+1,placed));
-            } else {
-                entry.setValue(new StairTask(task.ticks()+1,task.step(),task.previous()));
+            // Rebuild the 3x3 platform every server tick directly beneath the player's feet.
+            // Restore only the exact blocks this power placed; water/replaceable states are preserved.
+            restoreTemporaryGlass(world,task.previous());
+            BlockPos center=BlockPos.ofFloored(player.getX(),player.getY()-0.05,player.getZ()).down();
+            List<SavedBlock> placed=new ArrayList<>();
+            boolean valid=true;
+            for(int x=-1;x<=1;x++) for(int z=-1;z<=1;z++) {
+                BlockPos pos=center.add(x,0,z);
+                BlockState old=world.getBlockState(pos);
+                if(!old.isAir() && !old.isReplaceable()) { valid=false; break; }
+                placed.add(new SavedBlock(pos.toImmutable(),old));
             }
+            if(!valid) {
+                restoreTemporaryGlass(world,placed);
+                it.remove();
+                continue;
+            }
+            for(SavedBlock saved:placed)
+                world.setBlockState(saved.pos(),Blocks.PURPLE_STAINED_GLASS.getDefaultState(),3);
+            world.spawnParticles(ParticleTypes.REVERSE_PORTAL,player.getX(),player.getY()-0.05,player.getZ(),5,.7,.05,.7,.01);
+            entry.setValue(new StairTask(task.ticks()+1,task.step(),placed));
         }
     }
 
