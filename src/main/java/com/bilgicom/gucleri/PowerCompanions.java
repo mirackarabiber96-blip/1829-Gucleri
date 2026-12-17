@@ -233,7 +233,6 @@ public final class PowerCompanions {
         tickRealityGlitches(world);
         tickPixelPuppets(world);
         tickDimensionEchoes(world);
-        tickMiniCopies(world);
         tickLagTraps(world);
         tickAnchors(world);
         tickStairs(world);
@@ -242,6 +241,7 @@ public final class PowerCompanions {
         // Only scan around online players; the previous world-sized AABB forced
         // the entity index to consider almost every loaded entity on every tick.
         for(PlayerEntity player : world.getPlayers()){
+            tickMiniCopies(world, player);
             net.minecraft.util.math.Box scan = player.getBoundingBox().expand(96.0);
             for(ItemEntity cube : world.getEntitiesByClass(ItemEntity.class, scan,
                     e -> e.getCommandTags().contains(CUBE_TAG) && owner(world,e) == player)){
@@ -306,18 +306,12 @@ public final class PowerCompanions {
         }
     }
 
-    private static void tickMiniCopies(ServerWorld world) {
-        for (Entity entity : world.iterateEntities()) {
-            if (!(entity instanceof net.minecraft.entity.mob.ZombieEntity copy)
-                    || !copy.getCommandTags().contains(MINI_COPY_TAG)) continue;
-            String ownerTag = copy.getCommandTags().stream()
-                    .filter(tag -> tag.startsWith(MINI_COPY_OWNER_PREFIX)).findFirst().orElse(null);
-            if (ownerTag == null) { copy.discard(); continue; }
-            UUID ownerId;
-            try { ownerId = UUID.fromString(ownerTag.substring(MINI_COPY_OWNER_PREFIX.length())); }
-            catch (IllegalArgumentException ex) { copy.discard(); continue; }
-            PlayerEntity owner = world.getPlayerByUuid(ownerId);
-            if (owner == null || !owner.isAlive()) { copy.discard(); continue; }
+    private static void tickMiniCopies(ServerWorld world, PlayerEntity owner) {
+        for (net.minecraft.entity.mob.ZombieEntity copy : world.getEntitiesByClass(
+                net.minecraft.entity.mob.ZombieEntity.class, owner.getBoundingBox().expand(96.0),
+                e -> e.getCommandTags().contains(MINI_COPY_TAG)
+                        && e.getCommandTags().contains(MINI_COPY_OWNER_PREFIX + owner.getUuid()))) {
+            if (!owner.isAlive()) { copy.discard(); continue; }
             String targetTag = copy.getCommandTags().stream()
                     .filter(tag -> tag.startsWith(MINI_COPY_TARGET_PREFIX)).findFirst().orElse(null);
             Entity target = null;
