@@ -40,7 +40,7 @@ public final class PowerItem extends Item {
         HATA_SILGECI(300),
         MOR_YAKALAYICI(420),
         YANKI_KESICI(360), YANKI_KAYDI(500), MOR_AYNA(420), KOD_ARINDIRMA(600), FAZ_GORUSU(500), BOYUT_DIKISI(700),
-        VARLIK_TAKASI(600), VERI_CEKIMI(400), PIKSEL_SICRAYISI(500), HICLIK_KAZISI(2400), MADDE_BUKUCU(700), KOPYA_SANDIK(1200), SONSUZ_BASAMAK(900), GERCEKLIK_CAPASI(1800), KUTLE_YANKISI(900), IZ_SOKUCU(700), BOYUT_DARBESI(600), PIKSEL_YAGMURU(800), GECIKMELI_DARBE(700), ALAN_CARPTIRMASI(1000);
+        VARLIK_TAKASI(600), VERI_CEKIMI(400), PIKSEL_SICRAYISI(500), HICLIK_KAZISI(2400), MADDE_BUKUCU(700), KOPYA_SANDIK(1200), SONSUZ_BASAMAK(900), GERCEKLIK_CAPASI(1800), KUTLE_YANKISI(900), IZ_SOKUCU(700), BOYUT_DARBESI(600), PIKSEL_YAGMURU(800), GECIKMELI_DARBE(700), ALAN_CARPTIRMASI(1000), LAG_TUZAGI(1200);
 
         public final int cooldown;
         Power(int cooldown) { this.cooldown = cooldown; }
@@ -113,6 +113,7 @@ public final class PowerItem extends Item {
             case PIKSEL_YAGMURU -> pixelRain(world,user);
             case GECIKMELI_DARBE -> delayedStrike(world,user);
             case ALAN_CARPTIRMASI -> areaWarp(world,user);
+            case LAG_TUZAGI -> PowerCompanions.startLagTrap(world,user);
         };
         if (used) user.getItemCooldownManager().set(stack, power.cooldown);
         return ActionResult.SUCCESS;
