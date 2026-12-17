@@ -187,13 +187,18 @@ public final class PowerItem extends Item {
 
 
     private boolean massEcho(World world, net.minecraft.entity.player.PlayerEntity user) {
-        int count=0;
-        for(Entity e:world.getOtherEntities(user,user.getBoundingBox().expand(5),q->q instanceof LivingEntity l&&l.isAlive())) {
-            Vec3d away=e.getPos().subtract(user.getPos()).normalize();
-            e.setVelocity(away.x*1.05,0.85,away.z*1.05); e.velocityModified=true; count++;
+        int count = 0;
+        for (Entity entity : world.getOtherEntities(user, user.getBoundingBox().expand(7.0),
+                e -> e instanceof LivingEntity living && living.isAlive())) {
+            Vec3d away = entity.getPos().subtract(user.getPos()).normalize();
+            ((LivingEntity) entity).setVelocity(away.x * 1.65, 1.05, away.z * 1.65);
+            entity.velocityModified = true;
+            entity.fallDistance = 0;
+            count++;
         }
-        particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,user.getX(),user.getY()+1,user.getZ(),65);
-        return count>0;
+        particles(world, net.minecraft.particle.ParticleTypes.EXPLOSION, user.getX(), user.getY()+.7, user.getZ(), 2);
+        particles(world, net.minecraft.particle.ParticleTypes.REVERSE_PORTAL, user.getX(), user.getY()+1, user.getZ(), 85);
+        return count > 0;
     }
     private boolean trailBreaker(World world, net.minecraft.entity.player.PlayerEntity user) {
         LivingEntity target=lookedAt(world,user,18); if(target==null)return false;
@@ -518,12 +523,17 @@ public final class PowerItem extends Item {
         return true;
     }
     private boolean voidWave(World world, net.minecraft.entity.player.PlayerEntity user) {
-        int n=0;
-        for(Entity e:world.getOtherEntities(user,user.getBoundingBox().expand(7),q->q instanceof LivingEntity l&&l.isAlive())){
-            Vec3d v=e.getPos().subtract(user.getPos()).normalize(); e.addVelocity(v.x*1.4,.65,v.z*1.4); n++;
+        int count = 0;
+        for (Entity entity : world.getOtherEntities(user, user.getBoundingBox().expand(8.0),
+                e -> e instanceof LivingEntity living && living.isAlive())) {
+            Vec3d away = entity.getPos().subtract(user.getPos()).normalize();
+            entity.setVelocity(away.x * 1.85, .95, away.z * 1.85);
+            entity.velocityModified = true;
+            count++;
         }
-        particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,user.getX(),user.getY()+1,user.getZ(),75);
-        return n>0;
+        particles(world, net.minecraft.particle.ParticleTypes.SONIC_BOOM, user.getX(), user.getY()+1, user.getZ(), 1);
+        particles(world, net.minecraft.particle.ParticleTypes.REVERSE_PORTAL, user.getX(), user.getY()+1, user.getZ(), 90);
+        return count > 0;
     }
     private boolean pixelStorm(World world, net.minecraft.entity.player.PlayerEntity user) {
         particles(world,net.minecraft.particle.ParticleTypes.PORTAL,user.getX(),user.getY()+1,user.getZ(),100);
@@ -650,14 +660,17 @@ public final class PowerItem extends Item {
     // Cancels nearby hostile projectiles without affecting living entities or blocks.
     private boolean echoCutter(World world, net.minecraft.entity.player.PlayerEntity user) {
         int cleared = 0;
-        for (Entity entity : world.getOtherEntities(user, user.getBoundingBox().expand(7),
+        for (Entity entity : world.getOtherEntities(user, user.getBoundingBox().expand(10.0),
                 e -> e instanceof net.minecraft.entity.projectile.ProjectileEntity)) {
             entity.discard();
             cleared++;
         }
-        particles(world, net.minecraft.particle.ParticleTypes.END_ROD,
-                user.getX(), user.getY()+1, user.getZ(), 30);
-        return cleared > 0;
+        particles(world, net.minecraft.particle.ParticleTypes.SONIC_BOOM, user.getX(), user.getY()+1, user.getZ(), 1);
+        particles(world, net.minecraft.particle.ParticleTypes.END_ROD, user.getX(), user.getY()+1, user.getZ(), 55);
+        particles(world, net.minecraft.particle.ParticleTypes.REVERSE_PORTAL, user.getX(), user.getY()+1, user.getZ(), 45);
+        world.playSound(null, user.getBlockPos(), net.minecraft.sound.SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,
+                net.minecraft.sound.SoundCategory.PLAYERS, .8F, 1.7F);
+        return true;
     }
 
 
@@ -670,9 +683,7 @@ public final class PowerItem extends Item {
         particles(world,net.minecraft.particle.ParticleTypes.PORTAL,saved.getX()+.5,saved.getY()+1,saved.getZ()+.5,55);return true;
     }
     private boolean purpleMirror(World world, net.minecraft.entity.player.PlayerEntity user) {
-        int n=0;for(Entity e:world.getOtherEntities(user,user.getBoundingBox().expand(6),q->q instanceof net.minecraft.entity.projectile.ProjectileEntity)){
-            Vec3d v=e.getVelocity();e.setVelocity(-v.x,Math.max(.15,-v.y),-v.z);e.velocityModified=true;n++;}
-        particles(world,net.minecraft.particle.ParticleTypes.END_ROD,user.getX(),user.getY()+1,user.getZ(),40);return n>0;
+        return PowerCompanions.activatePurpleMirror(world, user);
     }
     private boolean codeCleanse(net.minecraft.entity.player.PlayerEntity user) {
         var effects = java.util.List.of(StatusEffects.POISON, StatusEffects.WITHER,
