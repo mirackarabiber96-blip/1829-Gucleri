@@ -53,6 +53,8 @@ public final class PowerCompanions {
     private static final Set<UUID> DAMAGE_CHAIN_GUARD=new HashSet<>();
     private record StolenItem(UUID target, ItemStack stack, Hand hand, BlockPos returnPos, long dueTick, RegistryKey<World> dimension) {}
     private static final Map<UUID,StolenItem> STOLEN_ITEMS=new HashMap<>();
+    private record GlitchGate(ServerWorld world, List<SavedBlock> blocks, Vec3d center, int ticks, Set<UUID> touched) {}
+    private static final Map<UUID,GlitchGate> GLITCH_GATES=new HashMap<>();
 
     private record Task(UUID owner,int ticks,String kind,Vec3d direction,int broken) {}
     private record SavedBlock(BlockPos pos,BlockState state) {}
@@ -205,6 +207,7 @@ public final class PowerCompanions {
     private static void tick(ServerWorld world){
         tickDelayed(world);
         tickStolenItems(world);
+        tickGlitchGates(world);
         tickLagTraps(world);
         tickAnchors(world);
         tickStairs(world);
@@ -229,6 +232,90 @@ public final class PowerCompanions {
 
 
 
+
+
+    public static boolean startGlitchGate(World world, PlayerEntity owner, LivingEntity target) {
+        if (world.isClient || !(world instanceof ServerWorld sw) || target == owner || !target.isAlive()) return false;
+        // The portal is placed three blocks beyond the selected target, perpendicular to the player's view.
+        Vec3d forward = owner.getRotationVector().multiply(3.0).normalize();
+        Vec3d center = target.getPos().add(forward);
+        Vec3d right = new Vec3d(-forward.z, 0, forward.x);
+        if (right.lengthSquared() < 0.001) right = new Vec3d(1, 0, 0);
+        right = right.normalize();
+        BlockPos base = BlockPos.ofFloored(center.x, center.y, center.z);
+        List<SavedBlock> saved = new ArrayList<>();
+        for (int side = -1; side <= 1; side++) {
+            for (int height = 0; height < 2; height++) {
+                BlockPos pos = base.add((int)Math.round(right.x * side), height, (int)Math.round(right.z * side));
+                BlockState old = sw.getBlockState(pos);
+                if (!old.isAir() && !old.isReplaceable()) continue;
+                if (old.hasBlockEntity()) continue;
+                saved.add(new SavedBlock(pos.toImmutable(), old));
+                sw.setBlockState(pos, Blocks.PURPLE_STAINED_GLASS.getDefaultState(), 3);
+            }
+        }
+        if (saved.isEmpty()) {
+            owner.sendMessage(Text.literal("§cBurada portal açılacak uygun alan yok."), true);
+            return false;
+        }
+        GLITCH_GATES.put(owner.getUuid(), new GlitchGate(sw, saved, center, 100, new HashSet<>()));
+        owner.sendMessage(Text.literal("§d[GLITCH] §fGlitch Kapısı açıldı! Dokunan canlı rastgele bir güvenli noktaya gönderilecek."), false);
+        sw.spawnParticles(ParticleTypes.REVERSE_PORTAL, center.x, center.y+1, center.z, 65, .8, 1.0, .5, .08);
+        sw.playSound(null, base, SoundEvents.BLOCK_PORTAL_TRIGGER, SoundCategory.PLAYERS, .9F, .8F);
+        return true;
+    }
+
+    private static void tickGlitchGates(ServerWorld world) {
+        Iterator<Map.Entry<UUID,GlitchGate>> iterator = GLITCH_GATES.entrySet().iterator();
+        while (iterator.hasNext()) {
+            var entry = iterator.next();
+            GlitchGate gate = entry.getValue();
+            if (gate.world() != world) continue;
+            if (gate.ticks() <= 1) {
+                for (SavedBlock block : gate.blocks()) {
+                    if (world.getBlockState(block.pos()).isOf(Blocks.PURPLE_STAINED_GLASS))
+                        world.setBlockState(block.pos(), block.state(), 3);
+                }
+                world.spawnParticles(ParticleTypes.PORTAL, gate.center().x, gate.center().y+1, gate.center().z, 35, .5, .8, .5, .05);
+                iterator.remove();
+                continue;
+            }
+            for (SavedBlock block : gate.blocks()) {
+                var box = new net.minecraft.util.math.Box(block.pos());
+                for (Entity entity : world.getOtherEntities(null, box,
+                        e -> e.isAlive() && !gate.touched().contains(e.getUuid()))) {
+                    gate.touched().add(entity.getUuid());
+                    Vec3d destination = findRandomSafeGateDestination(world, entity);
+                    if (destination != null) {
+                        entity.requestTeleport(destination.x, destination.y, destination.z);
+                        if (entity instanceof ServerPlayerEntity player)
+                            player.sendMessage(Text.literal("§d[GLITCH] §fKapı seni rastgele bir konuma gönderdi."), true);
+                        world.spawnParticles(ParticleTypes.REVERSE_PORTAL, destination.x, destination.y+1, destination.z, 30, .4, .7, .4, .06);
+                        world.playSound(null, BlockPos.ofFloored(destination), SoundEvents.ENTITY_ENDERMAN_TELEPORT,
+                                SoundCategory.PLAYERS, .8F, .9F);
+                    }
+                }
+            }
+            world.spawnParticles(ParticleTypes.END_ROD, gate.center().x, gate.center().y+1, gate.center().z, 2, .35, .55, .25, .01);
+            entry.setValue(new GlitchGate(world, gate.blocks(), gate.center(), gate.ticks()-1, gate.touched()));
+        }
+    }
+
+    private static Vec3d findRandomSafeGateDestination(ServerWorld world, Entity entity) {
+        for (int attempt = 0; attempt < 80; attempt++) {
+            int x = entity.getBlockX() + world.getRandom().nextInt(129) - 64;
+            int z = entity.getBlockZ() + world.getRandom().nextInt(129) - 64;
+            BlockPos feet = world.getTopPosition(net.minecraft.world.Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, world.getTopY()-1, z));
+            if (feet.getY() <= world.getBottomY() || feet.getY()+1 >= world.getTopY()) continue;
+            BlockPos floor = feet.down();
+            if (!world.getBlockState(feet).isAir() || !world.getBlockState(feet.up()).isAir()) continue;
+            if (!world.getBlockState(floor).isSolidBlock(world, floor)) continue;
+            if (!world.getBlockState(feet).getFluidState().isEmpty()
+                    || !world.getBlockState(feet.up()).getFluidState().isEmpty()) continue;
+            return new Vec3d(x + .5, feet.getY(), z + .5);
+        }
+        return null;
+    }
 
     public static boolean startDimensionThief(World world, PlayerEntity owner, LivingEntity target) {
         if (world.isClient || !(world instanceof ServerWorld sw) || target == owner || !target.isAlive()) return false;
