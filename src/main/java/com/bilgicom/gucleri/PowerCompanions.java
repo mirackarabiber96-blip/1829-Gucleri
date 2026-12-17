@@ -55,6 +55,8 @@ public final class PowerCompanions {
     private static final Map<UUID,StolenItem> STOLEN_ITEMS=new HashMap<>();
     private record GlitchGate(ServerWorld world, List<SavedBlock> blocks, Vec3d center, int ticks, Set<UUID> touched) {}
     private static final Map<UUID,GlitchGate> GLITCH_GATES=new HashMap<>();
+    private record PrisonTask(ServerWorld world, List<SavedBlock> blocks, BlockPos center, int ticks, UUID owner) {}
+    private static final Map<UUID,PrisonTask> DATA_PRISONS=new HashMap<>();
 
     private record Task(UUID owner,int ticks,String kind,Vec3d direction,int broken) {}
     private record SavedBlock(BlockPos pos,BlockState state) {}
@@ -208,6 +210,7 @@ public final class PowerCompanions {
         tickDelayed(world);
         tickStolenItems(world);
         tickGlitchGates(world);
+        tickDataPrisons(world);
         tickLagTraps(world);
         tickAnchors(world);
         tickStairs(world);
@@ -233,6 +236,68 @@ public final class PowerCompanions {
 
 
 
+
+
+    public static boolean startDataPrison(World world, PlayerEntity owner, LivingEntity target) {
+        if (world.isClient || !(world instanceof ServerWorld sw) || target == owner || !target.isAlive()) return false;
+        if (DATA_PRISONS.containsKey(target.getUuid())) {
+            owner.sendMessage(Text.literal("§cBu canlı zaten Veri Hapishanesi'nde."), true);
+            return false;
+        }
+        BlockPos center = target.getBlockPos().toImmutable();
+        List<SavedBlock> saved = new ArrayList<>();
+        for (int x = -1; x <= 1; x++) {
+            for (int y = -1; y <= 1; y++) {
+                for (int z = -1; z <= 1; z++) {
+                    if (x == 0 && y == 0 && z == 0) continue; // Keep the trapped entity's center cell open.
+                    BlockPos pos = center.add(x, y, z);
+                    if (pos.getY() <= sw.getBottomY() || pos.getY() >= sw.getTopY()) continue;
+                    if (!sw.isChunkLoaded(pos)) continue;
+                    BlockState old = sw.getBlockState(pos);
+                    if (old.hasBlockEntity()) continue; // Never destroy inventories or block-entity data.
+                    saved.add(new SavedBlock(pos.toImmutable(), old));
+                    sw.setBlockState(pos, Blocks.PURPLE_STAINED_GLASS.getDefaultState(), 3);
+                }
+            }
+        }
+        if (saved.size() < 12) {
+            for (SavedBlock block : saved) {
+                if (sw.getBlockState(block.pos()).isOf(Blocks.PURPLE_STAINED_GLASS))
+                    sw.setBlockState(block.pos(), block.state(), 3);
+            }
+            owner.sendMessage(Text.literal("§cBurada hapishane kurmak için yeterli alan yok."), true);
+            return false;
+        }
+        DATA_PRISONS.put(target.getUuid(), new PrisonTask(sw, saved, center, 100, owner.getUuid()));
+        owner.sendMessage(Text.literal("§d[VERİ] §fHedef 5 saniyeliğine 3×3×3 mor cam hapishaneye kapatıldı."), false);
+        sw.spawnParticles(ParticleTypes.REVERSE_PORTAL, center.getX()+.5, center.getY()+.5, center.getZ()+.5, 75, 1.1, 1.1, 1.1, .06);
+        sw.playSound(null, center, SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.PLAYERS, 1.0F, .65F);
+        return true;
+    }
+
+    private static void tickDataPrisons(ServerWorld world) {
+        Iterator<Map.Entry<UUID,PrisonTask>> iterator = DATA_PRISONS.entrySet().iterator();
+        while (iterator.hasNext()) {
+            var entry = iterator.next();
+            PrisonTask prison = entry.getValue();
+            if (prison.world() != world) continue;
+            if (prison.ticks() <= 1) {
+                for (SavedBlock block : prison.blocks()) {
+                    if (world.getBlockState(block.pos()).isOf(Blocks.PURPLE_STAINED_GLASS))
+                        world.setBlockState(block.pos(), block.state(), 3);
+                }
+                world.spawnParticles(ParticleTypes.PORTAL, prison.center().getX()+.5, prison.center().getY()+.5,
+                        prison.center().getZ()+.5, 45, 1, 1, 1, .04);
+                PlayerEntity owner = world.getPlayerByUuid(prison.owner());
+                if (owner != null) owner.sendMessage(Text.literal("§d[VERİ] §fHapishane dağıldı; bloklar eski hâline döndü."), false);
+                iterator.remove();
+                continue;
+            }
+            world.spawnParticles(ParticleTypes.END_ROD, prison.center().getX()+.5, prison.center().getY()+.5,
+                    prison.center().getZ()+.5, 3, .9, .9, .9, .01);
+            entry.setValue(new PrisonTask(world, prison.blocks(), prison.center(), prison.ticks()-1, prison.owner()));
+        }
+    }
 
     public static boolean startGlitchGate(World world, PlayerEntity owner, LivingEntity target) {
         if (world.isClient || !(world instanceof ServerWorld sw) || target == owner || !target.isAlive()) return false;
