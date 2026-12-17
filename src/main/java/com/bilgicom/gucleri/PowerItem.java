@@ -721,13 +721,47 @@ public final class PowerItem extends Item {
     }
 
 
-    private static final java.util.Map<java.util.UUID, BlockPos> ECHO_BOOKMARKS = new java.util.HashMap<>();
+    private static final java.util.Map<java.util.UUID, Vec3d> ECHO_BOOKMARKS = new java.util.HashMap<>();
+    private static final java.util.Map<java.util.UUID, net.minecraft.registry.RegistryKey<World>> ECHO_BOOKMARK_DIMENSIONS = new java.util.HashMap<>();
+
     private boolean echoBookmark(World world, net.minecraft.entity.player.PlayerEntity user) {
-        BlockPos saved=ECHO_BOOKMARKS.get(user.getUuid());
-        if(saved==null){ECHO_BOOKMARKS.put(user.getUuid(),user.getBlockPos().toImmutable());particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,user.getX(),user.getY()+1,user.getZ(),45);return true;}
-        if(!safeSpace(world,saved))return false;
-        user.requestTeleport(saved.getX()+.5,saved.getY(),saved.getZ()+.5);ECHO_BOOKMARKS.remove(user.getUuid());
-        particles(world,net.minecraft.particle.ParticleTypes.PORTAL,saved.getX()+.5,saved.getY()+1,saved.getZ()+.5,55);return true;
+        Vec3d saved = ECHO_BOOKMARKS.get(user.getUuid());
+        if (saved == null) {
+            ECHO_BOOKMARKS.put(user.getUuid(), user.getPos());
+            ECHO_BOOKMARK_DIMENSIONS.put(user.getUuid(), world.getRegistryKey());
+            particles(world, net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,
+                    user.getX(), user.getY()+1, user.getZ(), 55);
+            user.sendMessage(net.minecraft.text.Text.literal("§a[YANKI KAYDI] §fKonumun kaydedildi."), true);
+            return true;
+        }
+        if (!world.getRegistryKey().equals(ECHO_BOOKMARK_DIMENSIONS.get(user.getUuid()))) {
+            user.sendMessage(net.minecraft.text.Text.literal("§cKayıtlı konum başka bir boyutta."), true);
+            return false;
+        }
+        BlockPos origin = BlockPos.ofFloored(saved);
+        BlockPos destination = null;
+        for (int radius = 0; radius <= 4 && destination == null; radius++) {
+            for (int dy = 0; dy >= -3 && destination == null; dy--) {
+                for (int dx = -radius; dx <= radius && destination == null; dx++) {
+                    for (int dz = -radius; dz <= radius; dz++) {
+                        BlockPos candidate = origin.add(dx, dy, dz);
+                        if (safeSpace(world, candidate)) { destination = candidate.toImmutable(); break; }
+                    }
+                }
+            }
+        }
+        if (destination == null) {
+            user.sendMessage(net.minecraft.text.Text.literal("§cKayıtlı noktanın çevresinde güvenli yer bulunamadı."), true);
+            return false;
+        }
+        user.requestTeleport(destination.getX()+.5, destination.getY(), destination.getZ()+.5);
+        ECHO_BOOKMARKS.remove(user.getUuid());
+        ECHO_BOOKMARK_DIMENSIONS.remove(user.getUuid());
+        particles(world, net.minecraft.particle.ParticleTypes.PORTAL,
+                destination.getX()+.5, destination.getY()+1, destination.getZ()+.5, 65);
+        world.playSound(null, destination, net.minecraft.sound.SoundEvents.BLOCK_BEACON_ACTIVATE,
+                net.minecraft.sound.SoundCategory.PLAYERS, .8F, 1.3F);
+        return true;
     }
     private boolean purpleMirror(World world, net.minecraft.entity.player.PlayerEntity user) {
         return PowerCompanions.activatePurpleMirror(world, user);
