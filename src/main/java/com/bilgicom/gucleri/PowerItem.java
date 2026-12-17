@@ -217,14 +217,12 @@ public final class PowerItem extends Item {
         world.playSound(null,center,net.minecraft.sound.SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,net.minecraft.sound.SoundCategory.PLAYERS,1,.7F);
         return count>0;
     }
-    private static final java.util.Map<java.util.UUID,Long> DELAYED_STRIKES=new java.util.HashMap<>();
     private boolean delayedStrike(World world, net.minecraft.entity.player.PlayerEntity user) {
-        LivingEntity target=lookedAt(world,user,18); if(target==null)return false;
-        DELAYED_STRIKES.put(target.getUuid(),world.getTime()+40);
-        particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,target.getX(),target.getY()+1,target.getZ(),45);
-        target.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING,45,0));
-        return true;
+        LivingEntity target=lookedAt(world,user,18);
+        if(target==null)return false;
+        return PowerCompanions.scheduleDelayedStrike(world,target);
     }
+
     private boolean areaWarp(World world, net.minecraft.entity.player.PlayerEntity user) {
         int count=0;
         for(Entity e:world.getOtherEntities(user,user.getBoundingBox().expand(5),q->q instanceof LivingEntity l&&l.isAlive())) {
