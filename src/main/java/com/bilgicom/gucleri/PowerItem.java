@@ -113,7 +113,7 @@ public final class PowerItem extends Item {
     private boolean matterBender(World world, net.minecraft.entity.player.PlayerEntity user) {
         var hitResult = user.raycast(12, 0, false);
         if (!(hitResult instanceof BlockHitResult hit)) return false;
-        BlockPos center = hit.getBlockPos().offset(hit.getSide());
+        BlockPos center = hit.getBlockPos();
         net.minecraft.block.Block[] pool = {
                 Blocks.STONE, Blocks.COBBLESTONE, Blocks.DEEPSLATE, Blocks.COBBLED_DEEPSLATE,
                 Blocks.ANDESITE, Blocks.DIORITE, Blocks.GRANITE, Blocks.TUFF,
@@ -122,8 +122,12 @@ public final class PowerItem extends Item {
                 Blocks.PRISMARINE, Blocks.END_STONE, Blocks.BLACKSTONE
         };
         int changed = 0;
-        for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) {
-            BlockPos pos = center.add(dx, dy, 0);
+        for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) {
+            BlockPos pos = switch (hit.getSide().getAxis()) {
+                case X -> center.add(0, a, b);
+                case Y -> center.add(a, 0, b);
+                case Z -> center.add(a, b, 0);
+            };
             var state = world.getBlockState(pos);
             if (state.isAir() || state.hasBlockEntity() || state.getHardness(world, pos) < 0
                     || state.isOf(Blocks.BEDROCK) || state.isOf(Blocks.END_PORTAL)
