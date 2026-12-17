@@ -477,11 +477,11 @@ public final class PowerCompanions {
     }
 
     public static boolean activatePurpleMirror(World world, PlayerEntity owner) {
-        if (!(world instanceof ServerWorld)) return false;
+        if (!(world instanceof ServerWorld sw)) return false;
         PURPLE_MIRRORS.put(owner.getUuid(), 100);
         world.playSound(null, owner.getBlockPos(), SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,
                 SoundCategory.PLAYERS, 1.0F, 1.35F);
-        world.spawnParticles(ParticleTypes.REVERSE_PORTAL, owner.getX(), owner.getY()+1, owner.getZ(), 65, .8,.8,.8,.05);
+        sw.spawnParticles(ParticleTypes.REVERSE_PORTAL, owner.getX(), owner.getY()+1, owner.getZ(), 65, .8,.8,.8,.05);
         owner.sendMessage(Text.literal("§d[MOR AYNA] §f5 saniyelik yansıtma alanı etkin."), true);
         return true;
     }
@@ -567,8 +567,8 @@ public final class PowerCompanions {
                         task.center().z, 110, 2.2, 1.8, 2.2, .12);
                 world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, task.center().x, task.center().y,
                         task.center().z, 55, 1.8, 1.2, 1.8, .08);
-                world.playSound(null, BlockPos.ofFloored(task.center()), SoundEvents.ENTITY_GENERIC_EXPLODE,
-                        SoundCategory.PLAYERS, 1.1F, .7F);
+                world.playSound(null, task.center().x, task.center().y, task.center().z,
+                        SoundEvents.ENTITY_GENERIC_EXPLODE, SoundCategory.PLAYERS, 1.1F, .7F, world.getRandom().nextLong());
                 iterator.remove();
             }
         }
@@ -687,8 +687,8 @@ public final class PowerCompanions {
                 victim.damage(world, world.getDamageSources().magic(), 8.0F);
                 world.spawnParticles(ParticleTypes.REVERSE_PORTAL, victim.getX(), victim.getY()+.4,
                         victim.getZ(), 35, .45, .5, .45, .07);
-                world.playSound(null, victim.getBlockPos(), SoundEvents.ENTITY_GENERIC_EXPLODE,
-                        SoundCategory.PLAYERS, .55F, 1.35F);
+                world.playSound(null, victim.getX(), victim.getY(), victim.getZ(),
+                        SoundEvents.ENTITY_GENERIC_EXPLODE, SoundCategory.PLAYERS, .55F, 1.35F, world.getRandom().nextLong());
                 iterator.remove();
             }
         }
@@ -737,7 +737,7 @@ public final class PowerCompanions {
                 for (int z = -1; z <= 1; z++) {
                     if (x == 0 && y == 0 && z == 0) continue; // Keep the trapped entity's center cell open.
                     BlockPos pos = center.add(x, y, z);
-                    if (pos.getY() <= sw.getBottomY() || pos.getY() >= sw.getTopY()) continue;
+                    if (pos.getY() <= sw.getBottomY() || pos.getY() >= sw.getBottomY() + sw.getHeight()) continue;
                     if (!sw.isChunkLoaded(pos)) continue;
                     BlockState old = sw.getBlockState(pos);
                     if (old.hasBlockEntity()) continue; // Never destroy inventories or block-entity data.
@@ -856,8 +856,8 @@ public final class PowerCompanions {
         for (int attempt = 0; attempt < 80; attempt++) {
             int x = entity.getBlockX() + world.getRandom().nextInt(129) - 64;
             int z = entity.getBlockZ() + world.getRandom().nextInt(129) - 64;
-            BlockPos feet = world.getTopPosition(net.minecraft.world.Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, world.getTopY()-1, z));
-            if (feet.getY() <= world.getBottomY() || feet.getY()+1 >= world.getTopY()) continue;
+            BlockPos feet = world.getTopPosition(net.minecraft.world.Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, world.getBottomY() + world.getHeight() - 1, z));
+            if (feet.getY() <= world.getBottomY() || feet.getY()+1 >= world.getBottomY() + world.getHeight()) continue;
             BlockPos floor = feet.down();
             if (!world.getBlockState(feet).isAir() || !world.getBlockState(feet.up()).isAir()) continue;
             if (!world.getBlockState(floor).isSolidBlock(world, floor)) continue;
