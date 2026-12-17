@@ -412,23 +412,30 @@ public final class PowerCompanions {
     private static void tickGlitchTraps(ServerWorld world) {
         Iterator<Map.Entry<UUID, GlitchTrap>> it = GLITCH_TRAPS.entrySet().iterator();
         while (it.hasNext()) {
-            var entry = it.next(); GlitchTrap trap = entry.getValue();
+            var entry = it.next();
+            GlitchTrap trap = entry.getValue();
             if (trap.world() != world) continue;
-            if (trap.ticks() <= 0) { it.remove(); continue; }
-            Box area = new Box(trap.pos());
+            boolean triggered = false;
+            net.minecraft.util.math.Box area = new net.minecraft.util.math.Box(trap.pos());
             for (Entity entity : world.getOtherEntities(null, area.expand(.35, .25, .35),
                     e -> e instanceof LivingEntity living && living.isAlive() && !e.getUuid().equals(trap.owner()))) {
                 LivingEntity victim = (LivingEntity) entity;
-                victim.setVelocity(Vec3d.ZERO); victim.velocityModified = true;
+                victim.setVelocity(Vec3d.ZERO);
+                victim.velocityModified = true;
                 victim.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
                         net.minecraft.entity.effect.StatusEffects.SLOWNESS, 100, 255));
                 victim.damage(world.getDamageSources().magic(), 6.0F);
                 world.spawnParticles(ParticleTypes.EXPLOSION, victim.getX(), victim.getY()+.5, victim.getZ(), 1, .1,.1,.1,0);
                 world.spawnParticles(ParticleTypes.REVERSE_PORTAL, victim.getX(), victim.getY()+.5, victim.getZ(), 28, .3,.4,.3,.04);
-                it.remove();
+                triggered = true;
                 break;
             }
-            if (it.hasNext()) entry.setValue(new GlitchTrap(world, trap.pos(), trap.owner(), trap.ticks()-1));
+            if (triggered || trap.ticks() <= 1) it.remove();
+            else entry.setValue(new GlitchTrap(world, trap.pos(), trap.owner(), trap.ticks()-1));
+            if (world.getTime() % 4 == 0 && !triggered) {
+                world.spawnParticles(ParticleTypes.REVERSE_PORTAL,
+                        trap.pos().getX()+.5, trap.pos().getY()+1.02, trap.pos().getZ()+.5, 5, .38,.02,.38,.015);
+            }
         }
     }
 
