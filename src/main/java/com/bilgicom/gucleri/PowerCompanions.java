@@ -1097,7 +1097,7 @@ public final class PowerCompanions {
         if(owner==null||!owner.isAlive()){clone.discard();LIFETIMES.remove(clone.getUuid());return;}
         LivingEntity target=owner.getAttacking();
         if(target==null||!target.isAlive())target=owner.getAttacker();
-        if(target!=null&&target.isAlive()&&target!=owner){
+        if(target!=null&&target.isAlive()&&target!=owner&&target!=clone){
             clone.setTarget(target);clone.getNavigation().startMovingTo(target,1.25);
         }else{
             clone.setTarget(null);
