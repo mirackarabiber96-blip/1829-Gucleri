@@ -43,6 +43,8 @@ public final class PowerCompanions {
     private static final Map<UUID,StairTask> STAIRS=new HashMap<>();
     private record AnchorTask(Vec3d position,float yaw,float pitch,int ticks,boolean wasInvulnerable) {}
     private static final Map<UUID,AnchorTask> ANCHORS=new HashMap<>();
+    private record DelayedTask(UUID target,long dueTick) {}
+    private static final Map<UUID,DelayedTask> DELAYED=new HashMap<>();
 
     private record Task(UUID owner,int ticks,String kind,Vec3d direction,int broken) {}
     private record SavedBlock(BlockPos pos,BlockState state) {}
@@ -176,6 +178,7 @@ public final class PowerCompanions {
     }
 
     private static void tick(ServerWorld world){
+        tickDelayed(world);
         tickAnchors(world);
         tickStairs(world);
                 tickLeaps(world);
@@ -198,6 +201,30 @@ public final class PowerCompanions {
     }
 
 
+
+    public static boolean scheduleDelayedStrike(World world, LivingEntity target) {
+        if(world.isClient || !(world instanceof ServerWorld sw) || !target.isAlive()) return false;
+        DELAYED.put(target.getUuid(),new DelayedTask(target.getUuid(),sw.getTime()+40));
+        sw.spawnParticles(ParticleTypes.REVERSE_PORTAL,target.getX(),target.getY()+1,target.getZ(),40,.3,.5,.3,.04);
+        sw.spawnParticles(ParticleTypes.END_ROD,target.getX(),target.getY()+1,target.getZ(),12,.2,.4,.2,.02);
+        return true;
+    }
+
+    private static void tickDelayed(ServerWorld world) {
+        Iterator<Map.Entry<UUID,DelayedTask>> it=DELAYED.entrySet().iterator();
+        while(it.hasNext()) {
+            var entry=it.next();
+            Entity entity=world.getEntity(entry.getKey());
+            if(entity==null) continue;
+            if(!(entity instanceof LivingEntity target) || !target.isAlive()) { it.remove(); continue; }
+            if(world.getTime()>=entry.getValue().dueTick()) {
+                target.damage(world,world.getDamageSources().magic(),6.0F);
+                world.spawnParticles(ParticleTypes.REVERSE_PORTAL,target.getX(),target.getY()+.8,target.getZ(),55,.45,.6,.45,.12);
+                world.playSound(null,target.getBlockPos(),SoundEvents.ENTITY_PLAYER_ATTACK_CRIT,SoundCategory.PLAYERS,1.0F,.7F);
+                it.remove();
+            }
+        }
+    }
 
     public static boolean startRealityAnchor(World world, PlayerEntity owner) {
         if (world.isClient || !(world instanceof ServerWorld) || ANCHORS.containsKey(owner.getUuid())) return false;
