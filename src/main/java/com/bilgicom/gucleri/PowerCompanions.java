@@ -290,7 +290,8 @@ public final class PowerCompanions {
             double z = owner.getZ() + Math.sin(angle) * 1.35;
             copy.refreshPositionAndAngles(x, owner.getY(), z, owner.getYaw(), 0);
             copy.setAiDisabled(true);
-            copy.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.SCALE).setBaseValue(.42);
+            var scaleAttribute = copy.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.SCALE);
+            if (scaleAttribute != null) scaleAttribute.setBaseValue(.42);
             copy.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.MAX_HEALTH).setBaseValue(6.0);
             copy.setHealth(6.0F);
             copy.addCommandTag(MINI_COPY_TAG);
