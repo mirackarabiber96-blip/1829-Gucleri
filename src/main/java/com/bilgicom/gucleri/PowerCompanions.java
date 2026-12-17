@@ -45,6 +45,8 @@ public final class PowerCompanions {
     private static final Map<UUID,AnchorTask> ANCHORS=new HashMap<>();
     private record DelayedTask(UUID target,long dueTick) {}
     private static final Map<UUID,DelayedTask> DELAYED=new HashMap<>();
+    private record LagTrap(Vec3d center,int ticks) {}
+    private static final Map<UUID,LagTrap> LAG_TRAPS=new HashMap<>();
 
     private record Task(UUID owner,int ticks,String kind,Vec3d direction,int broken) {}
     private record SavedBlock(BlockPos pos,BlockState state) {}
@@ -179,6 +181,7 @@ public final class PowerCompanions {
 
     private static void tick(ServerWorld world){
         tickDelayed(world);
+        tickLagTraps(world);
         tickAnchors(world);
         tickStairs(world);
                 tickLeaps(world);
@@ -201,6 +204,57 @@ public final class PowerCompanions {
     }
 
 
+
+    public static boolean startLagTrap(World world, PlayerEntity owner) {
+        if (world.isClient || !(world instanceof ServerWorld sw)) return false;
+        LAG_TRAPS.put(owner.getUuid(), new LagTrap(owner.getPos(), 100));
+        owner.sendMessage(Text.literal("§d[GLITCH] §f4×4 gecikme alanı etkinleştirildi."), false);
+        sw.spawnParticles(ParticleTypes.REVERSE_PORTAL, owner.getX(), owner.getY()+.15, owner.getZ(),
+                90, 2.0, .15, 2.0, .025);
+        sw.playSound(null, owner.getBlockPos(), SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,
+                SoundCategory.PLAYERS, .8F, .65F);
+        return true;
+    }
+
+    private static void tickLagTraps(ServerWorld world) {
+        Iterator<Map.Entry<UUID,LagTrap>> it = LAG_TRAPS.entrySet().iterator();
+        while (it.hasNext()) {
+            var entry = it.next();
+            PlayerEntity owner = world.getPlayerByUuid(entry.getKey());
+            if (owner == null || !owner.isAlive()) { it.remove(); continue; }
+            LagTrap trap = entry.getValue();
+            Vec3d c = trap.center();
+            // A 4x4 horizontal field, extending two blocks vertically.
+            var area = new net.minecraft.util.math.Box(c.x-2, c.y-1, c.z-2, c.x+2, c.y+2, c.z+2);
+            for (Entity entity : world.getOtherEntities(owner, area, e -> e instanceof LivingEntity living
+                    && living.isAlive() && e != owner)) {
+                LivingEntity target = (LivingEntity) entity;
+                target.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
+                        net.minecraft.entity.effect.StatusEffects.SLOWNESS, 4, 4, false, false, true));
+                int phase = (int)((world.getTime() / 4 + target.getId()) & 3);
+                double[][] offsets = {{-1.35,0,-1.35},{1.35,0,-1.35},{1.35,0,1.35},{-1.35,0,1.35}};
+                double[] o = offsets[phase];
+                double y = Math.max(c.y, Math.min(c.y+1.0, target.getY()));
+                target.requestTeleport(c.x+o[0], y, c.z+o[2]);
+                target.setVelocity(0, 0, 0);
+                target.velocityModified = true;
+                if (world.getTime() % 4 == 0)
+                    world.spawnParticles(ParticleTypes.REVERSE_PORTAL,target.getX(),target.getY()+.7,target.getZ(),5,.2,.35,.2,.015);
+            }
+            if (world.getTime() % 5 == 0) {
+                for (int i=0;i<16;i++) {
+                    double angle=i*Math.PI/8.0;
+                    world.spawnParticles(ParticleTypes.END_ROD,c.x+Math.cos(angle)*2.0,c.y+.08,c.z+Math.sin(angle)*2.0,1,0,0,0,0);
+                }
+            }
+            if (trap.ticks() <= 1) {
+                world.spawnParticles(ParticleTypes.REVERSE_PORTAL,c.x,c.y+.8,c.z,45,.8,.7,.8,.04);
+                it.remove();
+            } else {
+                entry.setValue(new LagTrap(trap.center(),trap.ticks()-1));
+            }
+        }
+    }
 
     public static boolean scheduleDelayedStrike(World world, LivingEntity target) {
         if(world.isClient || !(world instanceof ServerWorld sw) || !target.isAlive()) return false;
