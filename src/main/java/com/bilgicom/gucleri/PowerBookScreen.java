@@ -145,6 +145,7 @@ public final class PowerBookScreen extends Screen {
             case 54 -> new String[]{"compass","chorus_fruit","purple_dye"};
             case 55 -> new String[]{"sculk_sensor","amethyst_shard","purple_dye"};
             case 56 -> new String[]{"chain","amethyst_shard","redstone"};
+            case 57 -> new String[]{"ender_pearl","amethyst_shard","purple_dye"};
             default -> new String[]{"amethyst_shard","purple_dye","ender_pearl"};
         };
     }
