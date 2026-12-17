@@ -279,16 +279,15 @@ public final class PowerCompanions {
     public static boolean startMiniCopyWave(World world, PlayerEntity owner) {
         if (world.isClient || !(world instanceof ServerWorld sw)) return false;
         for (int i = 0; i < 5; i++) {
-            net.minecraft.entity.mob.ZombieEntity copy = net.minecraft.entity.EntityType.ZOMBIE.create(sw,
+            CopyCloneEntity copy = GucleriMod.COPY_CLONE_TYPE.create(sw,
                     net.minecraft.entity.SpawnReason.MOB_SUMMONED);
             if (copy == null) continue;
             double angle = (Math.PI * 2.0 * i) / 5.0;
             double x = owner.getX() + Math.cos(angle) * 1.35;
             double z = owner.getZ() + Math.sin(angle) * 1.35;
             copy.refreshPositionAndAngles(x, owner.getY(), z, owner.getYaw(), 0);
-            copy.setBaby(true);
-            copy.setAttacking(true);
             copy.setAiDisabled(true);
+            copy.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.SCALE).setBaseValue(.42);
             copy.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.MAX_HEALTH).setBaseValue(6.0);
             copy.setHealth(6.0F);
             copy.addCommandTag(MINI_COPY_TAG);
@@ -318,8 +317,8 @@ public final class PowerCompanions {
     }
 
     private static void tickMiniCopies(ServerWorld world, PlayerEntity owner) {
-        for (net.minecraft.entity.mob.ZombieEntity copy : world.getEntitiesByClass(
-                net.minecraft.entity.mob.ZombieEntity.class, owner.getBoundingBox().expand(96.0),
+        for (CopyCloneEntity copy : world.getEntitiesByClass(
+                CopyCloneEntity.class, owner.getBoundingBox().expand(96.0),
                 e -> e.getCommandTags().contains(MINI_COPY_TAG)
                         && e.getCommandTags().contains(MINI_COPY_OWNER_PREFIX + owner.getUuid()))) {
             if (!owner.isAlive()) { copy.discard(); continue; }
