@@ -71,6 +71,7 @@ public final class PowerBookScreen extends Screen {
         {"Boyut Hırsızı","Baktığın canlının elindeki eşyayı 10 saniyeliğine alır, süre bitince geri verir.","60 sn","Ender pearl + amethyst shard + purple dye"},
         {"Glitch Kapısı","Hedefin 3 blok arkasında 2 blok yüksekliğinde mor cam kapı açar; dokunan canlıyı rastgele güvenli bir konuma yollar. 5 saniye sürer.","50 sn","Purple stained glass + ender pearl + amethyst shard"},
         {"Veri Hapishanesi","Baktığın canlıyı 3×3×3 mor cam kafese kapatır. 5 saniye sonra kafes dağılır ve eski bloklar geri yüklenir.","60 sn","Iron bars + amethyst shard + purple dye"},
+        {"Sistem Çöküşü","10 saniye Hız II kazanırsın. Bu sırada tüm güçlerinin bekleme süresi yarıya iner ve her vuruşunda glitch parçacıkları çıkar.","90 sn","Redstone block + echo shard + amethyst shard"},
     };
 
     private int page = 0;
@@ -150,6 +151,7 @@ public final class PowerBookScreen extends Screen {
             case 57 -> new String[]{"ender_pearl","amethyst_shard","purple_dye"};
             case 58 -> new String[]{"purple_stained_glass","ender_pearl","amethyst_shard"};
             case 59 -> new String[]{"iron_bars","amethyst_shard","purple_dye"};
+            case 60 -> new String[]{"redstone_block","echo_shard","amethyst_shard"};
             default -> new String[]{"amethyst_shard","purple_dye","ender_pearl"};
         };
     }
