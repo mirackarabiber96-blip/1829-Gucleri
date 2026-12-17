@@ -1,6 +1,12 @@
 package com.bilgicom.gucleri;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.item.Items;
+import net.minecraft.util.math.Direction;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.Entity;
@@ -29,6 +35,16 @@ public final class PowerCompanions {
     private static final Map<UUID,Integer> LIFETIMES=new HashMap<>();
     private static final Map<UUID,Task> TASKS=new HashMap<>();
     private static final List<Barrier> BARRIERS=new ArrayList<>();
+    private static final Map<UUID,LeapTask> LEAPS=new HashMap<>();
+    private static final Map<UUID,Integer> PICKAXE_LIFETIMES=new HashMap<>();
+    private static final Set<UUID> AREA_BREAK_GUARD=new HashSet<>();
+    private record LeapTask(Vec3d origin,int phase,int ticks) {}
+    private record StairTask(int ticks,int step,List<SavedBlock> previous) {}
+    private static final Map<UUID,StairTask> STAIRS=new HashMap<>();
+    private record AnchorTask(Vec3d position,float yaw,float pitch,int ticks,boolean wasInvulnerable) {}
+    private static final Map<UUID,AnchorTask> ANCHORS=new HashMap<>();
+    private record DelayedTask(UUID target,long dueTick) {}
+    private static final Map<UUID,DelayedTask> DELAYED=new HashMap<>();
 
     private record Task(UUID owner,int ticks,String kind,Vec3d direction,int broken) {}
     private record SavedBlock(BlockPos pos,BlockState state) {}
@@ -38,6 +54,31 @@ public final class PowerCompanions {
 
     public static void register(){
         ServerTickEvents.END_WORLD_TICK.register(PowerCompanions::tick);
+        AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) ->
+                player.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS)
+                        && player.getStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS).getAmplifier()==200
+                        ? ActionResult.FAIL : ActionResult.PASS);
+        UseItemCallback.EVENT.register((player, world, hand) ->
+                player.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS)
+                        && player.getStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS).getAmplifier()==200
+                        ? ActionResult.FAIL : ActionResult.PASS);
+        
+        PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, blockEntity) -> {
+            if (!(world instanceof ServerWorld sw) || !(player instanceof ServerPlayerEntity serverPlayer)) return;
+            ItemStack tool=serverPlayer.getMainHandStack();
+            if (!isVoidPickaxe(tool) || AREA_BREAK_GUARD.contains(serverPlayer.getUuid())) return;
+            Direction face=serverPlayer.getHorizontalFacing();
+            AREA_BREAK_GUARD.add(serverPlayer.getUuid());
+            try {
+                for(int a=-1;a<=1;a++) for(int b=-1;b<=1;b++) {
+                    if(a==0&&b==0) continue;
+                    BlockPos extra=face.getAxis()==Direction.Axis.X ? pos.add(0,a,b) : pos.add(a,b,0);
+                    var extraState=sw.getBlockState(extra);
+                    if(extraState.isAir() || extraState.getHardness(sw,extra)<0 || extraState.hasBlockEntity()) continue;
+                    sw.breakBlock(extra,true,serverPlayer);
+                }
+            } finally { AREA_BREAK_GUARD.remove(serverPlayer.getUuid()); }
+        });
     }
 
     public static boolean summonCube(World world,PlayerEntity owner){
@@ -84,27 +125,46 @@ public final class PowerCompanions {
 
     public static void startPixelPunch(World world,PlayerEntity owner,LivingEntity target){
         Vec3d backward=owner.getRotationVector().multiply(-1,0,-1).normalize();
-        TASKS.put(target.getUuid(),new Task(owner.getUuid(),38,"pixel",backward,0));
-        target.setVelocity(0,1.05,0);
+        TASKS.put(target.getUuid(),new Task(owner.getUuid(),70,"pixel",backward,0));
+        target.setVelocity(0,0,0);
         target.velocityModified=true;
-        target.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
-                net.minecraft.entity.effect.StatusEffects.SLOW_FALLING,18,0));
         particles(world,ParticleTypes.REVERSE_PORTAL,target.getX(),target.getY()+.7,target.getZ(),45);
+    }
+
+    public static boolean startPixelLeap(World world,PlayerEntity owner){
+        if(world.isClient || !(world instanceof ServerWorld)) return false;
+        LEAPS.put(owner.getUuid(),new LeapTask(owner.getPos(),0,0));
+        owner.setVelocity(0,0,0); owner.velocityModified=true;
+        return true;
+    }
+
+    public static boolean giveVoidPickaxe(PlayerEntity owner){
+        ItemStack tool=new ItemStack(Items.NETHERITE_PICKAXE);
+        tool.set(net.minecraft.component.DataComponentTypes.CUSTOM_NAME,net.minecraft.text.Text.literal("Hiçlik Kazması").formatted(net.minecraft.util.Formatting.DARK_PURPLE));
+        
+        if(!owner.getInventory().insertStack(tool)) owner.dropItem(tool,false);
+        PICKAXE_LIFETIMES.put(owner.getUuid(),200);
+        return true;
+    }
+
+    private static boolean isVoidPickaxe(ItemStack stack){
+        return !stack.isEmpty() && stack.isOf(Items.NETHERITE_PICKAXE)
+                && stack.getName().getString().equals("Hiçlik Kazması");
     }
 
     public static boolean makeTemporaryBarrier(World world,PlayerEntity owner){
         if(world.isClient||!(world instanceof ServerWorld sw))return false;
         BlockPos center=owner.getBlockPos();
         List<BlockPos> positions=new ArrayList<>();
-        positions.add(center); positions.add(center.up());
-        for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++){
-            if(dx==0&&dz==0)continue;
-            positions.add(center.add(dx,0,dz));
+        for(int dx=-1;dx<=1;dx++)for(int dy=-1;dy<=1;dy++)for(int dz=-1;dz<=1;dz++){
+            if(Math.max(Math.max(Math.abs(dx),Math.abs(dy)),Math.abs(dz))==1){
+                positions.add(center.add(dx,dy,dz));
+            }
         }
         List<SavedBlock> saved=new ArrayList<>();
         for(BlockPos pos:positions){
             BlockState old=sw.getBlockState(pos);
-            if(old.isOf(Blocks.BEDROCK)||old.getHardness(sw,pos)<0)continue;
+            if(old.isOf(Blocks.BEDROCK)||old.getHardness(sw,pos)<0||old.hasBlockEntity())continue;
             saved.add(new SavedBlock(pos.toImmutable(),old));
             sw.setBlockState(pos,Blocks.PURPLE_STAINED_GLASS.getDefaultState(),3);
         }
@@ -118,12 +178,188 @@ public final class PowerCompanions {
     }
 
     private static void tick(ServerWorld world){
-        for(ItemEntity cube:world.getEntitiesByClass(ItemEntity.class,new net.minecraft.util.math.Box(
-                -3.0E7,-2048,-3.0E7,3.0E7,2048,3.0E7),e->e.getCommandTags().contains(CUBE_TAG)))tickCube(world,cube);
-        for(CopyCloneEntity clone:world.getEntitiesByClass(CopyCloneEntity.class,new net.minecraft.util.math.Box(
-                -3.0E7,-2048,-3.0E7,3.0E7,2048,3.0E7),e->e.getCommandTags().contains(CLONE_TAG)))tickClone(world,clone);
+        tickDelayed(world);
+        tickAnchors(world);
+        tickStairs(world);
+                tickLeaps(world);
+        tickPickaxes(world);
+        // Only scan around online players; the previous world-sized AABB forced
+        // the entity index to consider almost every loaded entity on every tick.
+        for(PlayerEntity player : world.getPlayers()){
+            net.minecraft.util.math.Box scan = player.getBoundingBox().expand(96.0);
+            for(ItemEntity cube : world.getEntitiesByClass(ItemEntity.class, scan,
+                    e -> e.getCommandTags().contains(CUBE_TAG) && owner(world,e) == player)){
+                tickCube(world,cube);
+            }
+            for(CopyCloneEntity clone : world.getEntitiesByClass(CopyCloneEntity.class, scan,
+                    e -> e.getCommandTags().contains(CLONE_TAG) && owner(world,e) == player)){
+                tickClone(world,clone);
+            }
+        }
         tickTasks(world);
         tickBarriers(world);
+    }
+
+
+
+    public static boolean scheduleDelayedStrike(World world, LivingEntity target) {
+        if(world.isClient || !(world instanceof ServerWorld sw) || !target.isAlive()) return false;
+        DELAYED.put(target.getUuid(),new DelayedTask(target.getUuid(),sw.getTime()+40));
+        sw.spawnParticles(ParticleTypes.REVERSE_PORTAL,target.getX(),target.getY()+1,target.getZ(),40,.3,.5,.3,.04);
+        sw.spawnParticles(ParticleTypes.END_ROD,target.getX(),target.getY()+1,target.getZ(),12,.2,.4,.2,.02);
+        return true;
+    }
+
+    private static void tickDelayed(ServerWorld world) {
+        Iterator<Map.Entry<UUID,DelayedTask>> it=DELAYED.entrySet().iterator();
+        while(it.hasNext()) {
+            var entry=it.next();
+            Entity entity=world.getEntity(entry.getKey());
+            if(entity==null) continue;
+            if(!(entity instanceof LivingEntity target) || !target.isAlive()) { it.remove(); continue; }
+            if(world.getTime()>=entry.getValue().dueTick()) {
+                target.damage(world,world.getDamageSources().magic(),6.0F);
+                world.spawnParticles(ParticleTypes.REVERSE_PORTAL,target.getX(),target.getY()+.8,target.getZ(),55,.45,.6,.45,.12);
+                world.playSound(null,target.getBlockPos(),SoundEvents.ENTITY_PLAYER_ATTACK_CRIT,SoundCategory.PLAYERS,1.0F,.7F);
+                it.remove();
+            }
+        }
+    }
+
+    public static boolean startRealityAnchor(World world, PlayerEntity owner) {
+        if (world.isClient || !(world instanceof ServerWorld) || ANCHORS.containsKey(owner.getUuid())) return false;
+        boolean wasInvulnerable=owner.isInvulnerable();
+        ANCHORS.put(owner.getUuid(),new AnchorTask(owner.getPos(),owner.getYaw(),owner.getPitch(),100,wasInvulnerable));
+        owner.setInvulnerable(true);
+        owner.setVelocity(Vec3d.ZERO);
+        owner.velocityModified=true;
+        owner.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
+                net.minecraft.entity.effect.StatusEffects.SLOWNESS,105,200,false,false,false));
+        owner.sendMessage(Text.literal("§5Gerçeklik Çapası etkin: 5 saniye boyunca sabitlendin."),true);
+        return true;
+    }
+
+    private static void tickAnchors(ServerWorld world) {
+        Iterator<Map.Entry<UUID,AnchorTask>> it=ANCHORS.entrySet().iterator();
+        while(it.hasNext()) {
+            var entry=it.next();
+            PlayerEntity player=world.getPlayerByUuid(entry.getKey());
+            if(player==null) continue;
+            AnchorTask task=entry.getValue();
+            if(task.ticks()<=1) {
+                player.setInvulnerable(task.wasInvulnerable());
+                var effect=player.getStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS);
+                if(effect!=null && effect.getAmplifier()==200)
+                    player.removeStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS);
+                player.sendMessage(Text.literal("§dGerçeklik Çapası sona erdi."),true);
+                it.remove();
+                continue;
+            }
+            player.requestTeleport(task.position().x,task.position().y,task.position().z);
+            player.setYaw(task.yaw());
+            player.setPitch(task.pitch());
+            player.setHeadYaw(task.yaw());
+            player.setBodyYaw(task.yaw());
+            player.setVelocity(Vec3d.ZERO);
+            player.velocityModified=true;
+            player.setSneaking(false);
+            player.setSprinting(false);
+            player.setInvulnerable(true);
+            entry.setValue(new AnchorTask(task.position(),task.yaw(),task.pitch(),task.ticks()-1,task.wasInvulnerable()));
+        }
+    }
+
+    public static boolean startInfiniteStairs(World world, PlayerEntity owner) {
+        if (world.isClient || !(world instanceof ServerWorld)) return false;
+        if (STAIRS.containsKey(owner.getUuid())) return false;
+        STAIRS.put(owner.getUuid(),new StairTask(0,0,List.of()));
+        return true;
+    }
+
+    private static void tickStairs(ServerWorld world) {
+        Iterator<Map.Entry<UUID,StairTask>> it=STAIRS.entrySet().iterator();
+        while(it.hasNext()) {
+            var entry=it.next();
+            PlayerEntity player=world.getPlayerByUuid(entry.getKey());
+            StairTask task=entry.getValue();
+            if(player==null || !player.isAlive() || task.ticks()>=100) {
+                restoreTemporaryGlass(world,task.previous());
+                it.remove();
+                continue;
+            }
+            if(task.ticks()%5==0) {
+                restoreTemporaryGlass(world,task.previous());
+                Direction forward=player.getHorizontalFacing();
+                Direction side=forward.rotateYClockwise();
+                BlockPos center=player.getBlockPos().offset(forward,task.step()+2).up(task.step()/2+1);
+                List<SavedBlock> placed=new ArrayList<>();
+                boolean valid=true;
+                for(int w=-1;w<=1;w++) {
+                    BlockPos pos=center.offset(side,w);
+                    BlockState old=world.getBlockState(pos);
+                    if(!old.isAir() && !old.isReplaceable()) { valid=false; break; }
+                    if(!old.isAir()) { valid=false; break; }
+                    placed.add(new SavedBlock(pos.toImmutable(),old));
+                }
+                if(!valid) {
+                    restoreTemporaryGlass(world,placed);
+                    restoreTemporaryGlass(world,task.previous());
+                    it.remove();
+                    continue;
+                }
+                for(SavedBlock saved:placed) world.setBlockState(saved.pos(),Blocks.PURPLE_STAINED_GLASS.getDefaultState(),3);
+                world.spawnParticles(ParticleTypes.REVERSE_PORTAL,center.getX()+.5,center.getY()+.2,center.getZ()+.5,12,.7,.15,.7,.02);
+                entry.setValue(new StairTask(task.ticks()+1,task.step()+1,placed));
+            } else {
+                entry.setValue(new StairTask(task.ticks()+1,task.step(),task.previous()));
+            }
+        }
+    }
+
+    private static void restoreTemporaryGlass(ServerWorld world,List<SavedBlock> blocks) {
+        for(SavedBlock saved:blocks) {
+            if(world.getBlockState(saved.pos()).isOf(Blocks.PURPLE_STAINED_GLASS))
+                world.setBlockState(saved.pos(),saved.state(),3);
+        }
+    }
+
+    private static void tickLeaps(ServerWorld world){
+        Iterator<Map.Entry<UUID,LeapTask>> it=LEAPS.entrySet().iterator();
+        while(it.hasNext()){
+            var entry=it.next(); PlayerEntity player=world.getPlayerByUuid(entry.getKey()); LeapTask task=entry.getValue();
+            if(player==null || !player.isAlive()){it.remove();continue;}
+            int tick=task.ticks()+1; int phase=task.phase();
+            if(tick>=3){
+                if(phase<6){
+                    double targetY=task.origin().y + ((phase%2==0)?3.0:0.0);
+                    BlockPos feet=BlockPos.ofFloored(player.getX(),targetY,player.getZ());
+                    if(world.getBlockState(feet).isAir() && world.getBlockState(feet.up()).isAir()){
+                        player.requestTeleport(player.getX(),targetY,player.getZ());
+                        world.spawnParticles(ParticleTypes.REVERSE_PORTAL,player.getX(),targetY+1,player.getZ(),24,.35,.5,.35,.08);
+                    }
+                    phase++;
+                } else {
+                    player.requestTeleport(task.origin().x,task.origin().y,task.origin().z);
+                    world.spawnParticles(ParticleTypes.PORTAL,task.origin().x,task.origin().y+1,task.origin().z,45,.45,.6,.45,.1);
+                    it.remove(); continue;
+                }
+                entry.setValue(new LeapTask(task.origin(),phase,0));
+            } else entry.setValue(new LeapTask(task.origin(),phase,tick));
+        }
+    }
+
+    private static void tickPickaxes(ServerWorld world){
+        Iterator<Map.Entry<UUID,Integer>> it=PICKAXE_LIFETIMES.entrySet().iterator();
+        while(it.hasNext()){
+            var entry=it.next(); PlayerEntity player=world.getPlayerByUuid(entry.getKey());
+            if(player==null){it.remove();continue;}
+            int left=entry.getValue()-1;
+            for(int slot=0;slot<player.getInventory().size();slot++){
+                ItemStack stack=player.getInventory().getStack(slot);
+                if(isVoidPickaxe(stack) && left<=0) player.getInventory().setStack(slot,ItemStack.EMPTY);
+            }
+            if(left<=0) it.remove(); else entry.setValue(left);
+        }
     }
 
     private static void tickCube(ServerWorld world,ItemEntity cube){
@@ -187,6 +423,10 @@ public final class PowerCompanions {
         while(it.hasNext()){
             var entry=it.next(); Entity e=world.getEntity(entry.getKey()); Task t=entry.getValue();
             PlayerEntity owner=world.getPlayerByUuid(t.owner());
+            // TASKS is shared by all dimensions. A missing entity in this world
+            // belongs to another world (or is temporarily unloaded), so do not
+            // accidentally erase its active task here.
+            if(e==null)continue;
             if(!(e instanceof LivingEntity target)||!target.isAlive()||owner==null||!owner.isAlive()||t.ticks()<=0){it.remove();continue;}
             if(t.kind().equals("gravity")){
                 Vec3d delta=owner.getPos().add(0,.8,0).subtract(target.getPos());
@@ -203,15 +443,22 @@ public final class PowerCompanions {
                 target.setVelocity(look.x,look.y,look.z);target.velocityModified=true;
                 if(world.getTime()%5==0)world.spawnParticles(ParticleTypes.END_ROD,target.getX(),target.getY()+.8,target.getZ(),2,.2,.3,.2,.01);
             }else if(t.kind().equals("pixel")){
-                int elapsed=38-t.ticks();
-                if(elapsed==18){
+                int elapsed=70-t.ticks();
+                if(elapsed<50){
+                    BlockPos above=BlockPos.ofFloored(target.getX(),target.getY()+target.getHeight()+.08,target.getZ());
+                    if(world.getBlockState(above).isAir()){
+                        target.requestTeleport(target.getX(),target.getY()+.06,target.getZ());
+                    }
+                    if(elapsed%4==0)world.spawnParticles(ParticleTypes.REVERSE_PORTAL,target.getX(),target.getY()+.8,target.getZ(),5,.25,.35,.25,.02);
+                }
+                if(elapsed==50){
                     target.setVelocity(t.direction().x*1.7,.18,t.direction().z*1.7);
                     target.velocityModified=true;
                     target.damage(world,world.getDamageSources().magic(),20.0F);
                     world.spawnParticles(ParticleTypes.REVERSE_PORTAL,target.getX(),target.getY()+.8,target.getZ(),65,.5,.7,.5,.15);
                     world.playSound(null,target.getBlockPos(),SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK,SoundCategory.PLAYERS,1.3F,.65F);
                 }
-                if(elapsed>=18&&elapsed<=34&&target.horizontalCollision){
+                if(elapsed>=50&&elapsed<=66&&target.horizontalCollision){
                     int broken=0;
                     Vec3d d=t.direction();
                     for(int i=1;i<=5&&broken<5;i++){
