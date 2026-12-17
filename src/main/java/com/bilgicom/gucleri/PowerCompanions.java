@@ -58,6 +58,8 @@ public final class PowerCompanions {
     private record PrisonTask(ServerWorld world, List<SavedBlock> blocks, BlockPos center, int ticks, UUID owner) {}
     private static final Map<UUID,PrisonTask> DATA_PRISONS=new HashMap<>();
     private static final Map<UUID,Long> SYSTEM_CRASH_UNTIL=new HashMap<>();
+    private record RealityGlitchTask(UUID owner, int ticks, boolean falling) {}
+    private static final Map<UUID,RealityGlitchTask> REALITY_GLITCHES=new HashMap<>();
 
     private record Task(UUID owner,int ticks,String kind,Vec3d direction,int broken) {}
     private record SavedBlock(BlockPos pos,BlockState state) {}
@@ -220,6 +222,7 @@ public final class PowerCompanions {
         tickGlitchGates(world);
         tickDataPrisons(world);
         tickSystemCrash(world);
+        tickRealityGlitches(world);
         tickLagTraps(world);
         tickAnchors(world);
         tickStairs(world);
@@ -247,6 +250,79 @@ public final class PowerCompanions {
 
 
 
+
+
+    public static boolean startRealityGlitch(World world, PlayerEntity owner, LivingEntity aimedTarget) {
+        if (world.isClient || !(world instanceof ServerWorld sw) || aimedTarget == owner || !aimedTarget.isAlive()) return false;
+        Set<LivingEntity> victims = new LinkedHashSet<>();
+        victims.add(aimedTarget);
+        for (Entity entity : sw.getOtherEntities(aimedTarget, aimedTarget.getBoundingBox().expand(4.0),
+                e -> e instanceof LivingEntity living && living.isAlive() && e != owner)) {
+            if (entity instanceof LivingEntity living) victims.add(living);
+        }
+        int affected = 0;
+        for (LivingEntity victim : victims) {
+            if (victim == owner || REALITY_GLITCHES.containsKey(victim.getUuid())) continue;
+            REALITY_GLITCHES.put(victim.getUuid(), new RealityGlitchTask(owner.getUuid(), 100, false));
+            victim.setVelocity(0, 0.16, 0);
+            victim.velocityModified = true;
+            affected++;
+        }
+        if (affected == 0) {
+            owner.sendMessage(Text.literal("§cEtkilenecek uygun canlı bulunamadı."), true);
+            return false;
+        }
+        owner.sendMessage(Text.literal("§d[GERÇEKLİK HATASI] §f" + affected + " canlı 5 saniyeliğine ters yerçekimine yakalandı!"), false);
+        sw.spawnParticles(ParticleTypes.REVERSE_PORTAL, aimedTarget.getX(), aimedTarget.getY()+.8,
+                aimedTarget.getZ(), 90, 2.0, 1.5, 2.0, .09);
+        sw.spawnParticles(ParticleTypes.ELECTRIC_SPARK, aimedTarget.getX(), aimedTarget.getY()+.8,
+                aimedTarget.getZ(), 45, 1.5, 1.0, 1.5, .06);
+        sw.playSound(null, aimedTarget.getBlockPos(), SoundEvents.BLOCK_BEACON_ACTIVATE,
+                SoundCategory.PLAYERS, 1.0F, .55F);
+        return true;
+    }
+
+    private static void tickRealityGlitches(ServerWorld world) {
+        Iterator<Map.Entry<UUID,RealityGlitchTask>> iterator = REALITY_GLITCHES.entrySet().iterator();
+        while (iterator.hasNext()) {
+            var entry = iterator.next();
+            Entity entity = world.getEntity(entry.getKey());
+            RealityGlitchTask task = entry.getValue();
+            if (!(entity instanceof LivingEntity victim) || !victim.isAlive()) {
+                iterator.remove();
+                continue;
+            }
+            if (!task.falling()) {
+                if (task.ticks() > 1) {
+                    double sway = Math.sin((100 - task.ticks()) * .42) * .12;
+                    victim.setVelocity(sway, .13, -sway);
+                    victim.velocityModified = true;
+                    if (world.getRandom().nextInt(3) == 0) {
+                        world.spawnParticles(ParticleTypes.REVERSE_PORTAL, victim.getX(), victim.getY()+.6,
+                                victim.getZ(), 4, .25, .3, .25, .025);
+                    }
+                    entry.setValue(new RealityGlitchTask(task.owner(), task.ticks()-1, false));
+                } else {
+                    victim.setVelocity(0, -1.35, 0);
+                    victim.velocityModified = true;
+                    world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, victim.getX(), victim.getY()+.5,
+                            victim.getZ(), 28, .35, .45, .35, .06);
+                    entry.setValue(new RealityGlitchTask(task.owner(), 12, true));
+                }
+            } else if (task.ticks() > 1) {
+                victim.setVelocity(0, -1.35, 0);
+                victim.velocityModified = true;
+                entry.setValue(new RealityGlitchTask(task.owner(), task.ticks()-1, true));
+            } else {
+                victim.damage(world, world.getDamageSources().magic(), 8.0F);
+                world.spawnParticles(ParticleTypes.REVERSE_PORTAL, victim.getX(), victim.getY()+.4,
+                        victim.getZ(), 35, .45, .5, .45, .07);
+                world.playSound(null, victim.getBlockPos(), SoundEvents.ENTITY_GENERIC_EXPLODE,
+                        SoundCategory.PLAYERS, .55F, 1.35F);
+                iterator.remove();
+            }
+        }
+    }
 
     public static boolean startSystemCrash(ServerWorld world, PlayerEntity owner) {
         SYSTEM_CRASH_UNTIL.put(owner.getUuid(), world.getTime() + 200L);
