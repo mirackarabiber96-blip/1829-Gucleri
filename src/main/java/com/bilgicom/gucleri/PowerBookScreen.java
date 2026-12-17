@@ -66,6 +66,7 @@ public final class PowerBookScreen extends Screen {
         {"Piksel Yağmuru","İleri hedef alanın üzerinde mor parçacık yağmuru oluşturur.","40 sn","Amethyst cluster + glass + purple dye"},
         {"Gecikmeli Darbe","İşaretlediğin hedefe kısa gecikmeyle ikinci bir enerji darbesi gönderir.","35 sn","Redstone + echo shard + amethyst"},
         {"Alan Çarpıtması","Yakındaki canlıların hareket yönünü tersine çevirir.","50 sn","Compass + chorus fruit + purple dye"},
+        {"Lag Tuzağı","Çevrende 4×4 mor gecikme alanı kurar; giren canlıları 5 saniye alan içinde savurur.","60 sn","Sculk sensor + amethyst shard + purple dye"},
     };
 
     private int page = 0;
@@ -140,6 +141,7 @@ public final class PowerBookScreen extends Screen {
             case 52 -> new String[]{"amethyst_cluster","glass","purple_dye"};
             case 53 -> new String[]{"redstone","echo_shard","amethyst_shard"};
             case 54 -> new String[]{"compass","chorus_fruit","purple_dye"};
+            case 55 -> new String[]{"sculk_sensor","amethyst_shard","purple_dye"};
             default -> new String[]{"amethyst_shard","purple_dye","ender_pearl"};
         };
     }
@@ -164,7 +166,7 @@ public final class PowerBookScreen extends Screen {
         context.fill(left, top, right, bottom, 0xF010071E);
         context.fill(left + 3, top + 3, right - 3, bottom - 3, 0xF0251042);
         context.fill(left + 5, top + 5, right - 5, top + 8, 0xFFB45CFF);
-        context.drawCenteredTextWithShadow(this.textRenderer, "1829 GÜÇ KİTABI • V0.3.0", this.width / 2, top + 13, 0xFFF0D7FF);
+        context.drawCenteredTextWithShadow(this.textRenderer, "1829 GÜÇ KİTABI • V0.3.5", this.width / 2, top + 13, 0xFFF0D7FF);
         context.drawCenteredTextWithShadow(this.textRenderer, "Güç açıklamaları ve görselli üretim tarifleri", this.width / 2, top + 27, 0xFFCDB4F5);
 
         int cardW = (w - 34) / 2;
