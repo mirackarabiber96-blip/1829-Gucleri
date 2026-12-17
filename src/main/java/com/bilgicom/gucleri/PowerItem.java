@@ -40,7 +40,7 @@ public final class PowerItem extends Item {
         HATA_SILGECI(300),
         MOR_YAKALAYICI(420),
         YANKI_KESICI(360), YANKI_KAYDI(500), MOR_AYNA(420), KOD_ARINDIRMA(600), FAZ_GORUSU(500), BOYUT_DIKISI(700),
-        VARLIK_TAKASI(600), VERI_CEKIMI(400), PIKSEL_SICRAYISI(500), HICLIK_KAZISI(2400), MADDE_BUKUCU(700), KOPYA_SANDIK(1200), SONSUZ_BASAMAK(900), GERCEKLIK_CAPASI(1800), KUTLE_YANKISI(900), IZ_SOKUCU(700), BOYUT_DARBESI(600), PIKSEL_YAGMURU(800), GECIKMELI_DARBE(700), ALAN_CARPTIRMASI(1000), LAG_TUZAGI(1200), HASAR_ZINCIRI(900), BOYUT_HIRSIZI(1200), GLITCH_KAPISI(1000), VERI_HAPISHANESI(1200), SISTEM_COKUSU(1800);
+        VARLIK_TAKASI(600), VERI_CEKIMI(400), PIKSEL_SICRAYISI(500), HICLIK_KAZISI(2400), MADDE_BUKUCU(700), KOPYA_SANDIK(1200), SONSUZ_BASAMAK(900), GERCEKLIK_CAPASI(1800), KUTLE_YANKISI(900), IZ_SOKUCU(700), BOYUT_DARBESI(600), PIKSEL_YAGMURU(800), GECIKMELI_DARBE(700), ALAN_CARPTIRMASI(1000), LAG_TUZAGI(1200), HASAR_ZINCIRI(900), BOYUT_HIRSIZI(1200), GLITCH_KAPISI(1000), VERI_HAPISHANESI(1200), SISTEM_COKUSU(1800), GERCEKLIK_HATASI(1500);
 
         public final int cooldown;
         Power(int cooldown) { this.cooldown = cooldown; }
@@ -119,6 +119,7 @@ public final class PowerItem extends Item {
             case GLITCH_KAPISI -> { LivingEntity target = lookedAt(world, user, 18); if (target == null) { user.sendMessage(net.minecraft.text.Text.literal("§cÖnünde hedef yok."), true); yield false; } yield PowerCompanions.startGlitchGate(world, user, target); }
             case VERI_HAPISHANESI -> { LivingEntity target = lookedAt(world, user, 18); if (target == null) { user.sendMessage(net.minecraft.text.Text.literal("§cÖnünde hedef yok."), true); yield false; } yield PowerCompanions.startDataPrison(world, user, target); }
             case SISTEM_COKUSU -> PowerCompanions.startSystemCrash((net.minecraft.server.world.ServerWorld) world, user);
+            case GERCEKLIK_HATASI -> { LivingEntity target = lookedAt(world, user, 8); if (target == null) { user.sendMessage(net.minecraft.text.Text.literal("§c8 blok içinde baktığın yönde hedef yok."), true); yield false; } yield PowerCompanions.startRealityGlitch(world, user, target); }
         };
         if (used) user.getItemCooldownManager().set(stack, PowerCompanions.isSystemCrashActive(user) ? Math.max(1, power.cooldown / 2) : power.cooldown);
         return ActionResult.SUCCESS;
