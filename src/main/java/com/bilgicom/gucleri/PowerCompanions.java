@@ -66,6 +66,12 @@ public final class PowerCompanions {
     private record PuppetTask(UUID owner, UUID target, int ticks) {}
     private static final Map<UUID,PuppetTask> PIXEL_PUPPETS=new HashMap<>();
     private record DimensionEchoTask(ServerWorld world, UUID owner, Vec3d center, int ticks) {}
+    private record ReverseBurst(ServerWorld world, int ticks) {}
+    private static final Map<UUID, ReverseBurst> REVERSE_BURSTS = new HashMap<>();
+    private record SwapBack(ServerWorld world, UUID first, UUID second, Vec3d firstPos, Vec3d secondPos, int ticks) {}
+    private static final List<SwapBack> SWAP_BACKS = new ArrayList<>();
+    private record GlitchTrap(ServerWorld world, BlockPos pos, UUID owner, int ticks) {}
+    private static final Map<UUID, GlitchTrap> GLITCH_TRAPS = new HashMap<>();
     private static final Map<UUID,DimensionEchoTask> DIMENSION_ECHOES=new HashMap<>();
 
     private record Task(UUID owner,int ticks,String kind,Vec3d direction,int broken) {}
@@ -233,6 +239,9 @@ public final class PowerCompanions {
         tickRealityGlitches(world);
         tickPixelPuppets(world);
         tickDimensionEchoes(world);
+        tickReverseBursts(world);
+        tickSwapBacks(world);
+        tickGlitchTraps(world);
         tickLagTraps(world);
         tickAnchors(world);
         tickStairs(world);
@@ -337,6 +346,89 @@ public final class PowerCompanions {
             }
             copy.setTarget(null);
             copy.setHealth(Math.min(copy.getHealth(), 6.0F));
+        }
+    }
+
+
+    public static boolean scheduleReverseFlowBurst(World world, LivingEntity target) {
+        if (!(world instanceof ServerWorld sw) || !target.isAlive()) return false;
+        REVERSE_BURSTS.put(target.getUuid(), new ReverseBurst(sw, 12));
+        return true;
+    }
+
+    private static void tickReverseBursts(ServerWorld world) {
+        Iterator<Map.Entry<UUID, ReverseBurst>> it = REVERSE_BURSTS.entrySet().iterator();
+        while (it.hasNext()) {
+            var entry = it.next();
+            ReverseBurst task = entry.getValue();
+            if (task.world() != world) continue;
+            Entity entity = world.getEntity(entry.getKey());
+            if (!(entity instanceof LivingEntity target) || !target.isAlive()) { it.remove(); continue; }
+            if (task.ticks() > 1) {
+                world.spawnParticles(ParticleTypes.REVERSE_PORTAL, target.getX(), target.getY()+.7, target.getZ(), 5, .25,.35,.25,.02);
+                entry.setValue(new ReverseBurst(world, task.ticks()-1));
+            } else {
+                world.spawnParticles(ParticleTypes.EXPLOSION, target.getX(), target.getY()+.7, target.getZ(), 2, .35,.35,.35,.02);
+                world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, target.getX(), target.getY()+.7, target.getZ(), 28, .45,.55,.45,.05);
+                target.damage(world.getDamageSources().magic(), 4.0F);
+                it.remove();
+            }
+        }
+    }
+
+    public static boolean scheduleSwapBack(World world, PlayerEntity player, LivingEntity target,
+                                           Vec3d originalPlayerPos, Vec3d originalTargetPos) {
+        if (!(world instanceof ServerWorld sw) || !target.isAlive()) return false;
+        SWAP_BACKS.add(new SwapBack(sw, player.getUuid(), target.getUuid(),
+                originalPlayerPos, originalTargetPos, 100));
+        return true;
+    }
+
+    private static void tickSwapBacks(ServerWorld world) {
+        ListIterator<SwapBack> it = SWAP_BACKS.listIterator();
+        while (it.hasNext()) {
+            SwapBack task = it.next();
+            if (task.world() != world) continue;
+            if (task.ticks() > 1) { it.set(new SwapBack(world, task.first(), task.second(), task.firstPos(), task.secondPos(), task.ticks()-1)); continue; }
+            Entity first = world.getEntity(task.first()), second = world.getEntity(task.second());
+            if (first != null && first.isAlive()) first.requestTeleport(task.firstPos().x, task.firstPos().y, task.firstPos().z);
+            if (second instanceof LivingEntity living && living.isAlive()) living.requestTeleport(task.secondPos().x, task.secondPos().y, task.secondPos().z);
+            if (first != null) world.spawnParticles(ParticleTypes.REVERSE_PORTAL, task.firstPos().x, task.firstPos().y+1, task.firstPos().z, 35, .35,.5,.35,.04);
+            it.remove();
+        }
+    }
+
+    public static boolean placeGlitchTrap(World world, PlayerEntity owner) {
+        if (!(world instanceof ServerWorld sw)) return false;
+        BlockPos pos = owner.getBlockPos().down().toImmutable();
+        UUID id = UUID.randomUUID();
+        GLITCH_TRAPS.put(id, new GlitchTrap(sw, pos, owner.getUuid(), 100));
+        sw.spawnParticles(ParticleTypes.REVERSE_PORTAL, pos.getX()+.5, pos.getY()+1.02, pos.getZ()+.5, 32, .42,.025,.42,.025);
+        sw.spawnParticles(ParticleTypes.ELECTRIC_SPARK, pos.getX()+.5, pos.getY()+1.03, pos.getZ()+.5, 12, .35,.02,.35,.02);
+        owner.sendMessage(Text.literal("§d[GLITCH KAPANI] §fAltındaki tuzak 5 saniye boyunca etkin."), true);
+        return true;
+    }
+
+    private static void tickGlitchTraps(ServerWorld world) {
+        Iterator<Map.Entry<UUID, GlitchTrap>> it = GLITCH_TRAPS.entrySet().iterator();
+        while (it.hasNext()) {
+            var entry = it.next(); GlitchTrap trap = entry.getValue();
+            if (trap.world() != world) continue;
+            if (trap.ticks() <= 0) { it.remove(); continue; }
+            Box area = new Box(trap.pos());
+            for (Entity entity : world.getOtherEntities(null, area.expand(.35, .25, .35),
+                    e -> e instanceof LivingEntity living && living.isAlive() && !e.getUuid().equals(trap.owner()))) {
+                LivingEntity victim = (LivingEntity) entity;
+                victim.setVelocity(Vec3d.ZERO); victim.velocityModified = true;
+                victim.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
+                        net.minecraft.entity.effect.StatusEffects.SLOWNESS, 100, 255));
+                victim.damage(world.getDamageSources().magic(), 6.0F);
+                world.spawnParticles(ParticleTypes.EXPLOSION, victim.getX(), victim.getY()+.5, victim.getZ(), 1, .1,.1,.1,0);
+                world.spawnParticles(ParticleTypes.REVERSE_PORTAL, victim.getX(), victim.getY()+.5, victim.getZ(), 28, .3,.4,.3,.04);
+                it.remove();
+                break;
+            }
+            if (it.hasNext()) entry.setValue(new GlitchTrap(world, trap.pos(), trap.owner(), trap.ticks()-1));
         }
     }
 
@@ -897,7 +989,7 @@ public final class PowerCompanions {
             for(int x=-1;x<=1;x++) for(int z=-1;z<=1;z++) {
                 BlockPos pos=center.add(x,0,z);
                 BlockState old=world.getBlockState(pos);
-                if(!old.isAir() && !old.isReplaceable()) { valid=false; break; }
+                if (old.hasBlockEntity()) { valid=false; break; }
                 placed.add(new SavedBlock(pos.toImmutable(),old));
             }
             if(!valid) {
