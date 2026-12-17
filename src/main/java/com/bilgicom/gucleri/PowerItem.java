@@ -40,7 +40,7 @@ public final class PowerItem extends Item {
         HATA_SILGECI(300),
         MOR_YAKALAYICI(420),
         YANKI_KESICI(360), YANKI_KAYDI(500), MOR_AYNA(420), KOD_ARINDIRMA(600), FAZ_GORUSU(500), BOYUT_DIKISI(700),
-        VARLIK_TAKASI(600), VERI_CEKIMI(400), PIKSEL_SICRAYISI(500), HICLIK_KAZISI(2400);
+        VARLIK_TAKASI(600), VERI_CEKIMI(400), PIKSEL_SICRAYISI(500), HICLIK_KAZISI(2400), MADDE_BUKUCU(700);
 
         public final int cooldown;
         Power(int cooldown) { this.cooldown = cooldown; }
@@ -103,9 +103,42 @@ public final class PowerItem extends Item {
             case VERI_CEKIMI -> dataVacuum(world, user);
             case PIKSEL_SICRAYISI -> pixelLeap(world, user);
             case HICLIK_KAZISI -> codeAccelerator(user);
+            case MADDE_BUKUCU -> matterBender(world, user);
         };
         if (used) user.getItemCooldownManager().set(stack, power.cooldown);
         return ActionResult.SUCCESS;
+    }
+
+
+    private boolean matterBender(World world, net.minecraft.entity.player.PlayerEntity user) {
+        var hitResult = user.raycast(12, 0, false);
+        if (!(hitResult instanceof BlockHitResult hit)) return false;
+        BlockPos center = hit.getBlockPos().offset(hit.getSide());
+        net.minecraft.block.Block[] pool = {
+                Blocks.STONE, Blocks.COBBLESTONE, Blocks.DEEPSLATE, Blocks.COBBLED_DEEPSLATE,
+                Blocks.ANDESITE, Blocks.DIORITE, Blocks.GRANITE, Blocks.TUFF,
+                Blocks.CALCITE, Blocks.AMETHYST_BLOCK, Blocks.PURPLE_TERRACOTTA,
+                Blocks.MAGENTA_TERRACOTTA, Blocks.PURPLE_CONCRETE, Blocks.CRYING_OBSIDIAN,
+                Blocks.PRISMARINE, Blocks.END_STONE, Blocks.BLACKSTONE
+        };
+        int changed = 0;
+        for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) {
+            BlockPos pos = center.add(dx, dy, 0);
+            var state = world.getBlockState(pos);
+            if (state.isAir() || state.hasBlockEntity() || state.getHardness(world, pos) < 0
+                    || state.isOf(Blocks.BEDROCK) || state.isOf(Blocks.END_PORTAL)
+                    || state.isOf(Blocks.END_PORTAL_FRAME) || state.isOf(Blocks.NETHER_PORTAL)) continue;
+            net.minecraft.block.Block replacement = pool[world.getRandom().nextInt(pool.length)];
+            if (replacement == state.getBlock()) replacement = pool[(world.getRandom().nextInt(pool.length - 1) + 1) % pool.length];
+            world.setBlockState(pos, replacement.getDefaultState(), 3);
+            changed++;
+        }
+        if (changed == 0) return false;
+        particles(world, net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,
+                center.getX() + .5, center.getY() + .5, center.getZ() + .5, 55);
+        world.playSound(null, center, net.minecraft.sound.SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,
+                net.minecraft.sound.SoundCategory.PLAYERS, 1.0F, .65F);
+        return true;
     }
 
     private boolean vanish(World world, net.minecraft.entity.player.PlayerEntity user) {
