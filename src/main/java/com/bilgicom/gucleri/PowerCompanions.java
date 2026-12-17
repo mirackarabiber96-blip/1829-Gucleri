@@ -374,7 +374,7 @@ public final class PowerCompanions {
             } else {
                 world.spawnParticles(ParticleTypes.EXPLOSION, target.getX(), target.getY()+.7, target.getZ(), 2, .35,.35,.35,.02);
                 world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, target.getX(), target.getY()+.7, target.getZ(), 28, .45,.55,.45,.05);
-                target.damage(world.getDamageSources().magic(), 4.0F);
+                target.damage(world, world.getDamageSources().magic(), 4.0F);
                 it.remove();
             }
         }
@@ -428,7 +428,7 @@ public final class PowerCompanions {
                 victim.velocityModified = true;
                 victim.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
                         net.minecraft.entity.effect.StatusEffects.SLOWNESS, 100, 255));
-                victim.damage(world.getDamageSources().magic(), 6.0F);
+                victim.damage(world, world.getDamageSources().magic(), 6.0F);
                 world.spawnParticles(ParticleTypes.EXPLOSION, victim.getX(), victim.getY()+.5, victim.getZ(), 1, .1,.1,.1,0);
                 world.spawnParticles(ParticleTypes.REVERSE_PORTAL, victim.getX(), victim.getY()+.5, victim.getZ(), 28, .3,.4,.3,.04);
                 triggered = true;
