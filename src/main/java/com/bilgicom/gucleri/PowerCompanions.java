@@ -2,6 +2,8 @@ package com.bilgicom.gucleri;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.item.Items;
 import net.minecraft.util.math.Direction;
@@ -39,6 +41,8 @@ public final class PowerCompanions {
     private record LeapTask(Vec3d origin,int phase,int ticks) {}
     private record StairTask(int ticks,int step,List<SavedBlock> previous) {}
     private static final Map<UUID,StairTask> STAIRS=new HashMap<>();
+    private record AnchorTask(Vec3d position,float yaw,float pitch,int ticks,boolean wasInvulnerable) {}
+    private static final Map<UUID,AnchorTask> ANCHORS=new HashMap<>();
 
     private record Task(UUID owner,int ticks,String kind,Vec3d direction,int broken) {}
     private record SavedBlock(BlockPos pos,BlockState state) {}
@@ -48,6 +52,14 @@ public final class PowerCompanions {
 
     public static void register(){
         ServerTickEvents.END_WORLD_TICK.register(PowerCompanions::tick);
+        AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) ->
+                player.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS)
+                        && player.getStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS).getAmplifier()==200
+                        ? ActionResult.FAIL : ActionResult.PASS);
+        UseItemCallback.EVENT.register((player, world, hand) ->
+                player.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS)
+                        && player.getStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS).getAmplifier()==200
+                        ? ActionResult.FAIL : ActionResult.PASS);
         
         PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, blockEntity) -> {
             if (!(world instanceof ServerWorld sw) || !(player instanceof ServerPlayerEntity serverPlayer)) return;
@@ -164,6 +176,7 @@ public final class PowerCompanions {
     }
 
     private static void tick(ServerWorld world){
+        tickAnchors(world);
         tickStairs(world);
                 tickLeaps(world);
         tickPickaxes(world);
@@ -185,6 +198,49 @@ public final class PowerCompanions {
     }
 
 
+
+    public static boolean startRealityAnchor(World world, PlayerEntity owner) {
+        if (world.isClient || !(world instanceof ServerWorld) || ANCHORS.containsKey(owner.getUuid())) return false;
+        boolean wasInvulnerable=owner.isInvulnerable();
+        ANCHORS.put(owner.getUuid(),new AnchorTask(owner.getPos(),owner.getYaw(),owner.getPitch(),100,wasInvulnerable));
+        owner.setInvulnerable(true);
+        owner.setVelocity(Vec3d.ZERO);
+        owner.velocityModified=true;
+        owner.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
+                net.minecraft.entity.effect.StatusEffects.SLOWNESS,105,200,false,false,false));
+        owner.sendMessage(Text.literal("§5Gerçeklik Çapası etkin: 5 saniye boyunca sabitlendin."),true);
+        return true;
+    }
+
+    private static void tickAnchors(ServerWorld world) {
+        Iterator<Map.Entry<UUID,AnchorTask>> it=ANCHORS.entrySet().iterator();
+        while(it.hasNext()) {
+            var entry=it.next();
+            PlayerEntity player=world.getPlayerByUuid(entry.getKey());
+            if(player==null) continue;
+            AnchorTask task=entry.getValue();
+            if(task.ticks()<=1) {
+                player.setInvulnerable(task.wasInvulnerable());
+                var effect=player.getStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS);
+                if(effect!=null && effect.getAmplifier()==200)
+                    player.removeStatusEffect(net.minecraft.entity.effect.StatusEffects.SLOWNESS);
+                player.sendMessage(Text.literal("§dGerçeklik Çapası sona erdi."),true);
+                it.remove();
+                continue;
+            }
+            player.requestTeleport(task.position().x,task.position().y,task.position().z);
+            player.setYaw(task.yaw());
+            player.setPitch(task.pitch());
+            player.setHeadYaw(task.yaw());
+            player.setBodyYaw(task.yaw());
+            player.setVelocity(Vec3d.ZERO);
+            player.velocityModified=true;
+            player.setSneaking(false);
+            player.setSprinting(false);
+            player.setInvulnerable(true);
+            entry.setValue(new AnchorTask(task.position(),task.yaw(),task.pitch(),task.ticks()-1,task.wasInvulnerable()));
+        }
+    }
 
     public static boolean startInfiniteStairs(World world, PlayerEntity owner) {
         if (world.isClient || !(world instanceof ServerWorld)) return false;
