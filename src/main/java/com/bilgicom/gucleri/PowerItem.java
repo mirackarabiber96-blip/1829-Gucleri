@@ -114,22 +114,22 @@ public final class PowerItem extends Item {
     private static final java.util.Map<java.util.UUID, BlockPos> SELECTED_CHESTS = new java.util.HashMap<>();
 
     private boolean copyChest(World world, net.minecraft.entity.player.PlayerEntity user) {
-        var hit = user.raycast(6, 0, false);
-        if (!(hit instanceof BlockHitResult blockHit)) return false;
-        BlockPos clicked = blockHit.getBlockPos();
-        var state = world.getBlockState(clicked);
-        if (!(state.getBlock() instanceof net.minecraft.block.ChestBlock)
-                || state.get(net.minecraft.block.ChestBlock.CHEST_TYPE) != net.minecraft.block.enums.ChestType.SINGLE)) {
-            user.sendMessage(net.minecraft.text.Text.literal("§cÖnce tekli bir sandığa bakmalısın."), true);
-            return false;
-        }
         BlockPos selected = SELECTED_CHESTS.get(user.getUuid());
         if (selected == null) {
+            var hit = user.raycast(6, 0, false);
+            if (!(hit instanceof BlockHitResult blockHit)) return false;
+            BlockPos clicked = blockHit.getBlockPos();
+            var state = world.getBlockState(clicked);
+            if (!(state.getBlock() instanceof net.minecraft.block.ChestBlock)
+                    || state.get(net.minecraft.block.ChestBlock.CHEST_TYPE) != net.minecraft.block.enums.ChestType.SINGLE) {
+                user.sendMessage(net.minecraft.text.Text.literal("§cÖnce tekli bir sandığa bakmalısın."), true);
+                return false;
+            }
             SELECTED_CHESTS.put(user.getUuid(), clicked.toImmutable());
             user.sendMessage(net.minecraft.text.Text.literal("§aHedef seçildi"), false);
             return false;
         }
-        if (!world.getBlockState(selected).getBlock() instanceof net.minecraft.block.ChestBlock) {
+        if (!(world.getBlockState(selected).getBlock() instanceof net.minecraft.block.ChestBlock)) {
             SELECTED_CHESTS.remove(user.getUuid());
             user.sendMessage(net.minecraft.text.Text.literal("§cSeçilen sandık artık bulunamıyor."), true);
             return false;
@@ -153,9 +153,7 @@ public final class PowerItem extends Item {
             world.setBlockState(destination, Blocks.AIR.getDefaultState(), 3);
             return false;
         }
-        for (int slot = 0; slot < source.size(); slot++) {
-            target.setStack(slot, source.getStack(slot).copy());
-        }
+        for (int slot = 0; slot < source.size(); slot++) target.setStack(slot, source.getStack(slot).copy());
         if (source.getCustomName() != null) target.setCustomName(source.getCustomName());
         target.markDirty();
         source.clear();
