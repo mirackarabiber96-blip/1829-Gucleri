@@ -154,7 +154,7 @@ public final class PowerItem extends Item {
             return false;
         }
         for (int slot = 0; slot < source.size(); slot++) target.setStack(slot, source.getStack(slot).copy());
-        if (source.getCustomName() != null) target.setCustomName(source.getCustomName());
+        // Inventory contents are transferred; custom block-entity naming is not exposed by this 1.21.4 API.
         target.markDirty();
         source.clear();
         world.setBlockState(selected, Blocks.AIR.getDefaultState(), 3);
