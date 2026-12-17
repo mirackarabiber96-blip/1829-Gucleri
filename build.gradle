@@ -91,6 +91,7 @@ tasks.register('generatePowerAssets') {
           ['hiclik_kazisi','minecraft:item:netherite_pickaxe',['minecraft:redstone','minecraft:diamond_pickaxe','minecraft:amethyst_shard']],
           ['piksel_sicrayisi','minecraft:item:slime_block',['minecraft:slime_block','minecraft:feather','minecraft:amethyst_shard']],
           ['madde_bukucu','minecraft:item:amethyst_shard',['minecraft:amethyst_shard','minecraft:redstone','minecraft:purple_dye']],
+          ['kopya_sandik','minecraft:item:chest',['minecraft:chest','minecraft:amethyst_shard','minecraft:purple_dye']],
         ])
         powers.each { p ->
             def id=p[0]; def texture=p[1].replace('minecraft:item:','minecraft:item/')
@@ -234,7 +235,8 @@ tasks.register('generatePowerAssets') {
           'hiclik_kazisi':'Hiçlik Kazısı',
           
           'mor_cagrisi':'Mor Çağrısı',
-          'madde_bukucu':'Madde Bükücü'
+          'madde_bukucu':'Madde Bükücü',
+          'kopya_sandik':'Kopya Sandık'
         ]
         extraNames.each { id,name -> langData["item.1829_gucleri.${id}"]=name }
         langFile.text=groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(langData))
