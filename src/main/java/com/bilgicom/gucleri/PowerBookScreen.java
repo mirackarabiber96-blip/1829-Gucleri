@@ -12,8 +12,8 @@ import net.minecraft.util.Identifier;
 public final class PowerBookScreen extends Screen {
     private static final String[][] POWERS = {
         {"Kayboluş","Yakın çevrende güvenli bir noktaya kaybol.","10 sn","Ender incisi + mor boya + obsidyen"},
-        {"Glitch Küpü","Hedefe süzülen küp çarpınca kontrollü glitch patlaması yapar.","15 sn","Amethyst + redstone + mor boya"},
-        {"Kopya Klon","Sana eşlik eden özel bir koruyucu kopya çağırır.","35 sn","Totem + amethyst + mor boya"},
+        {"Glitch Küpü","Rengârenk 3D küpü fırlatır; hedefe çarpınca kontrollü glitch patlaması oluşturur.","15 sn","Amethyst + redstone + mor boya"},
+        {"Kopya Klon","Sana eşlik eden 3D mor klon çağırır; kendine veya sana saldırmaz.","35 sn","Totem + amethyst + mor boya"},
         {"Free Less","Seni baktığın yöne doğru ileri fırlatır; kısa süre süzülürken arkanda mor parçacık izi bırakır.","20 sn","Feather + slime + mor boya"},
         {"HEAS Yıldırım Halkası","Çevrende sekiz noktada zararsız görsel yıldırım oluşturur.","30 sn","Lightning rod + copper + amethyst"},
         {"Faz Kontrolü","Baktığın canlıyı kısa süre doğrudan kontrol et.","25 sn","Echo shard + ender pearl + mor boya"},
@@ -58,7 +58,7 @@ public final class PowerBookScreen extends Screen {
         {"Piksel Sıçrayışı","3 blok yukarı-aşağı hareketini üç kez yapar ve başlangıç noktasına döner.","25 sn","Slime block + feather + amethyst"},
         {"Madde Bükücü","Baktığın yüzeydeki 3×3 blokları güvenli rastgele bloklara dönüştürür.","35 sn","Amethyst + redstone + purple dye"},
         {"Kopya Sandık","İlk kullanımda sandığı seçer; ikinci kullanımda içindekilerle 3 blok önüne taşır.","60 sn","Chest + amethyst shard + purple dye"},
-        {"Sonsuz Basamak","Önünde yukarı doğru ilerleyen, yalnızca son üçlü cam sırasını bırakan geçici yol oluşturur.","45 sn","Glass + amethyst shard + purple dye"},
+        {"Sonsuz Basamak","5 saniye boyunca altında seni takip eden 3×3 mor cam platform oluşturur; süre bitince eski bloklar geri gelir.","45 sn","Glass + amethyst shard + purple dye"},
         {"Gerçeklik Çapası","5 saniye boyunca hareketini, bakışını ve hasar almanı kilitler.","90 sn","Obsidian + amethyst + clock"},
         {"Kütle Yankısı","7 blok çevrendeki canlıları güçlü bir kütle darbesiyle havaya ve dışarı savurur.","45 sn","Heavy core + amethyst + purple dye"},
         {"İz Sökücü","Baktığın hedefi işaretleyip kısa süre yavaşlatır; izi görünür kılar.","35 sn","Echo shard + glow ink + amethyst"},
