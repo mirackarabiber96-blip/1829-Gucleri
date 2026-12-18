@@ -67,7 +67,7 @@ public final class PowerCompanions {
     private static final Map<UUID,SystemCrashTask> SYSTEM_CRASH_UNTIL=new HashMap<>();
     private record RealityGlitchTask(ServerWorld world, UUID owner, int ticks, boolean falling) {}
     private static final Map<UUID,RealityGlitchTask> REALITY_GLITCHES=new HashMap<>();
-    private record PuppetTask(ServerWorld world, UUID owner, UUID target, int ticks) {}
+    private record PuppetTask(ServerWorld world,UUID owner,UUID target,Vec3d ownerPos,int ticks) {}
     private static final Map<UUID,PuppetTask> PIXEL_PUPPETS=new HashMap<>();
     private record DimensionEchoTask(ServerWorld world, UUID owner, Vec3d center, int ticks) {}
     private record ReverseBurst(ServerWorld world, int ticks) {}
@@ -776,7 +776,7 @@ public final class PowerCompanions {
     public static boolean startPixelPuppet(World world, PlayerEntity owner, LivingEntity target) {
         if (world.isClient || !(world instanceof ServerWorld sw) || target == owner || !target.isAlive()
                 || owner.squaredDistanceTo(target) > 144 || PIXEL_PUPPETS.containsKey(target.getUuid())) return false;
-        PIXEL_PUPPETS.put(target.getUuid(), new PuppetTask(sw,owner.getUuid(),target.getUuid(),300));
+        PIXEL_PUPPETS.put(target.getUuid(), new PuppetTask(sw,owner.getUuid(),target.getUuid(),owner.getPos(),300));
         sw.spawnParticles(ParticleTypes.REVERSE_PORTAL, target.getX(), target.getY()+target.getHeight()*.5,
                 target.getZ(), 35, .35, .55, .35, .06);
         sw.playSound(null, target.getBlockPos(), SoundEvents.BLOCK_BEACON_ACTIVATE,
@@ -802,7 +802,13 @@ public final class PowerCompanions {
                 continue;
             }
             Vec3d movement=owner.getVelocity();
-            target.setVelocity(movement.x, movement.y, movement.z);
+            Vec3d ownerDelta=owner.getPos().subtract(task.ownerPos());
+            if(ownerDelta.lengthSquared()>16.0) ownerDelta=ownerDelta.normalize().multiply(4.0);
+            if(ownerDelta.lengthSquared()>.0001) {
+                Vec3d mirrored=target.getPos().add(ownerDelta);
+                target.requestTeleport(mirrored.x,mirrored.y,mirrored.z);
+            }
+            target.setVelocity(movement.x,movement.y,movement.z);
             target.setYaw(owner.getYaw());
             target.setHeadYaw(owner.getHeadYaw());
             target.setBodyYaw(owner.getBodyYaw());
@@ -818,7 +824,7 @@ public final class PowerCompanions {
                 }
                 world.spawnParticles(ParticleTypes.ELECTRIC_SPARK,target.getX(),target.getY()+.8,target.getZ(),2,.18,.3,.18,.01);
             }
-            entry.setValue(new PuppetTask(world,task.owner(),task.target(),task.ticks()-1));
+            entry.setValue(new PuppetTask(world,task.owner(),task.target(),owner.getPos(),task.ticks()-1));
         }
     }
 
