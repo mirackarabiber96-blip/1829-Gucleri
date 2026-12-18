@@ -729,18 +729,29 @@ public final class PowerItem extends Item {
     // Erases fire blocks in a modest radius without damaging terrain or entities.
     private boolean glitchEraser(World world, net.minecraft.entity.player.PlayerEntity user) {
         if (!(world instanceof ServerWorld sw)) return false;
-        BlockPos center = user.getBlockPos();
-        int removed = 0;
-        for (BlockPos pos : BlockPos.iterate(center.add(-5,-3,-5), center.add(5,3,5))) {
-            var state = sw.getBlockState(pos);
-            if (state.isOf(Blocks.FIRE) || state.isOf(Blocks.SOUL_FIRE)) {
-                sw.removeBlock(pos, false);
+        BlockPos center=user.getBlockPos();
+        int removed=0;
+        for(BlockPos pos:BlockPos.iterate(center.add(-8,-5,-8),center.add(8,5,8))){
+            var state=sw.getBlockState(pos);
+            if(state.isOf(Blocks.FIRE)||state.isOf(Blocks.SOUL_FIRE)){
+                sw.removeBlock(pos,false);
                 removed++;
             }
         }
-        particles(world, net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,
-                user.getX(), user.getY()+1, user.getZ(), 32);
-        return removed > 0;
+        // Also erase hostile projectiles so the ability has a visible combat use.
+        for(Entity entity:sw.getOtherEntities(user,user.getBoundingBox().expand(10.0),
+                e->e instanceof net.minecraft.entity.projectile.ProjectileEntity)){
+            entity.discard();
+            removed++;
+            sw.spawnParticles(net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,
+                    entity.getX(),entity.getY(),entity.getZ(),8,.15,.2,.15,.02);
+        }
+        particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,
+                user.getX(),user.getY()+1,user.getZ(),40);
+        user.sendMessage(net.minecraft.text.Text.literal(removed>0
+                ?"§5[HATA SİLGECİ] §fAteş ve düşman mermileri silindi."
+                :"§7Yakında silinecek ateş veya düşman mermisi yok."),true);
+        return true;
     }
 
     // Pulls loose item entities into the player's inventory; it does not affect mobs.
@@ -856,10 +867,29 @@ public final class PowerItem extends Item {
         return true;
     }
     private boolean dimensionStitch(World world, net.minecraft.entity.player.PlayerEntity user) {
-        ItemStack held=user.getMainHandStack();if(held.isEmpty()||!held.isDamageable()||held.getDamage()<=0)return false;
-        held.setDamage(Math.max(0,held.getDamage()-Math.max(1,held.getMaxDamage()/5)));
-        particles(world,net.minecraft.particle.ParticleTypes.END_ROD,user.getX(),user.getY()+1,user.getZ(),30);
-        world.playSound(null,user.getBlockPos(),net.minecraft.sound.SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,net.minecraft.sound.SoundCategory.PLAYERS,.9F,1.4F);return true;
+        ItemStack chosen=ItemStack.EMPTY;
+        // The power itself occupies the main hand, so repair the offhand first,
+        // then the most damaged repairable item in the inventory.
+        ItemStack offhand=user.getOffHandStack();
+        if(!offhand.isEmpty()&&offhand.isDamageable()&&offhand.getDamage()>0) chosen=offhand;
+        if(chosen.isEmpty()){
+            int bestDamage=0;
+            for(int slot=0;slot<user.getInventory().size();slot++){
+                ItemStack candidate=user.getInventory().getStack(slot);
+                if(candidate.isEmpty()||!candidate.isDamageable()||candidate.getDamage()<=bestDamage)continue;
+                chosen=candidate;bestDamage=candidate.getDamage();
+            }
+        }
+        if(chosen.isEmpty()) {
+            user.sendMessage(net.minecraft.text.Text.literal("§cOnarılabilecek hasarlı bir eşya bulamadım."),true);
+            return false;
+        }
+        int repaired=Math.max(1,chosen.getMaxDamage()/5);
+        chosen.setDamage(Math.max(0,chosen.getDamage()-repaired));
+        particles(world,net.minecraft.particle.ParticleTypes.END_ROD,user.getX(),user.getY()+1,user.getZ(),35);
+        world.playSound(null,user.getBlockPos(),net.minecraft.sound.SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,net.minecraft.sound.SoundCategory.PLAYERS,.9F,1.4F);
+        user.sendMessage(net.minecraft.text.Text.literal("§d[BOYUT DİKİŞİ] §fEşyanın dayanıklılığı onarıldı."),true);
+        return true;
     }
 
 
