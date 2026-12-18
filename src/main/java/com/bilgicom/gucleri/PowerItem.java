@@ -794,12 +794,13 @@ public final class PowerItem extends Item {
             entity.discard();
             cleared++;
         }
-        particles(world, net.minecraft.particle.ParticleTypes.SONIC_BOOM, user.getX(), user.getY()+1, user.getZ(), 1);
-        particles(world, net.minecraft.particle.ParticleTypes.END_ROD, user.getX(), user.getY()+1, user.getZ(), 55);
-        particles(world, net.minecraft.particle.ParticleTypes.REVERSE_PORTAL, user.getX(), user.getY()+1, user.getZ(), 45);
-        world.playSound(null, user.getBlockPos(), net.minecraft.sound.SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,
-                net.minecraft.sound.SoundCategory.PLAYERS, .8F, 1.7F);
-        return true;
+        particles(world,net.minecraft.particle.ParticleTypes.SONIC_BOOM,user.getX(),user.getY()+1,user.getZ(),1);
+        particles(world,net.minecraft.particle.ParticleTypes.END_ROD,user.getX(),user.getY()+1,user.getZ(),55);
+        particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,user.getX(),user.getY()+1,user.getZ(),45);
+        world.playSound(null,user.getBlockPos(),net.minecraft.sound.SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,
+                net.minecraft.sound.SoundCategory.PLAYERS,.8F,1.7F);
+        user.sendMessage(net.minecraft.text.Text.literal("§d[YANKI KESİCİ] §f"+cleared+" mermi yok edildi."),true);
+        return cleared>0;
     }
 
 
@@ -836,7 +837,10 @@ public final class PowerItem extends Item {
             user.sendMessage(net.minecraft.text.Text.literal("§cKayıtlı noktanın çevresinde güvenli yer bulunamadı."), true);
             return false;
         }
-        user.requestTeleport(destination.getX()+.5, destination.getY(), destination.getZ()+.5);
+        user.requestTeleport(destination.getX()+.5,destination.getY(),destination.getZ()+.5);
+        user.setVelocity(Vec3d.ZERO);
+        user.velocityModified=true;
+        user.fallDistance=0;
         ECHO_BOOKMARKS.remove(user.getUuid());
         ECHO_BOOKMARK_DIMENSIONS.remove(user.getUuid());
         particles(world, net.minecraft.particle.ParticleTypes.PORTAL,
