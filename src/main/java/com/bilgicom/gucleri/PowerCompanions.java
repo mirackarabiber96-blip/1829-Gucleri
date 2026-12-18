@@ -1175,12 +1175,18 @@ public final class PowerCompanions {
         if(!alive(clone))return;
         PlayerEntity owner=owner(world,clone);
         if(owner==null||!owner.isAlive()){clone.discard();LIFETIMES.remove(clone.getUuid());return;}
+
+        // The full-size clone only retaliates against the owner's current combat target,
+        // the entity currently attacking its owner, or an entity that directly hit the clone.
         LivingEntity target=owner.getAttacking();
-        if(target==null||!target.isAlive())target=owner.getAttacker();
-        if(target!=null&&target.isAlive()&&target!=owner&&target!=clone){
-            clone.setTarget(target);clone.getNavigation().startMovingTo(target,1.25);
+        if(!validCloneTarget(target,owner,clone))target=owner.getAttacker();
+        if(!validCloneTarget(target,owner,clone))target=clone.getAttacker();
+        if(validCloneTarget(target,owner,clone)){
+            clone.setTarget(target);
+            clone.getNavigation().startMovingTo(target,1.25);
         }else{
             clone.setTarget(null);
+            clone.getNavigation().stop();
             if(clone.squaredDistanceTo(owner)>4)clone.getNavigation().startMovingTo(owner,1.15);
         }
         if(world.getTime()%4==0){
@@ -1191,6 +1197,13 @@ public final class PowerCompanions {
             world.spawnParticles(ParticleTypes.PORTAL,clone.getX(),clone.getY()+.9,clone.getZ(),35,.35,.8,.35,.08);
             clone.discard();
         }
+    }
+
+    private static boolean validCloneTarget(LivingEntity target,PlayerEntity owner,CopyCloneEntity clone){
+        return target!=null&&target.isAlive()&&target!=owner&&target!=clone
+                &&!(target instanceof CopyCloneEntity)
+                &&!target.getCommandTags().contains(CLONE_TAG)
+                &&!target.getCommandTags().contains(MINI_COPY_TAG);
     }
 
     private static void tickTasks(ServerWorld world){
