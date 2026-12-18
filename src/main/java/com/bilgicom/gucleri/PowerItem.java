@@ -97,7 +97,7 @@ public final class PowerItem extends Item {
             case YANKI_KESICI -> echoCutter(world, user);
             case YANKI_KAYDI -> echoBookmark(world, user);
             case MOR_AYNA -> purpleMirror(world, user);
-            case KOD_ARINDIRMA -> codeCleanse(user);
+            case KOD_ARINDIRMA -> { LivingEntity target = lookedAt(world, user, 16); if (target == null) { user.sendMessage(net.minecraft.text.Text.literal("§cÖnünde temizlenecek bir canlı yok."), true); yield false; } yield codeCleanse(target); }
             case FAZ_GORUSU -> phaseSight(world, user);
             case BOYUT_DIKISI -> dimensionStitch(world, user);
             case VARLIK_TAKASI -> entitySwap(world, user);
@@ -794,13 +794,22 @@ public final class PowerItem extends Item {
     private boolean purpleMirror(World world, net.minecraft.entity.player.PlayerEntity user) {
         return PowerCompanions.activatePurpleMirror(world, user);
     }
-    private boolean codeCleanse(net.minecraft.entity.player.PlayerEntity user) {
+    private boolean codeCleanse(LivingEntity target) {
         var effects = java.util.List.of(StatusEffects.POISON, StatusEffects.WITHER,
                 StatusEffects.BLINDNESS, StatusEffects.NAUSEA, StatusEffects.SLOWNESS,
                 StatusEffects.WEAKNESS, StatusEffects.MINING_FATIGUE, StatusEffects.HUNGER,
-                StatusEffects.LEVITATION, StatusEffects.DARKNESS);
+                StatusEffects.LEVITATION, StatusEffects.DARKNESS, StatusEffects.BAD_OMEN,
+                StatusEffects.UNLUCK, StatusEffects.INFESTED, StatusEffects.OOZING,
+                StatusEffects.WEAVING);
         boolean removed = false;
-        for (var effect : effects) removed |= user.removeStatusEffect(effect);
+        for (var effect : effects) removed |= target.removeStatusEffect(effect);
+        if (removed) {
+            particles(target.getWorld(), net.minecraft.particle.ParticleTypes.END_ROD,
+                    target.getX(), target.getY()+target.getHeight()*.6, target.getZ(), 28);
+            target.getWorld().playSound(null, target.getBlockPos(),
+                    net.minecraft.sound.SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,
+                    net.minecraft.sound.SoundCategory.PLAYERS, .8F, 1.5F);
+        }
         return removed;
     }
     private boolean phaseSight(World world, net.minecraft.entity.player.PlayerEntity user) {
