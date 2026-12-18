@@ -781,6 +781,7 @@ public final class PowerCompanions {
 
     public static boolean startSystemCrash(ServerWorld world, PlayerEntity owner) {
         SYSTEM_CRASH_UNTIL.put(owner.getUuid(), new SystemCrashTask(world,world.getTime()+200L));
+        PowerItem.halveActiveCooldowns(owner);
         owner.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
                 net.minecraft.entity.effect.StatusEffects.SPEED, 200, 1, false, true, true));
         owner.sendMessage(Text.literal("§d[SİSTEM ÇÖKÜŞÜ] §f10 saniye boyunca hızın arttı; güç bekleme süreleri yarıya indi!"), false);
