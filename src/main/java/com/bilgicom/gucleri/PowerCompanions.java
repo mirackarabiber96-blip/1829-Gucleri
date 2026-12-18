@@ -1242,8 +1242,9 @@ public final class PowerCompanions {
 
     private static void restoreTemporaryGlass(ServerWorld world,List<SavedBlock> blocks) {
         for(SavedBlock saved:blocks) {
-            if(world.getBlockState(saved.pos()).isOf(Blocks.PURPLE_STAINED_GLASS))
-                world.setBlockState(saved.pos(),saved.state(),3);
+            if(!world.isChunkLoaded(saved.pos())) continue;
+            world.setBlockState(saved.pos(),saved.state(),3);
+            TEMP_MATTER_BLOCKS.remove(saved.pos());
         }
     }
 
