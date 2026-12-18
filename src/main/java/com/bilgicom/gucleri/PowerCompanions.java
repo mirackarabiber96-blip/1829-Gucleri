@@ -216,7 +216,11 @@ public final class PowerCompanions {
         ItemStack tool=new ItemStack(Items.NETHERITE_PICKAXE);
         tool.set(net.minecraft.component.DataComponentTypes.CUSTOM_NAME,net.minecraft.text.Text.literal("Hiçlik Kazması").formatted(net.minecraft.util.Formatting.DARK_PURPLE));
         
-        if(!owner.getInventory().insertStack(tool)) owner.dropItem(tool,false);
+        if(!owner.getInventory().insertStack(tool)) {
+            owner.sendMessage(Text.literal("§cHiçlik Kazması için envanterinde yer açmalısın."),true);
+            return false;
+        }
+        owner.getInventory().markDirty();
         PICKAXE_LIFETIMES.put(owner.getUuid(),200);
         return true;
     }
