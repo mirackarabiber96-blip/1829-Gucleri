@@ -1078,7 +1078,10 @@ public final class PowerCompanions {
             var entry=it.next();
             PlayerEntity player=world.getPlayerByUuid(entry.getKey());
             StairTask task=entry.getValue();
-            if(player==null || !player.isAlive() || task.ticks()>=100) {
+            // END_WORLD_TICK fires for every dimension. A missing player means
+            // the task belongs to another dimension; keep it alive there.
+            if(player==null) continue;
+            if(!player.isAlive() || task.ticks()>=100) {
                 restoreTemporaryGlass(world,task.previous());
                 it.remove();
                 continue;
