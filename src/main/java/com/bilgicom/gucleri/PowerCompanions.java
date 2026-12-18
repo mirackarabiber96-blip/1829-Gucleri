@@ -1292,6 +1292,15 @@ public final class PowerCompanions {
                 Vec3d look=owner.getRotationVector().normalize().multiply(.38);
                 target.setVelocity(look.x,look.y,look.z);target.velocityModified=true;
                 if(world.getTime()%5==0)world.spawnParticles(ParticleTypes.END_ROD,target.getX(),target.getY()+.8,target.getZ(),2,.2,.3,.2,.01);
+                if(t.ticks()==1){
+                    world.spawnParticles(ParticleTypes.EXPLOSION,target.getX(),target.getY()+target.getHeight()*.5,target.getZ(),3,.25,.35,.25,.04);
+                    world.spawnParticles(ParticleTypes.ELECTRIC_SPARK,target.getX(),target.getY()+target.getHeight()*.5,target.getZ(),32,.4,.5,.4,.07);
+                    target.damage(world,world.getDamageSources().magic(),4.0F);
+                    Vec3d burst=target.getPos().subtract(owner.getPos()).normalize();
+                    target.setVelocity(burst.x*1.15,.65,burst.z*1.15);
+                    target.velocityModified=true;
+                    world.playSound(null,target.getBlockPos(),SoundEvents.ENTITY_GENERIC_EXPLODE.value(),SoundCategory.PLAYERS,.8F,1.25F);
+                }
             }else if(t.kind().equals("pixel")){
                 int elapsed=70-t.ticks();
                 if(elapsed<50){
