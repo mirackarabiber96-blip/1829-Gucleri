@@ -634,8 +634,9 @@ public final class PowerCompanions {
             PlayerEntity owner=world.getPlayerByUuid(entry.getKey());
             if(owner==null || !owner.isAlive() || task.ticks()<=0) { it.remove(); continue; }
             String reflectedTag = "1829_mirror_reflected_" + owner.getUuid();
-            for (Entity entity : world.getOtherEntities(owner, owner.getBoundingBox().expand(7.0),
-                    e -> e instanceof net.minecraft.entity.projectile.ProjectileEntity
+            for (Entity entity : world.getOtherEntities(owner,owner.getBoundingBox().expand(7.0),
+                    e -> e instanceof net.minecraft.entity.projectile.ProjectileEntity projectile
+                            && projectile.getOwner()!=owner
                             && !e.getCommandTags().contains(reflectedTag))) {
                 Vec3d velocity = entity.getVelocity();
                 entity.setVelocity(-velocity.x * 1.15, Math.max(.12, -velocity.y), -velocity.z * 1.15);
