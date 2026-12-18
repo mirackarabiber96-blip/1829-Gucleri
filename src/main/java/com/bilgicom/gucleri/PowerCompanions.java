@@ -1154,7 +1154,10 @@ public final class PowerCompanions {
         Iterator<Map.Entry<UUID,LeapTask>> it=LEAPS.entrySet().iterator();
         while(it.hasNext()){
             var entry=it.next(); PlayerEntity player=world.getPlayerByUuid(entry.getKey()); LeapTask task=entry.getValue();
-            if(player==null || !player.isAlive()){it.remove();continue;}
+            // This tick callback runs in every dimension; only the owner's current
+            // world should advance or finish the leap sequence.
+            if(player==null) continue;
+            if(!player.isAlive()){it.remove();continue;}
             int tick=task.ticks()+1; int phase=task.phase();
             if(tick>=3){
                 if(phase<6){
