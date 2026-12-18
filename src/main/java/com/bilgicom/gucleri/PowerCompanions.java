@@ -76,6 +76,8 @@ public final class PowerCompanions {
     private static final List<SwapBack> SWAP_BACKS = new ArrayList<>();
     private record GlitchTrap(ServerWorld world, BlockPos pos, UUID owner, int ticks) {}
     private static final Map<UUID, GlitchTrap> GLITCH_TRAPS = new HashMap<>();
+    private record FrozenTask(ServerWorld world,int ticks) {}
+    private static final Map<UUID,FrozenTask> FROZEN_ENTITIES=new HashMap<>();
     private static final Map<UUID, Integer> PURPLE_MIRRORS = new HashMap<>();
     private record FreeLessTask(Vec3d direction, int ticks) {}
     private static final Map<UUID, FreeLessTask> FREE_LESS_TASKS = new HashMap<>();
@@ -257,6 +259,7 @@ public final class PowerCompanions {
         tickReverseBursts(world);
         tickSwapBacks(world);
         tickGlitchTraps(world);
+        tickFrozenEntities(world);
         tickPurpleMirrors(world);
         tickFreeLess(world);
         tickLagTraps(world);
@@ -457,6 +460,7 @@ public final class PowerCompanions {
                 victim.velocityModified = true;
                 victim.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
                         net.minecraft.entity.effect.StatusEffects.SLOWNESS, 100, 255));
+                FROZEN_ENTITIES.put(victim.getUuid(),new FrozenTask(world,100));
                 victim.damage(world, world.getDamageSources().magic(), 6.0F);
                 world.spawnParticles(ParticleTypes.EXPLOSION, victim.getX(), victim.getY()+.5, victim.getZ(), 1, .1,.1,.1,0);
                 world.spawnParticles(ParticleTypes.REVERSE_PORTAL, victim.getX(), victim.getY()+.5, victim.getZ(), 28, .3,.4,.3,.04);
@@ -473,6 +477,21 @@ public final class PowerCompanions {
     }
 
 
+
+    private static void tickFrozenEntities(ServerWorld world) {
+        Iterator<Map.Entry<UUID,FrozenTask>> it=FROZEN_ENTITIES.entrySet().iterator();
+        while(it.hasNext()) {
+            var entry=it.next();
+            FrozenTask task=entry.getValue();
+            if(task.world()!=world) continue;
+            Entity entity=world.getEntity(entry.getKey());
+            if(!(entity instanceof LivingEntity living) || !living.isAlive()) { it.remove(); continue; }
+            living.setVelocity(Vec3d.ZERO);
+            living.velocityModified=true;
+            if(task.ticks()<=1) it.remove();
+            else entry.setValue(new FrozenTask(world,task.ticks()-1));
+        }
+    }
 
     public static boolean startFreeLess(World world, PlayerEntity player) {
         if (!(world instanceof ServerWorld)) return false;
