@@ -1204,8 +1204,10 @@ public final class PowerCompanions {
                 it.remove();
                 continue;
             }
-            for(SavedBlock saved:placed)
+            for(SavedBlock saved:placed) {
+                markTemporaryMatterBlock(world,saved.pos(),saved.state());
                 world.setBlockState(saved.pos(),Blocks.PURPLE_STAINED_GLASS.getDefaultState(),3);
+            }
             world.spawnParticles(ParticleTypes.REVERSE_PORTAL,player.getX(),player.getY()-0.05,player.getZ(),5,.7,.05,.7,.01);
             entry.setValue(new StairTask(task.ticks()+1,task.step(),placed));
         }
