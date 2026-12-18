@@ -76,7 +76,7 @@ public final class PowerCompanions {
     private static final List<SwapBack> SWAP_BACKS = new ArrayList<>();
     private record GlitchTrap(ServerWorld world, BlockPos pos, UUID owner, int ticks) {}
     private static final Map<UUID, GlitchTrap> GLITCH_TRAPS = new HashMap<>();
-    private record FrozenTask(ServerWorld world,int ticks) {}
+    private record FrozenTask(ServerWorld world,Vec3d position,int ticks) {}
     private record MassEchoTask(ServerWorld world,Vec3d direction,int ticks) {}
     private record VoidWaveTask(ServerWorld world,UUID owner,int ticks) {}
     private static final Map<UUID,VoidWaveTask> VOID_WAVES=new HashMap<>();
@@ -467,7 +467,7 @@ public final class PowerCompanions {
                 victim.velocityModified = true;
                 victim.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
                         net.minecraft.entity.effect.StatusEffects.SLOWNESS, 100, 255));
-                FROZEN_ENTITIES.put(victim.getUuid(),new FrozenTask(world,100));
+                FROZEN_ENTITIES.put(victim.getUuid(),new FrozenTask(world,victim.getPos(),100));
                 victim.damage(world, world.getDamageSources().magic(), 6.0F);
                 world.spawnParticles(ParticleTypes.EXPLOSION, victim.getX(), victim.getY()+.5, victim.getZ(), 1, .1,.1,.1,0);
                 world.spawnParticles(ParticleTypes.REVERSE_PORTAL, victim.getX(), victim.getY()+.5, victim.getZ(), 28, .3,.4,.3,.04);
@@ -574,10 +574,11 @@ public final class PowerCompanions {
             if(task.world()!=world) continue;
             Entity entity=world.getEntity(entry.getKey());
             if(!(entity instanceof LivingEntity living) || !living.isAlive()) { it.remove(); continue; }
+            living.requestTeleport(task.position().x,task.position().y,task.position().z);
             living.setVelocity(Vec3d.ZERO);
             living.velocityModified=true;
             if(task.ticks()<=1) it.remove();
-            else entry.setValue(new FrozenTask(world,task.ticks()-1));
+            else entry.setValue(new FrozenTask(world,task.position(),task.ticks()-1));
         }
     }
 
