@@ -47,7 +47,7 @@ public final class PowerCompanions {
     private record TemporaryMatterBlock(ServerWorld world, BlockState original, long dueTick) {}
     private static final Map<BlockPos,TemporaryMatterBlock> TEMP_MATTER_BLOCKS=new HashMap<>();
     private record LeapTask(Vec3d origin,int phase,int ticks) {}
-    private record StairTask(int ticks,int step,List<SavedBlock> previous) {}
+    private record StairTask(ServerWorld world,int ticks,int step,List<SavedBlock> previous) {}
     private static final Map<UUID,StairTask> STAIRS=new HashMap<>();
     private record AnchorTask(Vec3d position,float yaw,float pitch,int ticks,boolean wasInvulnerable) {}
     private static final Map<UUID,AnchorTask> ANCHORS=new HashMap<>();
@@ -1284,7 +1284,7 @@ public final class PowerCompanions {
     public static boolean startInfiniteStairs(World world, PlayerEntity owner) {
         if (world.isClient || !(world instanceof ServerWorld)) return false;
         if (STAIRS.containsKey(owner.getUuid())) return false;
-        STAIRS.put(owner.getUuid(),new StairTask(0,0,List.of()));
+        STAIRS.put(owner.getUuid(),new StairTask((ServerWorld)world,0,0,List.of()));
         return true;
     }
 
@@ -1294,10 +1294,8 @@ public final class PowerCompanions {
             var entry=it.next();
             PlayerEntity player=world.getPlayerByUuid(entry.getKey());
             StairTask task=entry.getValue();
-            // END_WORLD_TICK fires for every dimension. A missing player means
-            // the task belongs to another dimension; keep it alive there.
-            if(player==null) continue;
-            if(!player.isAlive() || task.ticks()>=100) {
+            if(task.world()!=world) continue;
+            if(player==null || !player.isAlive() || task.ticks()>=100) {
                 restoreTemporaryGlass(world,task.previous());
                 it.remove();
                 continue;
@@ -1324,7 +1322,7 @@ public final class PowerCompanions {
                 world.setBlockState(saved.pos(),Blocks.PURPLE_STAINED_GLASS.getDefaultState(),3);
             }
             world.spawnParticles(ParticleTypes.REVERSE_PORTAL,player.getX(),player.getY()-0.05,player.getZ(),5,.7,.05,.7,.01);
-            entry.setValue(new StairTask(task.ticks()+1,task.step(),placed));
+            entry.setValue(new StairTask(world,task.ticks()+1,task.step(),placed));
         }
     }
 
