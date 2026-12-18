@@ -545,11 +545,27 @@ public final class PowerItem extends Item {
         return true;
     }
     private boolean ghostStep(World world, net.minecraft.entity.player.PlayerEntity user) {
-        Vec3d v=user.getRotationVector().normalize();
-        for(int i=5;i>=1;i--){
-            BlockPos p=BlockPos.ofFloored(user.getX()+v.x*i,user.getY()+v.y*i,user.getZ()+v.z*i);
-            if(safeSpace(world,p)){user.requestTeleport(p.getX()+.5,p.getY(),p.getZ()+.5);particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,p.getX()+.5,p.getY()+1,p.getZ()+.5,30);return true;}
+        Vec3d look=user.getRotationVector();
+        Vec3d horizontal=new Vec3d(look.x,0,look.z).normalize();
+        if(horizontal.lengthSquared()<.001)return false;
+        // Prefer the farthest clear landing spot, then fall back to nearer spots.
+        for(int distance=7;distance>=2;distance--){
+            int baseY=user.getBlockY();
+            for(int dy=1;dy>=-2;dy--){
+                BlockPos feet=BlockPos.ofFloored(user.getX()+horizontal.x*distance,
+                        baseY+dy,user.getZ()+horizontal.z*distance);
+                if(!safeSpace(world,feet))continue;
+                double x=feet.getX()+.5,z=feet.getZ()+.5,y=feet.getY();
+                user.requestTeleport(x,y,z);
+                user.setVelocity(Vec3d.ZERO);
+                user.velocityModified=true;
+                user.fallDistance=0;
+                particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,x,y+1,z,38);
+                particles(world,net.minecraft.particle.ParticleTypes.END_ROD,x,y+.7,z,14);
+                return true;
+            }
         }
+        user.sendMessage(net.minecraft.text.Text.literal("§cÖnünde ışınlanabileceğin güvenli bir nokta yok."),true);
         return false;
     }
     private boolean dataExplosion(World world, net.minecraft.entity.player.PlayerEntity user) {
