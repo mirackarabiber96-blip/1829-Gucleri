@@ -1142,14 +1142,21 @@ public final class PowerCompanions {
     private static void tickPickaxes(ServerWorld world){
         Iterator<Map.Entry<UUID,Integer>> it=PICKAXE_LIFETIMES.entrySet().iterator();
         while(it.hasNext()){
-            var entry=it.next(); PlayerEntity player=world.getPlayerByUuid(entry.getKey());
-            if(player==null){it.remove();continue;}
+            var entry=it.next();
+            PlayerEntity player=world.getPlayerByUuid(entry.getKey());
+            // This method runs once per dimension. Do not consume the timer or
+            // discard it while the owner is in another dimension.
+            if(player==null) continue;
             int left=entry.getValue()-1;
-            for(int slot=0;slot<player.getInventory().size();slot++){
-                ItemStack stack=player.getInventory().getStack(slot);
-                if(isVoidPickaxe(stack) && left<=0) player.getInventory().setStack(slot,ItemStack.EMPTY);
-            }
-            if(left<=0) it.remove(); else entry.setValue(left);
+            if(left<=0){
+                for(int slot=0;slot<player.getInventory().size();slot++){
+                    ItemStack stack=player.getInventory().getStack(slot);
+                    if(isVoidPickaxe(stack)) player.getInventory().setStack(slot,ItemStack.EMPTY);
+                }
+                player.getInventory().markDirty();
+                player.sendMessage(Text.literal("§5[HİÇLİK KAZISI] §fHiçlik Kazması süresi doldu."),true);
+                it.remove();
+            }else entry.setValue(left);
         }
     }
 
