@@ -78,8 +78,9 @@ public final class PowerCompanions {
     private static final Map<UUID, GlitchTrap> GLITCH_TRAPS = new HashMap<>();
     private record FrozenTask(ServerWorld world,int ticks) {}
     private static final Map<UUID,FrozenTask> FROZEN_ENTITIES=new HashMap<>();
-    private static final Map<UUID, Integer> PURPLE_MIRRORS = new HashMap<>();
-    private record FreeLessTask(Vec3d direction, int ticks) {}
+    private record PurpleMirrorTask(ServerWorld world,int ticks) {}
+    private static final Map<UUID,PurpleMirrorTask> PURPLE_MIRRORS=new HashMap<>();
+    private record FreeLessTask(ServerWorld world,Vec3d direction,int ticks) {}
     private static final Map<UUID, FreeLessTask> FREE_LESS_TASKS = new HashMap<>();
     private static final Map<UUID,DimensionEchoTask> DIMENSION_ECHOES=new HashMap<>();
     private record SingularityTask(ServerWorld world, UUID owner, Vec3d center, int ticks) {}
@@ -494,7 +495,7 @@ public final class PowerCompanions {
     }
 
     public static boolean startFreeLess(World world, PlayerEntity player) {
-        if (!(world instanceof ServerWorld)) return false;
+        if (!(world instanceof ServerWorld sw)) return false;
         Vec3d look = player.getRotationVector();
         Vec3d direction = new Vec3d(look.x, 0, look.z).normalize();
         if (direction.lengthSquared() < .001) direction = new Vec3d(0,0,1);
@@ -503,7 +504,7 @@ public final class PowerCompanions {
         player.fallDistance = 0;
         player.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
                 net.minecraft.entity.effect.StatusEffects.SLOW_FALLING, 35, 0));
-        FREE_LESS_TASKS.put(player.getUuid(), new FreeLessTask(direction, 12));
+        FREE_LESS_TASKS.put(player.getUuid(),new FreeLessTask(sw,direction,12));
         return true;
     }
 
@@ -513,19 +514,20 @@ public final class PowerCompanions {
             var entry = it.next();
             PlayerEntity player = world.getPlayerByUuid(entry.getKey());
             FreeLessTask task = entry.getValue();
+            if(task.world()!=world) continue;
             if (player == null || !player.isAlive() || task.ticks() <= 0) { it.remove(); continue; }
             Vec3d back = task.direction().multiply(-.55);
             double x = player.getX() + back.x;
             double z = player.getZ() + back.z;
             world.spawnParticles(ParticleTypes.REVERSE_PORTAL, x, player.getY()+.45, z, 5, .12,.16,.12,.025);
             world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, x, player.getY()+.5, z, 2, .08,.12,.08,.02);
-            entry.setValue(new FreeLessTask(task.direction(), task.ticks()-1));
+            entry.setValue(new FreeLessTask(world,task.direction(),task.ticks()-1));
         }
     }
 
     public static boolean activatePurpleMirror(World world, PlayerEntity owner) {
         if (!(world instanceof ServerWorld sw)) return false;
-        PURPLE_MIRRORS.put(owner.getUuid(), 100);
+        PURPLE_MIRRORS.put(owner.getUuid(),new PurpleMirrorTask(sw,100));
         world.playSound(null, owner.getBlockPos(), SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,
                 SoundCategory.PLAYERS, 1.0F, 1.35F);
         sw.spawnParticles(ParticleTypes.REVERSE_PORTAL, owner.getX(), owner.getY()+1, owner.getZ(), 65, .8,.8,.8,.05);
@@ -534,11 +536,13 @@ public final class PowerCompanions {
     }
 
     private static void tickPurpleMirrors(ServerWorld world) {
-        Iterator<Map.Entry<UUID, Integer>> it = PURPLE_MIRRORS.entrySet().iterator();
-        while (it.hasNext()) {
-            var entry = it.next();
-            PlayerEntity owner = world.getPlayerByUuid(entry.getKey());
-            if (owner == null || !owner.isAlive() || entry.getValue() <= 0) { it.remove(); continue; }
+        Iterator<Map.Entry<UUID,PurpleMirrorTask>> it=PURPLE_MIRRORS.entrySet().iterator();
+        while(it.hasNext()) {
+            var entry=it.next();
+            PurpleMirrorTask task=entry.getValue();
+            if(task.world()!=world) continue;
+            PlayerEntity owner=world.getPlayerByUuid(entry.getKey());
+            if(owner==null || !owner.isAlive() || task.ticks()<=0) { it.remove(); continue; }
             String reflectedTag = "1829_mirror_reflected_" + owner.getUuid();
             for (Entity entity : world.getOtherEntities(owner, owner.getBoundingBox().expand(7.0),
                     e -> e instanceof net.minecraft.entity.projectile.ProjectileEntity
