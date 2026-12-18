@@ -79,6 +79,8 @@ public final class PowerCompanions {
     private record FreeLessTask(Vec3d direction, int ticks) {}
     private static final Map<UUID, FreeLessTask> FREE_LESS_TASKS = new HashMap<>();
     private static final Map<UUID,DimensionEchoTask> DIMENSION_ECHOES=new HashMap<>();
+    private record SingularityTask(ServerWorld world, UUID owner, Vec3d center, int ticks) {}
+    private static final Map<UUID,SingularityTask> SINGULARITIES=new HashMap<>();
 
     private record Task(UUID owner,int ticks,String kind,Vec3d direction,int broken) {}
     private record SavedBlock(BlockPos pos,BlockState state) {}
@@ -250,6 +252,7 @@ public final class PowerCompanions {
         tickRealityGlitches(world);
         tickPixelPuppets(world);
         tickDimensionEchoes(world);
+        tickSingularities(world);
         tickReverseBursts(world);
         tickSwapBacks(world);
         tickGlitchTraps(world);
@@ -530,6 +533,63 @@ public final class PowerCompanions {
             if (world.getTime() % 5 == 0) world.spawnParticles(ParticleTypes.REVERSE_PORTAL,
                     owner.getX(), owner.getY()+1, owner.getZ(), 8, .65,.8,.65,.025);
             entry.setValue(entry.getValue()-1);
+        }
+    }
+
+    public static boolean startSingularity(World world, PlayerEntity owner) {
+        if(world.isClient || !(world instanceof ServerWorld sw)) return false;
+        Vec3d direction=owner.getRotationVector().normalize();
+        Vec3d center=owner.getPos().add(direction.multiply(3.0)).add(0,1.0,0);
+        SINGULARITIES.put(owner.getUuid(),new SingularityTask(sw,owner.getUuid(),center,60));
+        sw.spawnParticles(ParticleTypes.REVERSE_PORTAL,center.x,center.y,center.z,70,.5,.6,.5,.08);
+        sw.spawnParticles(ParticleTypes.ELECTRIC_SPARK,center.x,center.y,center.z,32,.4,.45,.4,.06);
+        sw.playSound(null,owner.getBlockPos(),SoundEvents.BLOCK_BEACON_ACTIVATE,SoundCategory.PLAYERS,.9F,.55F);
+        owner.sendMessage(Text.literal("§5[MOR TEKİLLİK] §fÖnünde 3 saniyelik çekim alanı açıldı!"),true);
+        return true;
+    }
+
+    private static void tickSingularities(ServerWorld world) {
+        Iterator<Map.Entry<UUID,SingularityTask>> it=SINGULARITIES.entrySet().iterator();
+        while(it.hasNext()) {
+            var entry=it.next();
+            SingularityTask task=entry.getValue();
+            if(task.world()!=world) continue;
+            PlayerEntity owner=world.getPlayerByUuid(task.owner());
+            if(owner==null || !owner.isAlive()) { it.remove(); continue; }
+            Vec3d center=task.center();
+            if(task.ticks()>1) {
+                for(Entity entity:world.getOtherEntities(owner,new net.minecraft.util.math.Box(
+                        center.x-4,center.y-4,center.z-4,center.x+4,center.y+4,center.z+4),
+                        e->e instanceof LivingEntity living && living.isAlive() && e!=owner)) {
+                    Vec3d pull=center.subtract(entity.getPos());
+                    if(pull.lengthSquared()>.2) {
+                        Vec3d velocity=pull.normalize().multiply(.22);
+                        entity.setVelocity(velocity.x,velocity.y*.65,velocity.z);
+                        entity.velocityModified=true;
+                    }
+                }
+                if(world.getTime()%2==0) {
+                    world.spawnParticles(ParticleTypes.REVERSE_PORTAL,center.x,center.y,center.z,12,.35,.4,.35,.04);
+                    world.spawnParticles(ParticleTypes.ELECTRIC_SPARK,center.x,center.y,center.z,5,.25,.3,.25,.025);
+                }
+                entry.setValue(new SingularityTask(world,task.owner(),center,task.ticks()-1));
+            } else {
+                for(Entity entity:world.getOtherEntities(owner,new net.minecraft.util.math.Box(
+                        center.x-4,center.y-4,center.z-4,center.x+4,center.y+4,center.z+4),
+                        e->e instanceof LivingEntity living && living.isAlive() && e!=owner)) {
+                    LivingEntity victim=(LivingEntity)entity;
+                    victim.damage(world,world.getDamageSources().magic(),8.0F);
+                    Vec3d away=victim.getPos().subtract(center).normalize();
+                    victim.setVelocity(away.x*1.35,.8,away.z*1.35);
+                    victim.velocityModified=true;
+                }
+                world.spawnParticles(ParticleTypes.EXPLOSION,center.x,center.y,center.z,5,.6,.6,.6,.08);
+                world.spawnParticles(ParticleTypes.REVERSE_PORTAL,center.x,center.y,center.z,100,.9,.9,.9,.12);
+                world.spawnParticles(ParticleTypes.ELECTRIC_SPARK,center.x,center.y,center.z,65,.8,.8,.8,.1);
+                world.playSound(null,BlockPos.ofFloored(center),SoundEvents.ENTITY_GENERIC_EXPLODE.value(),
+                        SoundCategory.PLAYERS,1.2F,.7F);
+                it.remove();
+            }
         }
     }
 
