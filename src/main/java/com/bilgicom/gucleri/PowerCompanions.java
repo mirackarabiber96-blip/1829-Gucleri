@@ -263,8 +263,8 @@ public final class PowerCompanions {
         tickMatterBlocks(world);
         // Only scan around online players; the previous world-sized AABB forced
         // the entity index to consider almost every loaded entity on every tick.
+        tickMiniCopies(world);
         for(PlayerEntity player : world.getPlayers()){
-            tickMiniCopies(world, player);
             net.minecraft.util.math.Box scan = player.getBoundingBox().expand(96.0);
             for(ItemEntity cube : world.getEntitiesByClass(ItemEntity.class, scan,
                     e -> e.getCommandTags().contains(CUBE_TAG) && owner(world,e) == player)){
@@ -330,48 +330,54 @@ public final class PowerCompanions {
         }
     }
 
-    private static void tickMiniCopies(ServerWorld world, PlayerEntity owner) {
-        for (CopyCloneEntity copy : world.getEntitiesByClass(
-                CopyCloneEntity.class, owner.getBoundingBox().expand(96.0),
-                e -> e.getCommandTags().contains(MINI_COPY_TAG)
-                        && e.getCommandTags().contains(MINI_COPY_OWNER_PREFIX + owner.getUuid()))) {
-            if (!owner.isAlive()) { copy.discard(); continue; }
-            String expiresTag = copy.getCommandTags().stream()
+    private static void tickMiniCopies(ServerWorld world) {
+        net.minecraft.util.math.Box loadedWorld = new net.minecraft.util.math.Box(
+                -3.0E7, world.getBottomY(), -3.0E7, 3.0E7, world.getTopY(), 3.0E7);
+        for (CopyCloneEntity copy : world.getEntitiesByClass(CopyCloneEntity.class, loadedWorld,
+                e -> e.getCommandTags().contains(MINI_COPY_TAG))) {
+            String ownerTag=copy.getCommandTags().stream()
+                    .filter(tag -> tag.startsWith(MINI_COPY_OWNER_PREFIX)).findFirst().orElse(null);
+            PlayerEntity owner=null;
+            if(ownerTag!=null) {
+                try { owner=world.getPlayerByUuid(UUID.fromString(ownerTag.substring(MINI_COPY_OWNER_PREFIX.length()))); }
+                catch(IllegalArgumentException ignored) { }
+            }
+            if(owner==null || !owner.isAlive()) { copy.discard(); continue; }
+            String expiresTag=copy.getCommandTags().stream()
                     .filter(tag -> tag.startsWith(MINI_COPY_EXPIRES_PREFIX)).findFirst().orElse(null);
-            if (expiresTag != null) {
+            if(expiresTag!=null) {
                 try {
-                    long expiresAt = Long.parseLong(expiresTag.substring(MINI_COPY_EXPIRES_PREFIX.length()));
-                    if (world.getTime() >= expiresAt) { copy.discard(); continue; }
-                } catch (NumberFormatException ignored) { copy.discard(); continue; }
+                    long expiresAt=Long.parseLong(expiresTag.substring(MINI_COPY_EXPIRES_PREFIX.length()));
+                    if(world.getTime()>=expiresAt) { copy.discard(); continue; }
+                } catch(NumberFormatException ignored) { copy.discard(); continue; }
             }
-            String targetTag = copy.getCommandTags().stream()
+            String targetTag=copy.getCommandTags().stream()
                     .filter(tag -> tag.startsWith(MINI_COPY_TARGET_PREFIX)).findFirst().orElse(null);
-            Entity target = null;
-            if (targetTag != null) {
-                try { target = world.getEntity(UUID.fromString(targetTag.substring(MINI_COPY_TARGET_PREFIX.length()))); }
-                catch (IllegalArgumentException ignored) { }
+            Entity target=null;
+            if(targetTag!=null) {
+                try { target=world.getEntity(UUID.fromString(targetTag.substring(MINI_COPY_TARGET_PREFIX.length()))); }
+                catch(IllegalArgumentException ignored) { }
             }
-            if (target instanceof LivingEntity living && living.isAlive()) {
-                double angle = (world.getTime() * .16) + (copy.getUuid().getLeastSignificantBits() % 1000) * .006;
-                double radius = 1.45 + (Math.abs(copy.getUuid().getMostSignificantBits() % 3) * .22);
-                double x = target.getX() + Math.cos(angle) * radius;
-                double z = target.getZ() + Math.sin(angle) * radius;
-                copy.refreshPositionAndAngles(x, target.getY(), z, (float)(angle * 57.29578) + 90.0F, 0);
-                if (world.getTime() % 4 == 0) {
-                    world.spawnParticles(ParticleTypes.REVERSE_PORTAL, x, target.getY()+.45, z, 3, .12, .2, .12, .01);
-                    world.spawnParticles(ParticleTypes.END_ROD, x, target.getY()+.55, z, 1, .08, .12, .08, .005);
+            if(target instanceof LivingEntity living && living.isAlive()) {
+                double angle=(world.getTime()*.16)+(copy.getUuid().getLeastSignificantBits()%1000)*.006;
+                double radius=1.45+(Math.abs(copy.getUuid().getMostSignificantBits()%3)*.22);
+                double x=target.getX()+Math.cos(angle)*radius;
+                double z=target.getZ()+Math.sin(angle)*radius;
+                copy.refreshPositionAndAngles(x,target.getY(),z,(float)(angle*57.29578)+90.0F,0);
+                if(world.getTime()%4==0) {
+                    world.spawnParticles(ParticleTypes.REVERSE_PORTAL,x,target.getY()+.45,z,3,.12,.2,.12,.01);
+                    world.spawnParticles(ParticleTypes.END_ROD,x,target.getY()+.55,z,1,.08,.12,.08,.005);
                 }
             } else {
-                double angle = (world.getTime() * .08) + (copy.getUuid().getLeastSignificantBits() % 1000) * .006;
-                double x = owner.getX() + Math.cos(angle) * 1.35;
-                double z = owner.getZ() + Math.sin(angle) * 1.35;
-                copy.refreshPositionAndAngles(x, owner.getY(), z, owner.getYaw(), 0);
+                double angle=(world.getTime()*.08)+(copy.getUuid().getLeastSignificantBits()%1000)*.006;
+                double x=owner.getX()+Math.cos(angle)*1.35;
+                double z=owner.getZ()+Math.sin(angle)*1.35;
+                copy.refreshPositionAndAngles(x,owner.getY(),z,owner.getYaw(),0);
             }
             copy.setTarget(null);
-            copy.setHealth(Math.min(copy.getHealth(), 6.0F));
+            copy.setHealth(Math.min(copy.getHealth(),6.0F));
         }
     }
-
 
     public static boolean scheduleReverseFlowBurst(World world, LivingEntity target) {
         if (!(world instanceof ServerWorld sw) || !target.isAlive()) return false;
