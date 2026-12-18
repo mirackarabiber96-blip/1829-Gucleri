@@ -73,7 +73,7 @@ public final class PowerItem extends Item {
             case RIFT_WALK -> riftWalk(world, user);
             case GRAVITY_WELL -> gravityWell(world, user);
             case ZIHIN_KIRILMASI -> mindBreak(world, user);
-            case MOR_TEKILLIK -> singularity(world, user);
+            case MOR_TEKILLIK -> PowerCompanions.startSingularity(world, user);
             case VERI_SICRAMASI -> dataLeap(world, user);
             case KOD_PATLAMASI -> codeBurst(world, user);
             case TERS_AKIS -> reverseFlow(world, user);
