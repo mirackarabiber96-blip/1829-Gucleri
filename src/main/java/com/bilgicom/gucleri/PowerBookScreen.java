@@ -56,7 +56,7 @@ public final class PowerBookScreen extends Screen {
         {"Veri Çekimi","Baktığın canlıyı enerji ışınıyla kendine doğru çeker, 3 kalp hasar verir ve sana 5 saniye hız kazandırır.","20 sn","Experience bottle + amethyst + hopper"},
         {"Hiçlik Kazısı","10 saniyeliğine 3×3 kazı yapan özel netherit kazması verir.","120 sn","Redstone + diamond pickaxe + amethyst"},
         {"Piksel Sıçrayışı","3 blok yukarı ve aşağı sıçrama hareketini üç kez yapar, ardından başlangıç noktasına döner.","25 sn","Slime block + feather + amethyst"},
-        {"Madde Bükücü","Baktığın yüzeydeki 3×3 blokları güvenli rastgele bloklara dönüştürür.","35 sn","Amethyst + redstone + purple dye"},
+        {"Madde Bükücü","Baktığın yüzeydeki 3×3 blokları rastgele güvenli bloklara dönüştürür; 5 saniye sonra eski hâllerine döner ve bu sırada kırılamazlar.","35 sn","Amethyst + redstone + purple dye"},
         {"Kopya Sandık","İlk kullanımda sandığı seçer; ikinci kullanımda içindekilerle 3 blok önüne taşır.","60 sn","Chest + amethyst shard + purple dye"},
         {"Sonsuz Basamak","Zıplarken, yürürken, düşerken veya sudayken altında 3×3 mor cam platform oluşturur; 5 saniye sonra eski bloklar geri gelir.","45 sn","Glass + amethyst shard + purple dye"},
         {"Gerçeklik Çapası","5 saniye boyunca hareketini, bakışını ve hasar almanı kilitler.","90 sn","Obsidian + amethyst + clock"},
