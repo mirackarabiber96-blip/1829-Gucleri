@@ -65,9 +65,9 @@ public final class PowerCompanions {
     private static final Map<UUID,PrisonTask> DATA_PRISONS=new HashMap<>();
     private record SystemCrashTask(ServerWorld world,long until) {}
     private static final Map<UUID,SystemCrashTask> SYSTEM_CRASH_UNTIL=new HashMap<>();
-    private record RealityGlitchTask(UUID owner, int ticks, boolean falling) {}
+    private record RealityGlitchTask(ServerWorld world, UUID owner, int ticks, boolean falling) {}
     private static final Map<UUID,RealityGlitchTask> REALITY_GLITCHES=new HashMap<>();
-    private record PuppetTask(UUID owner, UUID target, int ticks) {}
+    private record PuppetTask(ServerWorld world, UUID owner, UUID target, int ticks) {}
     private static final Map<UUID,PuppetTask> PIXEL_PUPPETS=new HashMap<>();
     private record DimensionEchoTask(ServerWorld world, UUID owner, Vec3d center, int ticks) {}
     private record ReverseBurst(ServerWorld world, int ticks) {}
@@ -662,7 +662,7 @@ public final class PowerCompanions {
     public static boolean startPixelPuppet(World world, PlayerEntity owner, LivingEntity target) {
         if (world.isClient || !(world instanceof ServerWorld sw) || target == owner || !target.isAlive()
                 || owner.squaredDistanceTo(target) > 144 || PIXEL_PUPPETS.containsKey(target.getUuid())) return false;
-        PIXEL_PUPPETS.put(target.getUuid(), new PuppetTask(owner.getUuid(), target.getUuid(), 300));
+        PIXEL_PUPPETS.put(target.getUuid(), new PuppetTask(sw,owner.getUuid(),target.getUuid(),300));
         sw.spawnParticles(ParticleTypes.REVERSE_PORTAL, target.getX(), target.getY()+target.getHeight()*.5,
                 target.getZ(), 35, .35, .55, .35, .06);
         sw.playSound(null, target.getBlockPos(), SoundEvents.BLOCK_BEACON_ACTIVATE,
@@ -676,6 +676,7 @@ public final class PowerCompanions {
         while(it.hasNext()) {
             var entry=it.next();
             PuppetTask task=entry.getValue();
+            if(task.world()!=world) continue;
             Entity targetEntity=world.getEntity(task.target());
             PlayerEntity owner=world.getPlayerByUuid(task.owner());
             if (!(targetEntity instanceof LivingEntity target) || !target.isAlive()
@@ -703,7 +704,7 @@ public final class PowerCompanions {
                 }
                 world.spawnParticles(ParticleTypes.ELECTRIC_SPARK,target.getX(),target.getY()+.8,target.getZ(),2,.18,.3,.18,.01);
             }
-            entry.setValue(new PuppetTask(task.owner(),task.target(),task.ticks()-1));
+            entry.setValue(new PuppetTask(world,task.owner(),task.target(),task.ticks()-1));
         }
     }
 
@@ -718,7 +719,7 @@ public final class PowerCompanions {
         int affected = 0;
         for (LivingEntity victim : victims) {
             if (victim == owner || REALITY_GLITCHES.containsKey(victim.getUuid())) continue;
-            REALITY_GLITCHES.put(victim.getUuid(), new RealityGlitchTask(owner.getUuid(), 100, false));
+            REALITY_GLITCHES.put(victim.getUuid(), new RealityGlitchTask(sw,owner.getUuid(),100,false));
             victim.setVelocity(0, 0.16, 0);
             victim.velocityModified = true;
             affected++;
@@ -743,6 +744,7 @@ public final class PowerCompanions {
             var entry = iterator.next();
             Entity entity = world.getEntity(entry.getKey());
             RealityGlitchTask task = entry.getValue();
+            if(task.world()!=world) continue;
             if (!(entity instanceof LivingEntity victim) || !victim.isAlive()) {
                 iterator.remove();
                 continue;
@@ -756,18 +758,18 @@ public final class PowerCompanions {
                         world.spawnParticles(ParticleTypes.REVERSE_PORTAL, victim.getX(), victim.getY()+.6,
                                 victim.getZ(), 4, .25, .3, .25, .025);
                     }
-                    entry.setValue(new RealityGlitchTask(task.owner(), task.ticks()-1, false));
+                    entry.setValue(new RealityGlitchTask(world,task.owner(),task.ticks()-1,false));
                 } else {
                     victim.setVelocity(0, -1.35, 0);
                     victim.velocityModified = true;
                     world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, victim.getX(), victim.getY()+.5,
                             victim.getZ(), 28, .35, .45, .35, .06);
-                    entry.setValue(new RealityGlitchTask(task.owner(), 12, true));
+                    entry.setValue(new RealityGlitchTask(world,task.owner(),12,true));
                 }
             } else if (task.ticks() > 1) {
                 victim.setVelocity(0, -1.35, 0);
                 victim.velocityModified = true;
-                entry.setValue(new RealityGlitchTask(task.owner(), task.ticks()-1, true));
+                entry.setValue(new RealityGlitchTask(world,task.owner(),task.ticks()-1,true));
             } else {
                 victim.damage(world, world.getDamageSources().magic(), 8.0F);
                 world.spawnParticles(ParticleTypes.REVERSE_PORTAL, victim.getX(), victim.getY()+.4,
