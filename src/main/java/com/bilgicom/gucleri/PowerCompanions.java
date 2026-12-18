@@ -37,6 +37,7 @@ public final class PowerCompanions {
     private static final String MINI_COPY_TAG="1829_mini_copy";
     private static final String MINI_COPY_OWNER_PREFIX="1829_mini_owner_";
     private static final String MINI_COPY_TARGET_PREFIX="1829_mini_target_";
+    private static final String MINI_COPY_EXPIRES_PREFIX="1829_mini_expires_";
     private static final Map<UUID,Integer> LIFETIMES=new HashMap<>();
     private static final Map<UUID,Task> TASKS=new HashMap<>();
     private static final List<Barrier> BARRIERS=new ArrayList<>();
@@ -296,6 +297,7 @@ public final class PowerCompanions {
             copy.setHealth(6.0F);
             copy.addCommandTag(MINI_COPY_TAG);
             copy.addCommandTag(MINI_COPY_OWNER_PREFIX + owner.getUuid());
+            copy.addCommandTag(MINI_COPY_EXPIRES_PREFIX + (sw.getTime() + 100L));
             copy.setPersistent();
             sw.spawnEntity(copy);
         }
@@ -326,6 +328,14 @@ public final class PowerCompanions {
                 e -> e.getCommandTags().contains(MINI_COPY_TAG)
                         && e.getCommandTags().contains(MINI_COPY_OWNER_PREFIX + owner.getUuid()))) {
             if (!owner.isAlive()) { copy.discard(); continue; }
+            String expiresTag = copy.getCommandTags().stream()
+                    .filter(tag -> tag.startsWith(MINI_COPY_EXPIRES_PREFIX)).findFirst().orElse(null);
+            if (expiresTag != null) {
+                try {
+                    long expiresAt = Long.parseLong(expiresTag.substring(MINI_COPY_EXPIRES_PREFIX.length()));
+                    if (world.getTime() >= expiresAt) { copy.discard(); continue; }
+                } catch (NumberFormatException ignored) { copy.discard(); continue; }
+            }
             String targetTag = copy.getCommandTags().stream()
                     .filter(tag -> tag.startsWith(MINI_COPY_TARGET_PREFIX)).findFirst().orElse(null);
             Entity target = null;
