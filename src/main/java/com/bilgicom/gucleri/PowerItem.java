@@ -916,23 +916,33 @@ public final class PowerItem extends Item {
         return PowerCompanions.scheduleSwapBack(world, user, target, playerPos, targetPos);
     }
     private boolean dataVacuum(World world, net.minecraft.entity.player.PlayerEntity user) {
-        LivingEntity target = lookedAt(world, user, 16);
-        if (target == null || target == user || !target.isAlive() || user.getHealth() >= user.getMaxHealth()) return false;
-        float drained = Math.min(6.0F, Math.max(0.0F, target.getHealth()-1.0F));
-        if (drained <= 0) return false;
-        damage(world, target, world.getDamageSources().magic(), drained);
-        user.heal(drained);
-        if (world instanceof ServerWorld sw) {
-            Vec3d from = target.getPos().add(0,target.getHeight()*.55,0);
-            Vec3d to = user.getPos().add(0,user.getHeight()*.55,0);
-            Vec3d delta = to.subtract(from);
-            int steps = Math.max(8,(int)(delta.length()*7));
+        LivingEntity target=lookedAt(world,user,16);
+        if(target==null || target==user || !target.isAlive()) return false;
+        Vec3d pull=user.getPos().add(0,user.getHeight()*.55,0)
+                .subtract(target.getPos().add(0,target.getHeight()*.5,0));
+        Vec3d direction=pull.normalize();
+        target.setVelocity(direction.x*1.45,Math.max(.18,direction.y*.9),direction.z*1.45);
+        target.velocityModified=true;
+        damage(world,target,world.getDamageSources().magic(),6.0F);
+        user.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED,100,0));
+        if(world instanceof ServerWorld sw) {
+            Vec3d from=target.getPos().add(0,target.getHeight()*.55,0);
+            Vec3d to=user.getPos().add(0,user.getHeight()*.55,0);
+            Vec3d delta=to.subtract(from);
+            int steps=Math.max(12,(int)(delta.length()*9));
             for(int i=0;i<=steps;i++) {
                 Vec3d point=from.add(delta.multiply(i/(double)steps));
-                sw.spawnParticles(net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,point.x,point.y,point.z,2,.025,.025,.025,.01);
+                sw.spawnParticles(net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,
+                        point.x,point.y,point.z,3,.025,.025,.025,.015);
+                if(i%3==0) sw.spawnParticles(net.minecraft.particle.ParticleTypes.ELECTRIC_SPARK,
+                        point.x,point.y,point.z,1,.01,.01,.01,.005);
             }
-            sw.spawnParticles(net.minecraft.particle.ParticleTypes.ELECTRIC_SPARK,to.x,to.y,to.z,18,.2,.25,.2,.025);
+            sw.spawnParticles(net.minecraft.particle.ParticleTypes.EXPLOSION,
+                    target.getX(),target.getY()+target.getHeight()*.5,target.getZ(),1,.2,.2,.2,.02);
+            sw.playSound(null,target.getBlockPos(),net.minecraft.sound.SoundEvents.BLOCK_BEACON_POWER_SELECT,
+                    net.minecraft.sound.SoundCategory.PLAYERS,.8F,.8F);
         }
+        user.sendMessage(net.minecraft.text.Text.literal("§5[VERİ ÇEKİMİ] §fHedef sana doğru çekildi; hız kazandın."),true);
         return true;
     }
     private boolean codeAccelerator(net.minecraft.entity.player.PlayerEntity user) {
