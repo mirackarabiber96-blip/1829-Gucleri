@@ -96,7 +96,7 @@ public final class PowerItem extends Item {
             case VERI_PATLAMASI -> dataExplosion(world, user);
             case CATLAK_ZIRH -> crackedArmor(world, user);
             case YANKI_ZINCIRI -> echoChain(world, user);
-            case BOSLUK_DALGASI -> voidWave(world, user);
+            case BOSLUK_DALGASI -> PowerCompanions.startVoidWave(world, user);
             case PIKSEL_FIRTINASI -> pixelStorm(world, user);
             case GERCEKLIK_CIVISI -> realityPin(world, user);
             case FAZ_KAFESI -> phaseCage(world, user);
