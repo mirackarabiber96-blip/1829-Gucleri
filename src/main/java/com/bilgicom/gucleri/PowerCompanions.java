@@ -1084,7 +1084,8 @@ public final class PowerCompanions {
             var entry=it.next();
             TemporaryMatterBlock block=entry.getValue();
             if(block.world()!=world || world.getTime()<block.dueTick()) continue;
-            world.setBlockState(entry.getKey(),block.original(),3);
+            BlockPos restorePos=entry.getKey();
+            if(world.isChunkLoaded(restorePos)) world.setBlockState(restorePos,block.original(),3);
             it.remove();
             world.spawnParticles(ParticleTypes.REVERSE_PORTAL,entry.getKey().getX()+.5,
                     entry.getKey().getY()+.5,entry.getKey().getZ()+.5,8,.15,.2,.15,.02);
