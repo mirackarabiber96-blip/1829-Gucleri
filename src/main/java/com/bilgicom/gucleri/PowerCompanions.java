@@ -556,7 +556,7 @@ public final class PowerCompanions {
             }
             if (world.getTime() % 5 == 0) world.spawnParticles(ParticleTypes.REVERSE_PORTAL,
                     owner.getX(), owner.getY()+1, owner.getZ(), 8, .65,.8,.65,.025);
-            entry.setValue(entry.getValue()-1);
+            entry.setValue(new PurpleMirrorTask(world,task.ticks()-1));
         }
     }
 
