@@ -516,10 +516,13 @@ public final class PowerCompanions {
             FreeLessTask task = entry.getValue();
             if(task.world()!=world) continue;
             if (player == null || !player.isAlive() || task.ticks() <= 0) { it.remove(); continue; }
-            Vec3d back = task.direction().multiply(-.55);
-            double x = player.getX() + back.x;
-            double z = player.getZ() + back.z;
-            world.spawnParticles(ParticleTypes.REVERSE_PORTAL, x, player.getY()+.45, z, 5, .12,.16,.12,.025);
+            player.setVelocity(task.direction().x*.30,.08,task.direction().z*.30);
+            player.velocityModified=true;
+            player.fallDistance=0;
+            Vec3d back=task.direction().multiply(-.55);
+            double x=player.getX()+back.x;
+            double z=player.getZ()+back.z;
+            world.spawnParticles(ParticleTypes.REVERSE_PORTAL,x,player.getY()+.45,z,5,.12,.16,.12,.025);
             world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, x, player.getY()+.5, z, 2, .08,.12,.08,.02);
             entry.setValue(new FreeLessTask(world,task.direction(),task.ticks()-1));
         }
