@@ -63,7 +63,8 @@ public final class PowerCompanions {
     private static final Map<UUID,GlitchGate> GLITCH_GATES=new HashMap<>();
     private record PrisonTask(ServerWorld world, List<SavedBlock> blocks, BlockPos center, int ticks, UUID owner) {}
     private static final Map<UUID,PrisonTask> DATA_PRISONS=new HashMap<>();
-    private static final Map<UUID,Long> SYSTEM_CRASH_UNTIL=new HashMap<>();
+    private record SystemCrashTask(ServerWorld world,long until) {}
+    private static final Map<UUID,SystemCrashTask> SYSTEM_CRASH_UNTIL=new HashMap<>();
     private record RealityGlitchTask(UUID owner, int ticks, boolean falling) {}
     private static final Map<UUID,RealityGlitchTask> REALITY_GLITCHES=new HashMap<>();
     private record PuppetTask(UUID owner, UUID target, int ticks) {}
@@ -779,7 +780,7 @@ public final class PowerCompanions {
     }
 
     public static boolean startSystemCrash(ServerWorld world, PlayerEntity owner) {
-        SYSTEM_CRASH_UNTIL.put(owner.getUuid(), world.getTime() + 200L);
+        SYSTEM_CRASH_UNTIL.put(owner.getUuid(), new SystemCrashTask(world,world.getTime()+200L));
         owner.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
                 net.minecraft.entity.effect.StatusEffects.SPEED, 200, 1, false, true, true));
         owner.sendMessage(Text.literal("§d[SİSTEM ÇÖKÜŞÜ] §f10 saniye boyunca hızın arttı; güç bekleme süreleri yarıya indi!"), false);
@@ -792,17 +793,19 @@ public final class PowerCompanions {
 
     public static boolean isSystemCrashActive(PlayerEntity player) {
         if (!(player.getWorld() instanceof ServerWorld world)) return false;
-        Long until = SYSTEM_CRASH_UNTIL.get(player.getUuid());
-        return until != null && world.getTime() < until;
+        SystemCrashTask task=SYSTEM_CRASH_UNTIL.get(player.getUuid());
+        return task!=null && task.world()==world && world.getTime()<task.until();
     }
 
     private static void tickSystemCrash(ServerWorld world) {
-        Iterator<Map.Entry<UUID,Long>> iterator = SYSTEM_CRASH_UNTIL.entrySet().iterator();
-        while (iterator.hasNext()) {
-            var entry = iterator.next();
-            if (world.getTime() >= entry.getValue()) {
-                PlayerEntity player = world.getPlayerByUuid(entry.getKey());
-                if (player != null) player.sendMessage(Text.literal("§8[SİSTEM] §7Çöküş etkisi sona erdi."), true);
+        Iterator<Map.Entry<UUID,SystemCrashTask>> iterator=SYSTEM_CRASH_UNTIL.entrySet().iterator();
+        while(iterator.hasNext()) {
+            var entry=iterator.next();
+            SystemCrashTask task=entry.getValue();
+            if(task.world()!=world) continue;
+            if(world.getTime()>=task.until()) {
+                PlayerEntity player=world.getPlayerByUuid(entry.getKey());
+                if(player!=null) player.sendMessage(Text.literal("§8[SİSTEM] §7Çöküş etkisi sona erdi."),true);
                 iterator.remove();
             }
         }
