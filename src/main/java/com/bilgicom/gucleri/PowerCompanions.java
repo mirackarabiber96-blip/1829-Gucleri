@@ -44,6 +44,8 @@ public final class PowerCompanions {
     private static final Map<UUID,LeapTask> LEAPS=new HashMap<>();
     private static final Map<UUID,Integer> PICKAXE_LIFETIMES=new HashMap<>();
     private static final Set<UUID> AREA_BREAK_GUARD=new HashSet<>();
+    private record TemporaryMatterBlock(ServerWorld world, BlockState original, long dueTick) {}
+    private static final Map<BlockPos,TemporaryMatterBlock> TEMP_MATTER_BLOCKS=new HashMap<>();
     private record LeapTask(Vec3d origin,int phase,int ticks) {}
     private record StairTask(int ticks,int step,List<SavedBlock> previous) {}
     private static final Map<UUID,StairTask> STAIRS=new HashMap<>();
@@ -120,6 +122,11 @@ public final class PowerCompanions {
             sw.spawnParticles(ParticleTypes.REVERSE_PORTAL,target.getX(),target.getY()+.8,target.getZ(),28,.35,.45,.35,.04);
         });
         
+        PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, blockEntity) -> {
+            if (!(world instanceof ServerWorld sw)) return true;
+            TemporaryMatterBlock temporary=TEMP_MATTER_BLOCKS.get(pos);
+            return temporary==null || temporary.world()!=sw;
+        });
         PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, blockEntity) -> {
             if (!(world instanceof ServerWorld sw) || !(player instanceof ServerPlayerEntity serverPlayer)) return;
             ItemStack tool=serverPlayer.getMainHandStack();
@@ -253,6 +260,7 @@ public final class PowerCompanions {
         tickStairs(world);
                 tickLeaps(world);
         tickPickaxes(world);
+        tickMatterBlocks(world);
         // Only scan around online players; the previous world-sized AABB forced
         // the entity index to consider almost every loaded entity on every tick.
         for(PlayerEntity player : world.getPlayers()){
@@ -1062,6 +1070,29 @@ public final class PowerCompanions {
             player.setSprinting(false);
             player.setInvulnerable(true);
             entry.setValue(new AnchorTask(task.position(),task.yaw(),task.pitch(),task.ticks()-1,task.wasInvulnerable()));
+        }
+    }
+
+    public static void markTemporaryMatterBlock(World world, BlockPos pos, BlockState original) {
+        if (!(world instanceof ServerWorld sw)) return;
+        TEMP_MATTER_BLOCKS.put(pos.toImmutable(),new TemporaryMatterBlock(sw,original,sw.getTime()+100L));
+    }
+
+    private static void tickMatterBlocks(ServerWorld world) {
+        Iterator<Map.Entry<BlockPos,TemporaryMatterBlock>> it=TEMP_MATTER_BLOCKS.entrySet().iterator();
+        while(it.hasNext()) {
+            var entry=it.next();
+            TemporaryMatterBlock block=entry.getValue();
+            if(block.world()!=world || world.getTime()<block.dueTick()) continue;
+            if(world.getBlockState(entry.getKey()).isOf(Blocks.AIR)
+                    || world.getBlockState(entry.getKey()).getBlock()!=block.original().getBlock()) {
+                world.setBlockState(entry.getKey(),block.original(),3);
+            } else {
+                world.setBlockState(entry.getKey(),block.original(),3);
+            }
+            it.remove();
+            world.spawnParticles(ParticleTypes.REVERSE_PORTAL,entry.getKey().getX()+.5,
+                    entry.getKey().getY()+.5,entry.getKey().getZ()+.5,8,.15,.2,.15,.02);
         }
     }
 
