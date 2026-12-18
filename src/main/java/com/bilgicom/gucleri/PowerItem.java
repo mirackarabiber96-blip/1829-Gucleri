@@ -273,6 +273,7 @@ public final class PowerItem extends Item {
                     || state.isOf(Blocks.END_PORTAL_FRAME) || state.isOf(Blocks.NETHER_PORTAL)) continue;
             net.minecraft.block.Block replacement = pool[world.getRandom().nextInt(pool.length)];
             if (replacement == state.getBlock()) replacement = pool[(world.getRandom().nextInt(pool.length - 1) + 1) % pool.length];
+            PowerCompanions.markTemporaryMatterBlock(world,pos,state);
             world.setBlockState(pos, replacement.getDefaultState(), 3);
             changed++;
         }
