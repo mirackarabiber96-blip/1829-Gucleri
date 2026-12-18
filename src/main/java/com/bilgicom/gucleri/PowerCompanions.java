@@ -901,6 +901,19 @@ public final class PowerCompanions {
         return true;
     }
 
+    private static void removeBorrowedStack(PlayerEntity owner, ItemStack borrowed) {
+        int remaining = borrowed.getCount();
+        for (int slot = 0; slot < owner.getInventory().size() && remaining > 0; slot++) {
+            ItemStack stack = owner.getInventory().getStack(slot);
+            if (stack.isEmpty() || !ItemStack.areItemsAndComponentsEqual(stack, borrowed)) continue;
+            int take = Math.min(remaining, stack.getCount());
+            stack.decrement(take);
+            remaining -= take;
+            if (stack.isEmpty()) owner.getInventory().setStack(slot, ItemStack.EMPTY);
+        }
+        owner.getInventory().markDirty();
+    }
+
     private static void tickStolenItems(ServerWorld world) {
         Iterator<Map.Entry<UUID,StolenItem>> it = STOLEN_ITEMS.entrySet().iterator();
         while (it.hasNext()) {
@@ -909,6 +922,10 @@ public final class PowerCompanions {
             if (!world.getRegistryKey().equals(stolen.dimension()) || world.getTime() < stolen.dueTick()) continue;
             Entity found = world.getEntity(stolen.target());
             ItemStack returning = stolen.stack().copy();
+            PlayerEntity owner = world.getPlayerByUuid(entry.getKey());
+            // Remove the borrowed copy from the user's inventory before returning the original.
+            // If the user consumed or dropped it, the saved original is still returned exactly once.
+            if (owner != null) removeBorrowedStack(owner, stolen.stack());
             if (found instanceof LivingEntity target && target.isAlive()
                     && target.getStackInHand(stolen.hand()).isEmpty()) {
                 target.setStackInHand(stolen.hand(), returning);
@@ -919,8 +936,7 @@ public final class PowerCompanions {
                 dropped.setPickupDelay(10);
                 world.spawnEntity(dropped);
             }
-            PlayerEntity owner = world.getPlayerByUuid(entry.getKey());
-            if (owner != null) owner.sendMessage(Text.literal("§d[BOYUT] §fÇalınan eşya asıl konumuna geri döndü."), false);
+            if (owner != null) owner.sendMessage(Text.literal("§d[BOYUT] §fÇalınan eşya asıl sahibine geri döndü."), false);
             it.remove();
         }
     }
