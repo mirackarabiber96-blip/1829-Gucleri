@@ -53,7 +53,7 @@ public final class PowerCompanions {
     private static final Map<UUID,AnchorTask> ANCHORS=new HashMap<>();
     private record DelayedTask(UUID target,long dueTick) {}
     private static final Map<UUID,DelayedTask> DELAYED=new HashMap<>();
-    private record LagTrap(Vec3d center,int ticks) {}
+    private record LagTrap(ServerWorld world,Vec3d center,int ticks) {}
     private static final Map<UUID,LagTrap> LAG_TRAPS=new HashMap<>();
     private static final Set<UUID> DAMAGE_CHAIN_ARMED=new HashSet<>();
     private static final Set<UUID> DAMAGE_CHAIN_GUARD=new HashSet<>();
@@ -1027,7 +1027,7 @@ public final class PowerCompanions {
 
     public static boolean startLagTrap(World world, PlayerEntity owner) {
         if (world.isClient || !(world instanceof ServerWorld sw)) return false;
-        LAG_TRAPS.put(owner.getUuid(), new LagTrap(owner.getPos(), 100));
+        LAG_TRAPS.put(owner.getUuid(), new LagTrap(sw,owner.getPos(),100));
         owner.sendMessage(Text.literal("§d[GLITCH] §f4×4 gecikme alanı etkinleştirildi."), false);
         sw.spawnParticles(ParticleTypes.REVERSE_PORTAL, owner.getX(), owner.getY()+.15, owner.getZ(),
                 90, 2.0, .15, 2.0, .025);
@@ -1040,9 +1040,10 @@ public final class PowerCompanions {
         Iterator<Map.Entry<UUID,LagTrap>> it = LAG_TRAPS.entrySet().iterator();
         while (it.hasNext()) {
             var entry = it.next();
+            LagTrap trap = entry.getValue();
+            if(trap.world()!=world) continue;
             PlayerEntity owner = world.getPlayerByUuid(entry.getKey());
             if (owner == null || !owner.isAlive()) { it.remove(); continue; }
-            LagTrap trap = entry.getValue();
             Vec3d c = trap.center();
             // A 4x4 horizontal field, extending two blocks vertically.
             var area = new net.minecraft.util.math.Box(c.x-2, c.y-1, c.z-2, c.x+2, c.y+2, c.z+2);
@@ -1071,7 +1072,7 @@ public final class PowerCompanions {
                 world.spawnParticles(ParticleTypes.REVERSE_PORTAL,c.x,c.y+.8,c.z,45,.8,.7,.8,.04);
                 it.remove();
             } else {
-                entry.setValue(new LagTrap(trap.center(),trap.ticks()-1));
+                entry.setValue(new LagTrap(world,trap.center(),trap.ticks()-1));
             }
         }
     }
