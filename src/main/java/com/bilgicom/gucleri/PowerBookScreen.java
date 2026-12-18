@@ -80,7 +80,7 @@ public final class PowerBookScreen extends Screen {
 
     private int page = 0;
 
-    public PowerBookScreen() { super(Text.literal("1829 Güç Kitabı V0.3.0")); }
+    public PowerBookScreen() { super(Text.literal("1829 Güç Kitabı V0.4.0")); }
 
     private static ItemStack powerStack(int index) {
         PowerItem.Power[] powers = PowerItem.Power.values();
@@ -164,80 +164,93 @@ public final class PowerBookScreen extends Screen {
         };
     }
 
-    private void drawWrapped(DrawContext context, String value, int x, int y, int width, int color, int maxLines) {
-        int lineY = y;
-        int count = 0;
-        for (OrderedText line : this.textRenderer.wrapLines(Text.literal(value), width)) {
-            if (count++ >= maxLines) break;
-            context.drawTextWithShadow(this.textRenderer, line, x, lineY, color);
-            lineY += 10;
+    private int drawWrapped(DrawContext context,String value,int x,int y,int width,int color,int maxLines) {
+        int lineY=y;
+        int count=0;
+        for(OrderedText line:this.textRenderer.wrapLines(Text.literal(value),width)) {
+            if(count>=maxLines) break;
+            context.drawTextWithShadow(this.textRenderer,line,x,lineY,color);
+            lineY+=10;
+            count++;
         }
+        return count;
     }
 
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        context.fill(0, 0, this.width, this.height, 0xF0080414);
-        int w = Math.min(620, this.width - 12);
-        int h = Math.min(400, this.height - 12);
-        int left = (this.width - w) / 2, top = (this.height - h) / 2;
-        int right = left + w, bottom = top + h;
-        context.fill(left, top, right, bottom, 0xF010071E);
-        context.fill(left + 3, top + 3, right - 3, bottom - 3, 0xF0251042);
-        context.fill(left + 5, top + 5, right - 5, top + 8, 0xFFB45CFF);
-        context.drawCenteredTextWithShadow(this.textRenderer, "1829 GÜÇ KİTABI • V0.3.5", this.width / 2, top + 13, 0xFFF0D7FF);
-        context.drawCenteredTextWithShadow(this.textRenderer, "Güç açıklamaları ve görselli üretim tarifleri", this.width / 2, top + 27, 0xFFCDB4F5);
+    public void render(DrawContext context,int mouseX,int mouseY,float delta) {
+        // Fully opaque layers: no transparent world showing through the book.
+        context.fill(0,0,this.width,this.height,0xFF080414);
+        int w=Math.min(720,this.width-16);
+        int h=Math.min(680,this.height-16);
+        int left=(this.width-w)/2,top=(this.height-h)/2;
+        int right=left+w,bottom=top+h;
+        context.fill(left,top,right,bottom,0xFF10071E);
+        context.fill(left+3,top+3,right-3,bottom-3,0xFF251042);
+        context.fill(left+5,top+5,right-5,top+8,0xFFB45CFF);
+        context.drawCenteredTextWithShadow(this.textRenderer,"1829 GÜÇ KİTABI • V0.4.0",this.width/2,top+13,0xFFFFE5FF);
+        context.drawCenteredTextWithShadow(this.textRenderer,"Tüm güçler • açıklamalar • üretim tarifleri",this.width/2,top+27,0xFFE0C8FF);
 
-        int cardW = (w - 34) / 2;
-        int cardH = (h - 78) / 2;
-        for (int i = 0; i < 4; i++) {
-            int index = page * 4 + i;
-            if (index >= POWERS.length) break;
-            int col = i % 2, row = i / 2;
-            int x = left + 10 + col * (cardW + 8);
-            int y = top + 43 + row * (cardH + 6);
-            context.fill(x, y, x + cardW, y + cardH, 0xCC160B2C);
-            context.fill(x, y, x + cardW, y + 2, 0xFF8F3DCE);
-            ItemStack power = powerStack(index);
-            context.drawItem(power, x + 7, y + 7);
-            String[] p = POWERS[index];
-            context.drawTextWithShadow(this.textRenderer, (index + 1) + ". " + p[0], x + 29, y + 10, 0xFFFFD7FF);
-            drawWrapped(context, p[1], x + 7, y + 32, cardW - 14, 0xFFF0E7FF, 5);
-            context.drawTextWithShadow(this.textRenderer, "Bekleme: " + (PowerItem.Power.values()[index].cooldown / 20) + " sn", x + 7, y + cardH - 42, 0xFFC9A9FF);
-            context.drawTextWithShadow(this.textRenderer, "Üretim:", x + 7, y + cardH - 26, 0xFFB6E9FF);
-            String[] recipe = recipe(index);
-            for (int j = 0; j < recipe.length; j++) {
-                ItemStack item = ingredient(recipe[j]);
-                int itemX = x + 57 + j * 22;
-                int itemY = y + cardH - 31;
-                context.drawItem(item, itemX, itemY);
-                if (mouseX >= itemX && mouseX < itemX + 16 && mouseY >= itemY && mouseY < itemY + 16) {
-                    context.drawItemTooltip(this.textRenderer, item, mouseX, mouseY);
+        boolean horizontal=this.width>=600;
+        int cardsPerRow=horizontal?2:1;
+        int cardW=horizontal?(w-30)/2:w-20;
+        int cardH=horizontal?h-78:(h-84)/2;
+        int pages=(POWERS.length+1)/2;
+        for(int slot=0;slot<2;slot++) {
+            int index=page*2+slot;
+            if(index>=POWERS.length) break;
+            int x=horizontal?left+10+slot*(cardW+10):left+10;
+            int y=horizontal?top+43:top+43+slot*(cardH+6);
+            context.fill(x,y,x+cardW,y+cardH,0xFF160B2C);
+            context.fill(x,y,x+cardW,y+3,0xFF9E48E8);
+            context.fill(x,y+3,x+2,y+cardH,0xFF5A2A91);
+            ItemStack power=powerStack(index);
+            context.drawItem(power,x+9,y+8);
+            String[] data=POWERS[index];
+            context.drawTextWithShadow(this.textRenderer,(index+1)+". "+data[0],x+31,y+11,0xFFFFDFFF);
+
+            int descriptionWidth=cardW-18;
+            int maxLines=Math.max(3,(cardH-91)/10);
+            drawWrapped(context,data[1],x+9,y+34,descriptionWidth,0xFFF4E9FF,maxLines);
+
+            context.drawTextWithShadow(this.textRenderer,
+                    "Bekleme: "+(PowerItem.Power.values()[index].cooldown/20)+" sn",
+                    x+9,y+cardH-45,0xFFD5B8FF);
+            context.drawTextWithShadow(this.textRenderer,"Üretim:",x+9,y+cardH-28,0xFFBDEAFF);
+            String[] ingredients=recipe(index);
+            for(int j=0;j<ingredients.length;j++) {
+                ItemStack item=ingredient(ingredients[j]);
+                int itemX=x+62+j*24;
+                int itemY=y+cardH-34;
+                context.drawItem(item,itemX,itemY);
+                if(mouseX>=itemX&&mouseX<itemX+16&&mouseY>=itemY&&mouseY<itemY+16) {
+                    context.drawItemTooltip(this.textRenderer,item,mouseX,mouseY);
                 }
             }
         }
-        int pages = (POWERS.length + 3) / 4;
-        context.drawCenteredTextWithShadow(this.textRenderer, "◀ Önceki", left + 52, bottom - 18, 0xFFE9CCFF);
-        context.drawCenteredTextWithShadow(this.textRenderer, "Sayfa " + (page + 1) + " / " + pages, this.width / 2, bottom - 18, 0xFFE9CCFF);
-        context.drawCenteredTextWithShadow(this.textRenderer, "Sonraki ▶", right - 52, bottom - 18, 0xFFE9CCFF);
-        super.render(context, mouseX, mouseY, delta);
+
+        context.fill(left+8,bottom-27,right-8,bottom-5,0xFF1D0D35);
+        context.drawCenteredTextWithShadow(this.textRenderer,"◀ Önceki",left+58,bottom-19,0xFFEEDCFF);
+        context.drawCenteredTextWithShadow(this.textRenderer,"Sayfa "+(page+1)+" / "+pages,this.width/2,bottom-19,0xFFFFEFFF);
+        context.drawCenteredTextWithShadow(this.textRenderer,"Sonraki ▶",right-58,bottom-19,0xFFEEDCFF);
+        super.render(context,mouseX,mouseY,delta);
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0) {
-            int w = Math.min(620, this.width - 12), h = Math.min(400, this.height - 12);
-            int left = (this.width - w) / 2, right = left + w, bottom = (this.height + h) / 2;
-            int pages = (POWERS.length + 3) / 4;
-            if (mouseY >= bottom - 28 && mouseY <= bottom && mouseX < left + 110) {
-                page = Math.max(0, page - 1);
+    public boolean mouseClicked(double mouseX,double mouseY,int button) {
+        if(button==0) {
+            int w=Math.min(720,this.width-16),h=Math.min(680,this.height-16);
+            int left=(this.width-w)/2,right=left+w,bottom=(this.height+h)/2;
+            int pages=(POWERS.length+1)/2;
+            if(mouseY>=bottom-30&&mouseY<=bottom&&mouseX<left+125) {
+                page=Math.max(0,page-1);
                 return true;
             }
-            if (mouseY >= bottom - 28 && mouseY <= bottom && mouseX > right - 110) {
-                page = Math.min(pages - 1, page + 1);
+            if(mouseY>=bottom-30&&mouseY<=bottom&&mouseX>right-125) {
+                page=Math.min(pages-1,page+1);
                 return true;
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(mouseX,mouseY,button);
     }
 
     @Override public boolean shouldPause(){return false;}
