@@ -403,23 +403,38 @@ public final class PowerItem extends Item {
     }
 
     private boolean riftWalk(World world, net.minecraft.entity.player.PlayerEntity user) {
-        Vec3d look=user.getRotationVector().normalize();
-        double distance=0;
-        for(double step=1;step<=12;step+=.5){
-            BlockPos feet=BlockPos.ofFloored(user.getX()+look.x*step,user.getY()+look.y*step,user.getZ()+look.z*step);
-            if(!safeSpace(world,feet))break;
-            distance=step;
+        Vec3d look=user.getRotationVector();
+        Vec3d horizontal=new Vec3d(look.x,0,look.z).normalize();
+        if(horizontal.lengthSquared()<.001)return false;
+        BlockPos destination=null;
+        // Search from far to near for a safe landing spot; do not let a steep
+        // camera angle force the destination into the ground or the sky.
+        for(int distance=12;distance>=2&&destination==null;distance--){
+            for(int dy=2;dy>=-3;dy--){
+                BlockPos feet=BlockPos.ofFloored(user.getX()+horizontal.x*distance,
+                        user.getY()+dy,user.getZ()+horizontal.z*distance);
+                if(safeSpace(world,feet)){destination=feet;break;}
+            }
         }
-        if(distance<2)return false;
-        double x=user.getX()+look.x*distance,y=user.getY()+look.y*distance,z=user.getZ()+look.z*distance;
+        if(destination==null){
+            user.sendMessage(net.minecraft.text.Text.literal("§cYarık için güvenli bir çıkış noktası bulunamadı."),true);
+            return false;
+        }
+        double x=destination.getX()+.5,y=destination.getY(),z=destination.getZ()+.5;
+        Vec3d origin=user.getPos();
         user.requestTeleport(x,y,z);
-        particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,x,y+1,z,50);
-        world.playSound(null,BlockPos.ofFloored(x,y,z),net.minecraft.sound.SoundEvents.BLOCK_END_PORTAL_SPAWN,
+        user.setVelocity(Vec3d.ZERO);
+        user.velocityModified=true;
+        user.fallDistance=0;
+        particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,origin.x,origin.y+1,origin.z,45);
+        particles(world,net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,x,y+1,z,55);
+        world.playSound(null,destination,net.minecraft.sound.SoundEvents.BLOCK_END_PORTAL_SPAWN,
                 net.minecraft.sound.SoundCategory.PLAYERS,1.2F,.7F);
         for(Entity e:world.getOtherEntities(user,new Box(x-2,y-1,z-2,x+2,y+3,z+2),
                 q->q instanceof LivingEntity living && living.isAlive())){
             damage(world,e,world.getDamageSources().magic(),6);
             e.addVelocity(0,.45,0);
+            e.velocityModified=true;
         }
         return true;
     }
