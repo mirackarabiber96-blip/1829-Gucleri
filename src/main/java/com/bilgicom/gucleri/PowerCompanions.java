@@ -77,6 +77,8 @@ public final class PowerCompanions {
     private record GlitchTrap(ServerWorld world, BlockPos pos, UUID owner, int ticks) {}
     private static final Map<UUID, GlitchTrap> GLITCH_TRAPS = new HashMap<>();
     private record FrozenTask(ServerWorld world,int ticks) {}
+    private record MassEchoTask(ServerWorld world,Vec3d direction,int ticks) {}
+    private static final Map<UUID,MassEchoTask> MASS_ECHOES=new HashMap<>();
     private static final Map<UUID,FrozenTask> FROZEN_ENTITIES=new HashMap<>();
     private record PurpleMirrorTask(ServerWorld world,int ticks) {}
     private static final Map<UUID,PurpleMirrorTask> PURPLE_MIRRORS=new HashMap<>();
@@ -261,6 +263,7 @@ public final class PowerCompanions {
         tickSwapBacks(world);
         tickGlitchTraps(world);
         tickFrozenEntities(world);
+        tickMassEchoes(world);
         tickPurpleMirrors(world);
         tickFreeLess(world);
         tickLagTraps(world);
@@ -478,6 +481,45 @@ public final class PowerCompanions {
     }
 
 
+
+    public static boolean startMassEcho(World world,PlayerEntity owner) {
+        if(world.isClient || !(world instanceof ServerWorld sw)) return false;
+        int affected=0;
+        for(Entity entity:sw.getOtherEntities(owner,owner.getBoundingBox().expand(8.0),
+                e->e instanceof LivingEntity living && living.isAlive() && e!=owner)) {
+            Vec3d direction=entity.getPos().subtract(owner.getPos()).normalize();
+            if(direction.lengthSquared()<.001) direction=owner.getRotationVector().multiply(-1,0,-1).normalize();
+            MASS_ECHOES.put(entity.getUuid(),new MassEchoTask(sw,direction,8));
+            affected++;
+        }
+        if(affected==0) {
+            owner.sendMessage(Text.literal("§cKütle Yankısı için yakınında canlı yok."),true);
+            return false;
+        }
+        sw.spawnParticles(ParticleTypes.EXPLOSION,owner.getX(),owner.getY()+.8,owner.getZ(),3,.5,.5,.5,.04);
+        sw.spawnParticles(ParticleTypes.REVERSE_PORTAL,owner.getX(),owner.getY()+.8,owner.getZ(),90,1.2,.8,1.2,.08);
+        sw.playSound(null,owner.getBlockPos(),SoundEvents.ENTITY_GENERIC_EXPLODE.value(),
+                SoundCategory.PLAYERS,1.0F,.75F);
+        owner.sendMessage(Text.literal("§5[KÜTLE YANKISI] §f"+affected+" canlı geri savruluyor!"),true);
+        return true;
+    }
+
+    private static void tickMassEchoes(ServerWorld world) {
+        Iterator<Map.Entry<UUID,MassEchoTask>> it=MASS_ECHOES.entrySet().iterator();
+        while(it.hasNext()) {
+            var entry=it.next();
+            MassEchoTask task=entry.getValue();
+            if(task.world()!=world) continue;
+            Entity entity=world.getEntity(entry.getKey());
+            if(!(entity instanceof LivingEntity living) || !living.isAlive()) { it.remove(); continue; }
+            living.setVelocity(task.direction().x*1.35,.62,task.direction().z*1.35);
+            living.velocityModified=true;
+            if(world.getTime()%2==0) world.spawnParticles(ParticleTypes.ELECTRIC_SPARK,
+                    living.getX(),living.getY()+.6,living.getZ(),5,.2,.25,.2,.025);
+            if(task.ticks()<=1) it.remove();
+            else entry.setValue(new MassEchoTask(world,task.direction(),task.ticks()-1));
+        }
+    }
 
     private static void tickFrozenEntities(ServerWorld world) {
         Iterator<Map.Entry<UUID,FrozenTask>> it=FROZEN_ENTITIES.entrySet().iterator();
