@@ -49,6 +49,17 @@ public final class PowerItem extends Item {
 
     private final Power power;
 
+    public static void halveActiveCooldowns(net.minecraft.entity.player.PlayerEntity player) {
+        for(int slot=0;slot<player.getInventory().size();slot++) {
+            ItemStack stack=player.getInventory().getStack(slot);
+            if(stack.isEmpty() || !(stack.getItem() instanceof PowerItem powerItem)) continue;
+            float progress=player.getItemCooldownManager().getCooldownProgress(stack,0.0F);
+            if(progress>=1.0F) continue;
+            int remaining=Math.max(1,Math.round((1.0F-progress)*powerItem.power.cooldown));
+            player.getItemCooldownManager().set(stack,Math.max(1,remaining/2));
+        }
+    }
+
     public PowerItem(Settings settings, Power power) {
         super(settings);
         this.power = power;
