@@ -350,7 +350,7 @@ public final class PowerCompanions {
 
     private static void tickMiniCopies(ServerWorld world) {
         net.minecraft.util.math.Box loadedWorld = new net.minecraft.util.math.Box(
-                -3.0E7, world.getBottomY(), -3.0E7, 3.0E7, world.getTopY(), 3.0E7);
+                -3.0E7, world.getBottomY(), -3.0E7, 3.0E7, world.getBottomY()+world.getHeight(), 3.0E7);
         for (CopyCloneEntity copy : world.getEntitiesByClass(CopyCloneEntity.class, loadedWorld,
                 e -> e.getCommandTags().contains(MINI_COPY_TAG))) {
             String ownerTag=copy.getCommandTags().stream()
@@ -523,7 +523,7 @@ public final class PowerCompanions {
             owner.sendMessage(Text.literal("§cBoşluk Dalgası için yakınında canlı yok."),true);
             return false;
         }
-        sw.spawnParticles(ParticleTypes.SONIC_BOOM,owner.getX(),owner.getY()+1,owner.getZ(),1);
+        sw.spawnParticles(ParticleTypes.SONIC_BOOM,owner.getX(),owner.getY()+1,owner.getZ(),1,0,0,0,0);
         sw.spawnParticles(ParticleTypes.REVERSE_PORTAL,owner.getX(),owner.getY()+.8,owner.getZ(),100,1.2,.8,1.2,.09);
         sw.playSound(null,owner.getBlockPos(),SoundEvents.ENTITY_GENERIC_EXPLODE.value(),
                 SoundCategory.PLAYERS,1.0F,.65F);
