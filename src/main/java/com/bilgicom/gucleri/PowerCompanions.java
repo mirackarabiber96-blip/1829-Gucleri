@@ -59,7 +59,7 @@ public final class PowerCompanions {
     private static final Set<UUID> DAMAGE_CHAIN_GUARD=new HashSet<>();
     private record StolenItem(UUID target, ItemStack stack, Hand hand, BlockPos returnPos, long dueTick, RegistryKey<World> dimension) {}
     private static final Map<UUID,StolenItem> STOLEN_ITEMS=new HashMap<>();
-    private record GlitchGate(ServerWorld world, List<SavedBlock> blocks, Vec3d center, int ticks, Set<UUID> touched) {}
+    private record GlitchGate(ServerWorld world, List<SavedBlock> blocks, Vec3d center, int ticks, Set<UUID> touched, Vec3d destination) {}
     private static final Map<UUID,GlitchGate> GLITCH_GATES=new HashMap<>();
     private record PrisonTask(ServerWorld world, List<SavedBlock> blocks, BlockPos center, int ticks, UUID owner) {}
     private static final Map<UUID,PrisonTask> DATA_PRISONS=new HashMap<>();
@@ -899,7 +899,7 @@ public final class PowerCompanions {
             owner.sendMessage(Text.literal("§cBurada portal açılacak uygun alan yok."), true);
             return false;
         }
-        GLITCH_GATES.put(owner.getUuid(), new GlitchGate(sw, saved, center, 100, new HashSet<>()));
+        GLITCH_GATES.put(owner.getUuid(), new GlitchGate(sw,saved,center,100,new HashSet<>(),null));
         owner.sendMessage(Text.literal("§d[GLITCH] §fGlitch Kapısı açıldı! Dokunan canlı rastgele bir güvenli noktaya gönderilecek."), false);
         sw.spawnParticles(ParticleTypes.REVERSE_PORTAL, center.x, center.y+1, center.z, 65, .8, 1.0, .5, .08);
         sw.playSound(null, base, SoundEvents.BLOCK_PORTAL_TRIGGER, SoundCategory.PLAYERS, .9F, .8F);
@@ -921,24 +921,25 @@ public final class PowerCompanions {
                 iterator.remove();
                 continue;
             }
+            Vec3d sharedDestination=gate.destination();
             for (SavedBlock block : gate.blocks()) {
                 var box = new net.minecraft.util.math.Box(block.pos());
                 for (Entity entity : world.getOtherEntities(null, box,
                         e -> e.isAlive() && !gate.touched().contains(e.getUuid()))) {
-                    gate.touched().add(entity.getUuid());
-                    Vec3d destination = findRandomSafeGateDestination(world, entity);
-                    if (destination != null) {
-                        entity.requestTeleport(destination.x, destination.y, destination.z);
-                        if (entity instanceof ServerPlayerEntity player)
-                            player.sendMessage(Text.literal("§d[GLITCH] §fKapı seni rastgele bir konuma gönderdi."), true);
-                        world.spawnParticles(ParticleTypes.REVERSE_PORTAL, destination.x, destination.y+1, destination.z, 30, .4, .7, .4, .06);
-                        world.playSound(null, BlockPos.ofFloored(destination), SoundEvents.ENTITY_ENDERMAN_TELEPORT,
-                                SoundCategory.PLAYERS, .8F, .9F);
+                    if(sharedDestination==null) sharedDestination=findRandomSafeGateDestination(world,entity);
+                    if(sharedDestination!=null) {
+                        gate.touched().add(entity.getUuid());
+                        entity.requestTeleport(sharedDestination.x,sharedDestination.y,sharedDestination.z);
+                        if(entity instanceof ServerPlayerEntity player)
+                            player.sendMessage(Text.literal("§d[GLITCH] §fKapıdaki ortak konuma gönderildin."),true);
+                        world.spawnParticles(ParticleTypes.REVERSE_PORTAL,sharedDestination.x,sharedDestination.y+1,sharedDestination.z,30,.4,.7,.4,.06);
+                        world.playSound(null,BlockPos.ofFloored(sharedDestination),SoundEvents.ENTITY_ENDERMAN_TELEPORT,
+                                SoundCategory.PLAYERS,.8F,.9F);
                     }
                 }
             }
-            world.spawnParticles(ParticleTypes.END_ROD, gate.center().x, gate.center().y+1, gate.center().z, 2, .35, .55, .25, .01);
-            entry.setValue(new GlitchGate(world, gate.blocks(), gate.center(), gate.ticks()-1, gate.touched()));
+            world.spawnParticles(ParticleTypes.END_ROD,gate.center().x,gate.center().y+1,gate.center().z,2,.35,.55,.25,.01);
+            entry.setValue(new GlitchGate(world,gate.blocks(),gate.center(),gate.ticks()-1,gate.touched(),sharedDestination));
         }
     }
 
