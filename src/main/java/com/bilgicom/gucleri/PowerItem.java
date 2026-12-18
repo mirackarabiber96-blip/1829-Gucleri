@@ -119,7 +119,7 @@ public final class PowerItem extends Item {
             case KOPYA_SANDIK -> copyChest(world, user);
             case SONSUZ_BASAMAK -> PowerCompanions.startInfiniteStairs(world, user);
             case GERCEKLIK_CAPASI -> PowerCompanions.startRealityAnchor(world, user);
-            case KUTLE_YANKISI -> massEcho(world,user);
+            case KUTLE_YANKISI -> PowerCompanions.startMassEcho(world,user);
             case IZ_SOKUCU -> trailBreaker(world,user);
             case BOYUT_DARBESI -> dimensionPulse(world,user);
             case PIKSEL_YAGMURU -> pixelRain(world,user);
