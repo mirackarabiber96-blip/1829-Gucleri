@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
@@ -39,6 +40,7 @@ public final class V04PowerAbilities {
     private static final Map<UUID,Freeze> FREEZES=new HashMap<>();
     private static final Map<UUID,UUID> SOUL_LINKS=new HashMap<>();
     private static final Map<UUID,Vec3d> FROZEN_VELOCITIES=new HashMap<>();
+    private static final Map<UUID,Boolean> FROZEN_AI_STATES=new HashMap<>();
 
     public static void register() {
         ServerTickEvents.END_WORLD_TICK.register(V04PowerAbilities::tick);
@@ -293,14 +295,29 @@ public final class V04PowerAbilities {
         while(freezes.hasNext()){
             var e=freezes.next();Freeze f=e.getValue();Entity raw=w.getEntity(f.owner());
             if(!(raw instanceof PlayerEntity p)||f.age()>=80){freezes.remove();continue;}
-            if(w.getTime()%2==0){
-                for(Entity entity:w.getOtherEntities(p,p.getBoundingBox().expand(7),x->x instanceof LivingEntity l && l.isAlive() && x!=p)){
-                    if(f.age()==0)FROZEN_VELOCITIES.put(entity.getUuid(),entity.getVelocity());
-                    entity.setVelocity(Vec3d.ZERO);entity.velocityModified=true;
-                    w.spawnParticles(ParticleTypes.REVERSE_PORTAL,entity.getX(),entity.getY()+.7,entity.getZ(),1,.1,.2,.1,0);
+            for(Entity entity:w.getOtherEntities(p,p.getBoundingBox().expand(7),x->x instanceof LivingEntity l && l.isAlive() && x!=p)){
+                if(!FROZEN_VELOCITIES.containsKey(entity.getUuid())){
+                    FROZEN_VELOCITIES.put(entity.getUuid(),entity.getVelocity());
+                    if(entity instanceof MobEntity mob){FROZEN_AI_STATES.put(entity.getUuid(),mob.isAiDisabled());mob.setAiDisabled(true);}
                 }
+                entity.setVelocity(Vec3d.ZERO);entity.velocityModified=true;
+                if(entity instanceof PlayerEntity frozenPlayer){
+                    frozenPlayer.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,5,255,false,false,true));
+                    frozenPlayer.addStatusEffect(new StatusEffectInstance(StatusEffects.JUMP_BOOST,5,250,false,false,true));
+                }
+                if(w.getTime()%4==0)w.spawnParticles(ParticleTypes.REVERSE_PORTAL,entity.getX(),entity.getY()+.7,entity.getZ(),2,.1,.2,.1,0);
             }
-            if(f.age()==79){for(var frozen:FROZEN_VELOCITIES.entrySet()){Entity entity=w.getEntity(frozen.getKey());if(entity!=null){entity.setVelocity(frozen.getValue());entity.velocityModified=true;}}FROZEN_VELOCITIES.clear();}
+            if(f.age()>=79){
+                for(var frozen:FROZEN_VELOCITIES.entrySet()){
+                    Entity entity=w.getEntity(frozen.getKey());
+                    if(entity!=null){
+                        entity.setVelocity(frozen.getValue());entity.velocityModified=true;
+                        if(entity instanceof MobEntity mob)mob.setAiDisabled(FROZEN_AI_STATES.getOrDefault(entity.getUuid(),false));
+                        if(entity instanceof PlayerEntity frozenPlayer){frozenPlayer.removeStatusEffect(StatusEffects.SLOWNESS);frozenPlayer.removeStatusEffect(StatusEffects.JUMP_BOOST);}
+                    }
+                }
+                FROZEN_VELOCITIES.clear();FROZEN_AI_STATES.clear();
+            }
             e.setValue(new Freeze(f.owner(),f.center(),f.age()+1));
         }
     }
