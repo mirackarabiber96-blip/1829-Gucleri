@@ -13,25 +13,37 @@ import net.minecraft.client.render.entity.model.EntityModelLayer;
 import net.minecraft.client.render.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Identifier;
 
-public final class CopyCloneRenderer extends MobEntityRenderer<CopyCloneEntity, LivingEntityRenderState, CopyCloneRenderer.Model> {
+public final class CopyCloneRenderer extends MobEntityRenderer<CopyCloneEntity, CopyCloneRenderer.CloneState, CopyCloneRenderer.Model> {
     public static final EntityModelLayer MODEL_LAYER = new EntityModelLayer(
             Identifier.of(GucleriMod.MOD_ID, "kopya_klon"), "main");
+
+    public static final class CloneState extends LivingEntityRenderState {
+        public boolean miniCopy;
+    }
 
     public CopyCloneRenderer(EntityRendererFactory.Context context) {
         super(context, new Model(context.getPart(MODEL_LAYER)), .35F);
     }
 
     @Override
-    public LivingEntityRenderState createRenderState() {
-        return new LivingEntityRenderState();
+    public CloneState createRenderState() {
+        return new CloneState();
     }
 
     @Override
-    public Identifier getTexture(LivingEntityRenderState state) {
-        return Identifier.of(GucleriMod.MOD_ID, "textures/entity/kopya_klon.png");
+    public void updateRenderState(CopyCloneEntity entity, CloneState state, float tickDelta) {
+        super.updateRenderState(entity, state, tickDelta);
+        state.miniCopy = entity.getCommandTags().contains("1829_mini_copy");
     }
 
-    public static final class Model extends EntityModel<LivingEntityRenderState> {
+    @Override
+    public Identifier getTexture(CloneState state) {
+        return Identifier.of(GucleriMod.MOD_ID, state.miniCopy
+                ? "textures/entity/minik_kopya.png"
+                : "textures/entity/kopya_klon.png");
+    }
+
+    public static final class Model extends EntityModel<CloneState> {
         private final ModelPart head;
         private final ModelPart leftArm;
         private final ModelPart rightArm;
@@ -56,7 +68,7 @@ public final class CopyCloneRenderer extends MobEntityRenderer<CopyCloneEntity, 
         }
 
         @Override
-        public void setAngles(LivingEntityRenderState state) {
+        public void setAngles(CloneState state) {
             head.yaw = state.yawDegrees * (float)(Math.PI/180.0);
             head.pitch = state.pitch * (float)(Math.PI/180.0);
             rightArm.pitch = (float)Math.cos(state.age * .09F) * .12F;
