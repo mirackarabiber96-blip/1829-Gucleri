@@ -76,6 +76,16 @@ public final class PowerBookScreen extends Screen {
         {"Piksel Kuklası","Baktığın canlı 15 saniye boyunca konum hareketlerini, hızını ve baktığın yönü taklit eder; aranızda mor enerji ipleri oluşur.","35 sn","String + amethyst shard + purple dye"},
         {"Boyut Yankısı","6 blok önünde yarık açar; 8 blok çevresindeki canlıları 3 saniye içine çeker, ardından patlayarak dışarı savurur. Sana etki etmez.","45 sn","Ender eye + echo shard + crying obsidian"},
         {"Minik Kopya Dalgası","5 küçük, zombi duruşlu kopya çağırır. Her biri 3 kalplidir, saldırmaz; sen bir canlıya vurunca çevresinde dolanır ve 5 saniye sonra kaybolur.","45 sn","Echo shard + rotten flesh + purple dye"},
+        {"Boyut Parçalanması","Yedi mor gerçeklik parçası hedefe sırayla çarpar ve onu geri savurur.","40 sn","Amethyst shard + prismarine shard + purple dye"},
+        {"Gölge Hükmü","İçinden çıkan mor ruh baktığın canlıya koşar; dokununca patlayıp hedefe hasar verir.","35 sn","Soul sand + echo shard + purple dye"},
+        {"Ruh Zinciri","Baktığın canlıyla ruh bağı kurar; ona verdiğin hasarın yarısı diğer bağlı hedefe yansır.","45 sn","Echo shard + soul sand + amethyst shard"},
+        {"Gök Kapsülü","Hedefi mor cam kapsüle alır; 2 saniye sonra patlar, hasarsız şekilde çok yükseğe çıkarır ve kör eder. 3 saniye sonra geri getirir.","70 sn","Purple stained glass + levitation potion + ender pearl"},
+        {"Hata Kristali","Önüne tuzak kristali bırakır. Yaklaşan ilk canlı boğulmadan mor mini kapsüle alınır; 2 saniye sonra kapsül parlar.","50 sn","Amethyst cluster + purple stained glass + sculk sensor"},
+        {"Hiçlik Elleri","Sağında ve solunda iki mor el belirir; sana saldıran canlıları yakalayıp fırlatır. 3 saniye sürer.","45 sn","Soul soil + phantom membrane + amethyst shard"},
+        {"Varlık Silinişi","Baktığın canlı 3 saniyeliğine mor piksellere dönüşerek kaybolur, sonra geri belirir.","40 sn","Dragon breath + echo shard + purple dye"},
+        {"Zaman Çatlağı","Yakınındaki düşmanları 4 saniye dondurur; sen hareket etmeye devam edersin.","60 sn","Clock + amethyst shard + sculk sensor"},
+        {"Ters Evren","Baktığın canlının hareketini ve yönünü tersine çevirir.","35 sn","Ender pearl + warped fungus + purple dye"},
+        {"Hata Yankısı","Hedefin arkasında gecikmeli bir yankı patlaması oluşturur ve onu havaya savurur.","45 sn","Echo shard + fire charge + amethyst shard"},
     };
 
     private int page = 0;
