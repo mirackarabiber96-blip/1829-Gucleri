@@ -170,6 +170,16 @@ public final class PowerBookScreen extends Screen {
             case 62 -> new String[]{"string","amethyst_shard","purple_dye"};
             case 63 -> new String[]{"ender_eye","echo_shard","crying_obsidian"};
             case 64 -> new String[]{"echo_shard","rotten_flesh","purple_dye"};
+            case 65 -> new String[]{"amethyst_shard","prismarine_shard","purple_dye"};
+            case 66 -> new String[]{"soul_sand","echo_shard","purple_dye"};
+            case 67 -> new String[]{"echo_shard","soul_sand","amethyst_shard"};
+            case 68 -> new String[]{"purple_stained_glass","ender_pearl","amethyst_shard"};
+            case 69 -> new String[]{"amethyst_cluster","purple_stained_glass","sculk_sensor"};
+            case 70 -> new String[]{"soul_soil","phantom_membrane","amethyst_shard"};
+            case 71 -> new String[]{"dragon_breath","echo_shard","purple_dye"};
+            case 72 -> new String[]{"clock","amethyst_shard","sculk_sensor"};
+            case 73 -> new String[]{"ender_pearl","warped_fungus","purple_dye"};
+            case 74 -> new String[]{"echo_shard","fire_charge","amethyst_shard"};
             default -> new String[]{"amethyst_shard","purple_dye","ender_pearl"};
         };
     }
