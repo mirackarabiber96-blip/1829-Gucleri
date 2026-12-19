@@ -198,60 +198,75 @@ public final class PowerBookScreen extends Screen {
 
     @Override
     public void render(DrawContext context,int mouseX,int mouseY,float delta) {
-        // Fully opaque layers: no transparent world showing through the book.
-        context.fill(0,0,this.width,this.height,0xFF080414);
-        int w=Math.min(720,this.width-16);
-        int h=Math.min(680,this.height-16);
+        // Mor güç kitabı: iki sayfalı, kitap hissi veren özel arayüz.
+        context.fill(0,0,this.width,this.height,0xE9080412);
+        int w=Math.min(760,this.width-20);
+        int h=Math.min(650,this.height-20);
         int left=(this.width-w)/2,top=(this.height-h)/2;
         int right=left+w,bottom=top+h;
-        context.fill(left,top,right,bottom,0xFF10071E);
-        context.fill(left+3,top+3,right-3,bottom-3,0xFF251042);
-        context.fill(left+5,top+5,right-5,top+8,0xFFB45CFF);
-        context.drawCenteredTextWithShadow(this.textRenderer,"1829 GÜÇ KİTABI • V0.4.0",this.width/2,top+13,0xFFFFE5FF);
-        context.drawCenteredTextWithShadow(this.textRenderer,"Tüm güçler • açıklamalar • üretim tarifleri",this.width/2,top+27,0xFFE0C8FF);
 
-        boolean horizontal=this.width>=600;
-        int cardsPerRow=horizontal?2:1;
-        int cardW=horizontal?(w-30)/2:w-20;
-        int cardH=horizontal?h-78:(h-84)/2;
+        // Dış kapak ve sayfa kenarları
+        context.fill(left-5,top-5,right+5,bottom+5,0xFF160626);
+        context.fill(left-2,top-2,right+2,bottom+2,0xFF6F35A8);
+        context.fill(left,top,right,bottom,0xFF211039);
+        context.fill(left+4,top+4,right-4,bottom-4,0xFF321653);
+        context.fill(left+8,top+8,right-8,bottom-8,0xFF170B29);
+
+        // İki sayfanın yüzeyi ve ortadaki cilt çizgisi
+        int pageTop=top+43, pageBottom=bottom-38;
+        int mid=this.width/2;
+        context.fill(left+10,pageTop,mid-3,pageBottom,0xFFE7D8F5);
+        context.fill(mid+3,pageTop,right-10,pageBottom,0xFFE7D8F5);
+        context.fill(mid-3,pageTop,mid+3,pageBottom,0xFF4C2378);
+        context.fill(mid-1,pageTop,mid+1,pageBottom,0xFF9B5DCE);
+        context.fill(left+10,pageTop,left+13,pageBottom,0xFFB98AE0);
+        context.fill(right-13,pageTop,right-10,pageBottom,0xFFB98AE0);
+
+        context.drawCenteredTextWithShadow(this.textRenderer,"1829 • MOR GÜÇLER KİTABI",this.width/2,top+13,0xFFFFE8FF);
+        context.drawCenteredTextWithShadow(this.textRenderer,"GÜÇ ARŞİVİ",this.width/2,top+27,0xFFD9B5FF);
+
         int pages=(POWERS.length+1)/2;
         for(int slot=0;slot<2;slot++) {
             int index=page*2+slot;
-            if(index>=POWERS.length) break;
-            int x=horizontal?left+10+slot*(cardW+10):left+10;
-            int y=horizontal?top+43:top+43+slot*(cardH+6);
-            context.fill(x,y,x+cardW,y+cardH,0xFF160B2C);
-            context.fill(x,y,x+cardW,y+3,0xFF9E48E8);
-            context.fill(x,y+3,x+2,y+cardH,0xFF5A2A91);
-            ItemStack power=powerStack(index);
-            context.drawItem(power,x+9,y+8);
+            if(index>=POWERS.length) continue;
+            int x=slot==0?left+20:mid+13;
+            int cardW=(w-38)/2;
+            int y=pageTop+10;
             String[] data=POWERS[index];
-            context.drawTextWithShadow(this.textRenderer,(index+1)+". "+data[0],x+31,y+11,0xFFFFDFFF);
 
-            int descriptionWidth=cardW-18;
-            int maxLines=Math.max(3,(cardH-91)/10);
-            drawWrapped(context,data[1],x+9,y+34,descriptionWidth,0xFFF4E9FF,maxLines);
+            context.drawTextWithShadow(this.textRenderer,(index+1)+". "+data[0],x+7,y+7,0xFF57218A);
+            ItemStack power=powerStack(index);
+            context.drawItem(power,x+8,y+24);
+            context.drawTextWithShadow(this.textRenderer,"BEKLEME  "+(PowerItem.Power.values()[index].cooldown/20)+" sn",
+                    x+31,y+28,0xFF67319A);
 
-            context.drawTextWithShadow(this.textRenderer,
-                    "Bekleme: "+(PowerItem.Power.values()[index].cooldown/20)+" sn",
-                    x+9,y+cardH-45,0xFFD5B8FF);
-            context.drawTextWithShadow(this.textRenderer,"Üretim:",x+9,y+cardH-28,0xFFBDEAFF);
+            int descY=y+49;
+            int descLines=drawWrapped(context,data[1],x+7,descY,cardW-20,0xFF34204B,7);
+
+            // 3x3 crafting masası görünümü: tarif malzemeleri gerçek slotlarında çizilir.
+            int gridX=x+8;
+            int gridY=pageBottom-104;
+            context.drawTextWithShadow(this.textRenderer,"ÜRETİM TARİFİ",gridX,gridY-14,0xFF63318D);
             String[] ingredients=recipe(index);
-            for(int j=0;j<ingredients.length;j++) {
-                ItemStack item=ingredient(ingredients[j]);
-                int itemX=x+62+j*24;
-                int itemY=y+cardH-34;
-                context.drawItem(item,itemX,itemY);
-                if(mouseX>=itemX&&mouseX<itemX+16&&mouseY>=itemY&&mouseY<itemY+16) {
-                    context.drawItemTooltip(this.textRenderer,item,mouseX,mouseY);
+            for(int cell=0;cell<9;cell++) {
+                int gx=gridX+(cell%3)*23;
+                int gy=gridY+(cell/3)*23;
+                context.fill(gx,gy,gx+20,gy+20,0xFFBDA6D4);
+                context.fill(gx+1,gy+1,gx+19,gy+19,0xFFEFE6F7);
+                if(cell<ingredients.length) {
+                    ItemStack item=ingredient(ingredients[cell]);
+                    context.drawItem(item,gx+2,gy+2);
+                    if(mouseX>=gx&&mouseX<gx+20&&mouseY>=gy&&mouseY<gy+20)
+                        context.drawItemTooltip(this.textRenderer,item,mouseX,mouseY);
                 }
             }
+            context.drawTextWithShadow(this.textRenderer,"↳ "+data[3],gridX+76,gridY+8,0xFF53306F);
         }
 
-        context.fill(left+8,bottom-27,right-8,bottom-5,0xFF1D0D35);
-        context.drawCenteredTextWithShadow(this.textRenderer,"◀ Önceki",left+58,bottom-19,0xFFEEDCFF);
-        context.drawCenteredTextWithShadow(this.textRenderer,"Sayfa "+(page+1)+" / "+pages,this.width/2,bottom-19,0xFFFFEFFF);
-        context.drawCenteredTextWithShadow(this.textRenderer,"Sonraki ▶",right-58,bottom-19,0xFFEEDCFF);
+        context.fill(left+12,bottom-29,right-12,bottom-9,0xFF2B1248);
+        context.drawCenteredTextWithShadow(this.textRenderer,"◀",left+42,bottom-22,0xFFFFE7FF);
+        context.drawCenteredTextWithShadow(this.textRenderer,"SAYFA "+(page+1)+" / "+pages,this.width/2,bottom-22,0xFFFFE7FF);
+        context.drawCenteredTextWithShadow(this.textRenderer,"▶",right-42,bottom-22,0xFFFFE7FF);
         super.render(context,mouseX,mouseY,delta);
     }
 
