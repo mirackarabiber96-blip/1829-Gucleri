@@ -198,90 +198,90 @@ public final class PowerBookScreen extends Screen {
 
     @Override
     public void render(DrawContext context,int mouseX,int mouseY,float delta) {
-        // Mor güç kitabı: iki sayfalı, kitap hissi veren özel arayüz.
         context.fill(0,0,this.width,this.height,0xE9080412);
         int w=Math.min(760,this.width-20);
         int h=Math.min(650,this.height-20);
         int left=(this.width-w)/2,top=(this.height-h)/2;
         int right=left+w,bottom=top+h;
 
-        // Dış kapak ve sayfa kenarları
+        // Mor kapak ve parlayan sayfa çerçevesi
         context.fill(left-5,top-5,right+5,bottom+5,0xFF160626);
-        context.fill(left-2,top-2,right+2,bottom+2,0xFF6F35A8);
+        context.fill(left-2,top-2,right+2,bottom+2,0xFF8B4CC4);
         context.fill(left,top,right,bottom,0xFF211039);
-        context.fill(left+4,top+4,right-4,bottom-4,0xFF321653);
-        context.fill(left+8,top+8,right-8,bottom-8,0xFF170B29);
-
-        // İki sayfanın yüzeyi ve ortadaki cilt çizgisi
-        int pageTop=top+43, pageBottom=bottom-38;
-        int mid=this.width/2;
-        context.fill(left+10,pageTop,mid-3,pageBottom,0xFFE7D8F5);
-        context.fill(mid+3,pageTop,right-10,pageBottom,0xFFE7D8F5);
-        context.fill(mid-3,pageTop,mid+3,pageBottom,0xFF4C2378);
-        context.fill(mid-1,pageTop,mid+1,pageBottom,0xFF9B5DCE);
-        context.fill(left+10,pageTop,left+13,pageBottom,0xFFB98AE0);
-        context.fill(right-13,pageTop,right-10,pageBottom,0xFFB98AE0);
+        context.fill(left+7,top+7,right-7,bottom-7,0xFF170B29);
 
         context.drawCenteredTextWithShadow(this.textRenderer,"1829 • MOR GÜÇLER KİTABI",this.width/2,top+13,0xFFFFE8FF);
-        context.drawCenteredTextWithShadow(this.textRenderer,"GÜÇ ARŞİVİ",this.width/2,top+27,0xFFD9B5FF);
+        context.drawCenteredTextWithShadow(this.textRenderer,"GÜÇ ARŞİVİ  •  HER SAYFADA 1 GÜÇ",this.width/2,top+28,0xFFD9B5FF);
 
-        int pages=(POWERS.length+1)/2;
-        for(int slot=0;slot<2;slot++) {
-            int index=page*2+slot;
-            if(index>=POWERS.length) continue;
-            int x=slot==0?left+20:mid+13;
-            int cardW=(w-38)/2;
-            int y=pageTop+10;
+        int pageTop=top+48,pageBottom=bottom-42;
+        int index=page;
+        if(index<POWERS.length) {
             String[] data=POWERS[index];
+            int pad=left+18;
+            int split=left+(w*53)/100;
+            int panelTop=pageTop+8;
+            int panelBottom=pageBottom-8;
 
-            context.drawTextWithShadow(this.textRenderer,(index+1)+". "+data[0],x+7,y+7,0xFF57218A);
+            // Sol sayfa: güç kimliği, işlevi ve bekleme süresi
+            context.fill(pad,panelTop,split-8,panelBottom,0xFFE7D8F5);
+            context.fill(pad+2,panelTop+2,split-10,panelBottom-2,0xFFF5EDFA);
+            context.drawTextWithShadow(this.textRenderer,(index+1)+". "+data[0],pad+12,panelTop+13,0xFF57218A);
             ItemStack power=powerStack(index);
-            context.drawItem(power,x+8,y+24);
-            context.drawTextWithShadow(this.textRenderer,"BEKLEME  "+(PowerItem.Power.values()[index].cooldown/20)+" sn",
-                    x+31,y+28,0xFF67319A);
+            context.drawItem(power,pad+12,panelTop+34);
+            context.drawTextWithShadow(this.textRenderer,"BEKLEME SÜRESİ",pad+42,panelTop+35,0xFF67319A);
+            context.drawTextWithShadow(this.textRenderer,(PowerItem.Power.values()[index].cooldown/20)+" saniye",pad+42,panelTop+49,0xFF34204B);
 
-            int descY=y+49;
-            int descLines=drawWrapped(context,data[1],x+7,descY,cardW-20,0xFF34204B,7);
+            context.drawTextWithShadow(this.textRenderer,"GÜCÜN İŞLEVİ",pad+12,panelTop+82,0xFF67319A);
+            drawWrapped(context,data[1],pad+12,panelTop+98,split-pad-34,0xFF34204B,14);
 
-            // 3x3 crafting masası görünümü: tarif malzemeleri gerçek slotlarında çizilir.
-            int gridX=x+8;
-            int gridY=pageBottom-104;
-            context.drawTextWithShadow(this.textRenderer,"ÜRETİM TARİFİ",gridX,gridY-14,0xFF63318D);
+            // Sağ sayfa: bu güce ait gerçek malzemeleri 3x3 crafting düzeninde göster
+            int recipeLeft=split+7;
+            context.fill(recipeLeft,panelTop,right-18,panelBottom,0xFF2B1248);
+            context.fill(recipeLeft+2,panelTop+2,right-20,panelBottom-2,0xFF3A1B5B);
+            context.drawCenteredTextWithShadow(this.textRenderer,"CRAFT TARİFİ",recipeLeft+(right-18-recipeLeft)/2,panelTop+14,0xFFFFE8FF);
+            context.drawCenteredTextWithShadow(this.textRenderer,"3×3 ÜRETİM MASASI",recipeLeft+(right-18-recipeLeft)/2,panelTop+29,0xFFD9B5FF);
+
             String[] ingredients=recipe(index);
-            for(int cell=0;cell<9;cell++) {
-                int gx=gridX+(cell%3)*23;
-                int gy=gridY+(cell/3)*23;
-                context.fill(gx,gy,gx+20,gy+20,0xFFBDA6D4);
-                context.fill(gx+1,gy+1,gx+19,gy+19,0xFFEFE6F7);
-                if(cell<ingredients.length) {
-                    ItemStack item=ingredient(ingredients[cell]);
-                    context.drawItem(item,gx+2,gy+2);
-                    if(mouseX>=gx&&mouseX<gx+20&&mouseY>=gy&&mouseY<gy+20)
+            int cell=32,gridSize=cell*3;
+            int gridX=recipeLeft+((right-18-recipeLeft)-gridSize)/2;
+            int gridY=panelTop+68;
+            for(int slot=0;slot<9;slot++) {
+                int gx=gridX+(slot%3)*cell;
+                int gy=gridY+(slot/3)*cell;
+                context.fill(gx,gy,gx+29,gy+29,0xFF8A64A8);
+                context.fill(gx+2,gy+2,gx+27,gy+27,0xFFEFE6F7);
+                // Tarifin üç bileşeni orta sıradaki sol-orta-sağ yuvalara yerleşir.
+                int ingredientIndex=slot-3;
+                if(ingredientIndex>=0&&ingredientIndex<ingredients.length) {
+                    ItemStack item=ingredient(ingredients[ingredientIndex]);
+                    context.drawItem(item,gx+6,gy+6);
+                    if(mouseX>=gx&&mouseX<gx+29&&mouseY>=gy&&mouseY<gy+29)
                         context.drawItemTooltip(this.textRenderer,item,mouseX,mouseY);
                 }
             }
-            context.drawTextWithShadow(this.textRenderer,"↳ "+data[3],gridX+76,gridY+8,0xFF53306F);
+            context.drawCenteredTextWithShadow(this.textRenderer,"Malzemeler doğru yuvalarda",recipeLeft+(right-18-recipeLeft)/2,gridY+gridSize+13,0xFFFFD9FF);
+            context.drawCenteredTextWithShadow(this.textRenderer,"Güç eşyası",recipeLeft+(right-18-recipeLeft)/2,gridY+gridSize+35,0xFFFFE8FF);
+            context.drawItem(power,recipeLeft+(right-18-recipeLeft)/2-8,gridY+gridSize+49);
         }
 
-        context.fill(left+12,bottom-29,right-12,bottom-9,0xFF2B1248);
-        context.drawCenteredTextWithShadow(this.textRenderer,"◀",left+42,bottom-22,0xFFFFE7FF);
-        context.drawCenteredTextWithShadow(this.textRenderer,"SAYFA "+(page+1)+" / "+pages,this.width/2,bottom-22,0xFFFFE7FF);
-        context.drawCenteredTextWithShadow(this.textRenderer,"▶",right-42,bottom-22,0xFFFFE7FF);
+        context.fill(left+12,bottom-31,right-12,bottom-9,0xFF2B1248);
+        context.drawCenteredTextWithShadow(this.textRenderer,"◀",left+42,bottom-23,0xFFFFE7FF);
+        context.drawCenteredTextWithShadow(this.textRenderer,"SAYFA "+(page+1)+" / "+POWERS.length,this.width/2,bottom-23,0xFFFFE7FF);
+        context.drawCenteredTextWithShadow(this.textRenderer,"▶",right-42,bottom-23,0xFFFFE7FF);
         super.render(context,mouseX,mouseY,delta);
     }
 
     @Override
     public boolean mouseClicked(double mouseX,double mouseY,int button) {
         if(button==0) {
-            int w=Math.min(720,this.width-16),h=Math.min(680,this.height-16);
+            int w=Math.min(760,this.width-20),h=Math.min(650,this.height-20);
             int left=(this.width-w)/2,right=left+w,bottom=(this.height+h)/2;
-            int pages=(POWERS.length+1)/2;
-            if(mouseY>=bottom-30&&mouseY<=bottom&&mouseX<left+125) {
+            if(mouseY>=bottom-34&&mouseY<=bottom&&mouseX<left+125) {
                 page=Math.max(0,page-1);
                 return true;
             }
-            if(mouseY>=bottom-30&&mouseY<=bottom&&mouseX>right-125) {
-                page=Math.min(pages-1,page+1);
+            if(mouseY>=bottom-34&&mouseY<=bottom&&mouseX>right-125) {
+                page=Math.min(POWERS.length-1,page+1);
                 return true;
             }
         }
