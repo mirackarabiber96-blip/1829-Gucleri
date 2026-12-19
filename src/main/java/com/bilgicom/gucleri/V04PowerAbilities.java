@@ -7,6 +7,8 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
@@ -21,13 +23,14 @@ public final class V04PowerAbilities {
     private V04PowerAbilities() {}
     private record Spirit(UUID owner, UUID target, int age) {}
     private record Capsule(UUID target, Vec3d origin, boolean wasInvulnerable, int age) {}
-    private record Crystal(BlockPos pos, long expires) {}
+    private record Crystal(BlockPos pos, long expires, UUID target, int age) {}
     private record Hands(UUID owner, int age) {}
     private record Vanish(UUID target, int age) {}
     private record Freeze(UUID owner, Vec3d center, int age) {}
     private static final Map<UUID,Spirit> SPIRITS=new HashMap<>();
     private static final Map<UUID,Capsule> CAPSULES=new HashMap<>();
     private static final Map<UUID,Crystal> CRYSTALS=new HashMap<>();
+    private static final Map<UUID,Map<BlockPos,BlockState>> CRYSTAL_SHELLS=new HashMap<>();
     private static final Map<UUID,Hands> HANDS=new HashMap<>();
     private static final Map<UUID,Vanish> VANISHES=new HashMap<>();
     private static final Map<UUID,Freeze> FREEZES=new HashMap<>();
@@ -101,7 +104,7 @@ public final class V04PowerAbilities {
     public static boolean errorCrystal(World w, PlayerEntity owner) {
         if(!server(w))return false;
         BlockPos p=owner.getBlockPos().offset(owner.getHorizontalFacing(),2);
-        CRYSTALS.put(owner.getUuid(),new Crystal(p,((ServerWorld)w).getTime()+200));
+        CRYSTALS.put(owner.getUuid(),new Crystal(p,((ServerWorld)w).getTime()+200,null,0));
         ((ServerWorld)w).spawnParticles(ParticleTypes.END_ROD,p.getX()+.5,p.getY()+.7,p.getZ()+.5,24,.18,.3,.18,.01);
         return true;
     }
@@ -175,11 +178,43 @@ public final class V04PowerAbilities {
             var e=crystals.next(); Crystal c=e.getValue();
             if(w.getTime()>c.expires()){crystals.remove();continue;}
             Vec3d center=Vec3d.ofCenter(c.pos());
-            if(w.getTime()%5==0)w.spawnParticles(ParticleTypes.END_ROD,center.x,center.y,center.z,3,.18,.25,.18,.01);
-            LivingEntity hit=w.getEntitiesByClass(LivingEntity.class,new net.minecraft.util.math.Box(c.pos()).expand(1.35),l->l.isAlive()).stream().findFirst().orElse(null);
-            if(hit!=null){Vec3d p=hit.getPos();w.spawnParticles(ParticleTypes.REVERSE_PORTAL,p.x,p.y+.6,p.z,32,.35,.5,.35,.04);
-                for(int i=0;i<16;i++){double a=i*Math.PI/8;w.spawnParticles(ParticleTypes.END_ROD,p.x+Math.cos(a)*.65,p.y+.6,p.z+Math.sin(a)*.65,2,.02,.02,.02,0);}
-                crystals.remove();break;}
+            if(c.target()==null){
+                if(w.getTime()%5==0)w.spawnParticles(ParticleTypes.END_ROD,center.x,center.y,center.z,3,.18,.25,.18,.01);
+                LivingEntity hit=w.getEntitiesByClass(LivingEntity.class,new net.minecraft.util.math.Box(c.pos()).expand(1.35),l->l.isAlive()).stream().findFirst().orElse(null);
+                if(hit!=null){
+                    Map<BlockPos,BlockState> shell=new HashMap<>();
+                    BlockPos base=hit.getBlockPos();
+                    for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++)for(int dy=0;dy<=2;dy++){
+                        if(Math.abs(dx)!=1 && Math.abs(dz)!=1 && dy!=2)continue;
+                        BlockPos bp=base.add(dx,dy,dz);
+                        if(w.getBlockState(bp).isReplaceable()){
+                            shell.put(bp.toImmutable(),w.getBlockState(bp));
+                            w.setBlockState(bp,Blocks.PURPLE_STAINED_GLASS.getDefaultState(),3);
+                        }
+                    }
+                    CRYSTAL_SHELLS.put(e.getKey(),shell);
+                    w.spawnParticles(ParticleTypes.REVERSE_PORTAL,hit.getX(),hit.getY()+.7,hit.getZ(),24,.25,.45,.25,.03);
+                    e.setValue(new Crystal(c.pos(),c.expires(),hit.getUuid(),0));
+                }
+            } else {
+                Entity target=w.getEntity(c.target());
+                if(target instanceof LivingEntity living && living.isAlive()){
+                    w.spawnParticles(ParticleTypes.END_ROD,living.getX(),living.getY()+.8,living.getZ(),4,.35,.55,.35,.02);
+                    if(c.age()>=40){
+                        Map<BlockPos,BlockState> shell=CRYSTAL_SHELLS.remove(e.getKey());
+                        if(shell!=null)shell.forEach((pos,state)->w.setBlockState(pos,state,3));
+                        w.spawnParticles(ParticleTypes.FLASH,living.getX(),living.getY()+.8,living.getZ(),1,0,0,0,0);
+                        w.spawnParticles(ParticleTypes.END_ROD,living.getX(),living.getY()+.8,living.getZ(),45,.5,.7,.5,.06);
+                        w.playSound(null,living.getBlockPos(),SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,SoundCategory.PLAYERS,1F,.7F);
+                        crystals.remove();continue;
+                    }
+                    e.setValue(new Crystal(c.pos(),c.expires(),c.target(),c.age()+1));
+                } else {
+                    Map<BlockPos,BlockState> shell=CRYSTAL_SHELLS.remove(e.getKey());
+                    if(shell!=null)shell.forEach((pos,state)->w.setBlockState(pos,state,3));
+                    crystals.remove();
+                }
+            }
         }
         Iterator<Map.Entry<UUID,Hands>> hands=HANDS.entrySet().iterator();
         while(hands.hasNext()){
