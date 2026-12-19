@@ -81,6 +81,7 @@ public final class GucleriMod implements ModInitializer {
         }
         FabricDefaultAttributeRegistry.register(COPY_CLONE_TYPE, CopyCloneEntity.createAttributes());
         PowerCompanions.register();
+        V04PowerAbilities.register();
         RegistryKey<ItemGroup> groupKey = RegistryKey.of(RegistryKeys.ITEM_GROUP, Identifier.of(MOD_ID, "guc_tab"));
         Registry.register(Registries.ITEM_GROUP, groupKey,
                 FabricItemGroup.builder()
