@@ -13,6 +13,8 @@ import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.BoneMealItem;
+import net.minecraft.item.Items;
 import net.minecraft.util.Hand;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.hit.BlockHitResult;
@@ -720,32 +722,30 @@ public final class PowerItem extends Item {
         return true;
     }
 
-    // Harvests only fully-grown crops in a small 5x5 area around the targeted block.
+    // Applies a real bone-meal growth pulse to the exact block being targeted.
     private boolean pixelHarvest(World world, net.minecraft.entity.player.PlayerEntity user) {
         if (!(world instanceof ServerWorld sw)) return false;
         var hit = user.raycast(12, 0, false);
         if (!(hit instanceof BlockHitResult blockHit)) return false;
-        BlockPos center = blockHit.getBlockPos();
-        int harvested = 0;
-        for (BlockPos pos : BlockPos.iterate(center.add(-2,-1,-2), center.add(2,1,2))) {
-            var state = sw.getBlockState(pos);
-            if (state.getBlock() instanceof CropBlock && isMatureCrop(state)) {
-                if (sw.breakBlock(pos, true, user)) harvested++;
-            }
+        BlockPos pos = blockHit.getBlockPos();
+        var state = sw.getBlockState(pos);
+        ItemStack boneMeal = new ItemStack(Items.BONE_MEAL);
+        boolean applied = BoneMealItem.useOnFertilizable(boneMeal, sw, pos);
+        if (!applied && (state.isOf(Blocks.GRASS_BLOCK) || state.isOf(Blocks.MOSS_BLOCK)
+                || state.isOf(Blocks.PODZOL) || state.isOf(Blocks.MYCELIUM))) {
+            applied = BoneMealItem.useOnGround(boneMeal, sw, pos, blockHit.getSide());
         }
-        particles(world, net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,
-                center.getX()+.5, center.getY()+.5, center.getZ()+.5, 28);
-        return harvested > 0;
-    }
-
-    private boolean isMatureCrop(net.minecraft.block.BlockState state) {
-        for (var entry : state.getEntries().entrySet()) {
-            if (!entry.getKey().getName().equals("age")) continue;
-            Object maximum = null;
-            for (Object value : entry.getKey().getValues()) maximum = value;
-            return maximum != null && maximum.equals(entry.getValue());
+        if (!applied && state.isOf(Blocks.DIRT) && sw.getBlockState(pos.up()).isAir()) {
+            applied = BoneMealItem.useOnGround(boneMeal, sw, pos, blockHit.getSide());
         }
-        return false;
+        if (applied) {
+            BoneMealItem.createParticles(sw, pos, 24);
+            particles(sw, net.minecraft.particle.ParticleTypes.REVERSE_PORTAL,
+                    pos.getX()+.5, pos.getY()+.8, pos.getZ()+.5, 24);
+            sw.playSound(null, pos, net.minecraft.sound.SoundEvents.ITEM_BONE_MEAL_USE,
+                    net.minecraft.sound.SoundCategory.BLOCKS, .8F, 1.0F);
+        }
+        return applied;
     }
 
     // Erases fire blocks in a modest radius without damaging terrain or entities.
