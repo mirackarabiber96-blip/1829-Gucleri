@@ -59,8 +59,10 @@ public final class CopyCloneRenderer extends MobEntityRenderer<CopyCloneEntity, 
         public void setAngles(LivingEntityRenderState state) {
             head.yaw = state.relativeHeadYaw * (float)(Math.PI/180.0);
             head.pitch = state.pitch * (float)(Math.PI/180.0);
-            rightArm.pitch = (float)Math.cos(state.age * .09F) * .12F;
-            leftArm.pitch = -(float)Math.cos(state.age * .09F) * .12F;
+            rightArm.pitch = -1.18F + (float)Math.cos(state.age * .09F) * .06F;
+            leftArm.pitch = -1.18F - (float)Math.cos(state.age * .09F) * .06F;
+            rightArm.yaw = -.12F;
+            leftArm.yaw = .12F;
         }
     }
 }
