@@ -176,7 +176,11 @@ public final class V04PowerAbilities {
         Iterator<Map.Entry<UUID,Crystal>> crystals=CRYSTALS.entrySet().iterator();
         while(crystals.hasNext()){
             var e=crystals.next(); Crystal c=e.getValue();
-            if(w.getTime()>c.expires()){crystals.remove();continue;}
+            if(w.getTime()>c.expires()){
+                Map<BlockPos,BlockState> shell=CRYSTAL_SHELLS.remove(e.getKey());
+                if(shell!=null)shell.forEach((pos,state)->w.setBlockState(pos,state,3));
+                crystals.remove();continue;
+            }
             Vec3d center=Vec3d.ofCenter(c.pos());
             if(c.target()==null){
                 if(w.getTime()%5==0)w.spawnParticles(ParticleTypes.END_ROD,center.x,center.y,center.z,3,.18,.25,.18,.01);
@@ -226,8 +230,17 @@ public final class V04PowerAbilities {
                 w.spawnParticles(ParticleTypes.SOUL_FIRE_FLAME,pos.x,pos.y,pos.z,3,.1,.15,.1,.005);
             }
             if(w.getTime()%3==0){
-                for(Entity attacker:w.getOtherEntities(p,p.getBoundingBox().expand(4),x->x instanceof LivingEntity l && l.isAlive() && x!=p && ((LivingEntity)x).getAttacker()==p)){
-                    Vec3d away=attacker.getPos().subtract(p.getPos()).normalize();attacker.addVelocity(away.x*1.8,.9,away.z*1.8);attacker.velocityModified=true;
+                Entity recentAttacker=p.getAttacker();
+                if(recentAttacker instanceof LivingEntity attacker && attacker.isAlive()
+                        && p.squaredDistanceTo(attacker)<=16.0){
+                    Vec3d away=attacker.getPos().subtract(p.getPos()).normalize();
+                    attacker.addVelocity(away.x*1.8,.9,away.z*1.8);attacker.velocityModified=true;
+                    Vec3d right=p.getRotationVector().rotateY((float)Math.PI/2).normalize();
+                    for(int side:new int[]{-1,1}){
+                        Vec3d hand=p.getPos().add(right.multiply(side*.8)).add(0,.85,0);
+                        w.spawnParticles(ParticleTypes.SOUL_FIRE_FLAME,hand.x,hand.y,hand.z,12,.16,.18,.16,.02);
+                        w.spawnParticles(ParticleTypes.REVERSE_PORTAL,hand.x,hand.y,hand.z,8,.12,.18,.12,.02);
+                    }
                     w.spawnParticles(ParticleTypes.REVERSE_PORTAL,attacker.getX(),attacker.getY()+.5,attacker.getZ(),20,.25,.4,.25,.03);
                 }
             }
