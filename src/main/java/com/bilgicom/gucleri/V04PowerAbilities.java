@@ -160,6 +160,31 @@ public final class V04PowerAbilities {
         t.addVelocity(0,.75,0); t.velocityModified=true; return true;
     }
 
+    private static void drawEnergyHand(ServerWorld w, PlayerEntity p, Vec3d right, Vec3d forward, int side) {
+        Vec3d palm=p.getPos().add(right.multiply(side*.92)).add(forward.multiply(.12)).add(0,.62,0);
+        // A bright voxel-like palm and five clearly separated fingers.
+        for(int x=-1;x<=1;x++) for(int y=0;y<=2;y++) {
+            Vec3d point=palm.add(right.multiply(x*.075)).add(0,y*.075,0);
+            w.spawnParticles(ParticleTypes.END_ROD,point.x,point.y,point.z,1,0,0,0,0);
+            w.spawnParticles(ParticleTypes.SOUL_FIRE_FLAME,point.x,point.y,point.z,1,0,0,0,0);
+        }
+        for(int finger=0;finger<4;finger++) {
+            double offset=(finger-1.5)*.105;
+            int length=(finger==1||finger==2)?5:4;
+            for(int step=1;step<=length;step++) {
+                Vec3d point=palm.add(right.multiply(offset)).add(0,.15+step*.085,0);
+                w.spawnParticles(ParticleTypes.END_ROD,point.x,point.y,point.z,1,0,0,0,0);
+                if(step%2==0) w.spawnParticles(ParticleTypes.SOUL_FIRE_FLAME,point.x,point.y,point.z,1,0,0,0,0);
+            }
+        }
+        // Thumb angles outward so the silhouette reads as a hand, not a column.
+        for(int step=1;step<=3;step++) {
+            Vec3d point=palm.add(right.multiply(side*step*.085)).add(0,.12+step*.045,0);
+            w.spawnParticles(ParticleTypes.END_ROD,point.x,point.y,point.z,1,0,0,0,0);
+            w.spawnParticles(ParticleTypes.SOUL_FIRE_FLAME,point.x,point.y,point.z,1,0,0,0,0);
+        }
+    }
+
     private static void tick(ServerWorld w) {
         Iterator<Map.Entry<UUID,Shards>> shards=SHARDS.entrySet().iterator();
         while(shards.hasNext()){
@@ -262,9 +287,9 @@ public final class V04PowerAbilities {
             var e=hands.next(); Hands h=e.getValue(); Entity raw=w.getEntity(h.owner());
             if(!(raw instanceof PlayerEntity p) || h.age()>=60){hands.remove();continue;}
             Vec3d right=p.getRotationVector().rotateY((float)Math.PI/2).normalize();
-            for(int side:new int[]{-1,1}){
-                Vec3d pos=p.getPos().add(right.multiply(side*.8)).add(0,.8,0);
-                w.spawnParticles(ParticleTypes.SOUL_FIRE_FLAME,pos.x,pos.y,pos.z,3,.1,.15,.1,.005);
+            Vec3d forward=p.getRotationVector().normalize();
+            if(w.getTime()%2==0){
+                for(int side:new int[]{-1,1}) drawEnergyHand(w,p,right,forward,side);
             }
             if(w.getTime()%3==0){
                 Entity recentAttacker=p.getAttacker();
