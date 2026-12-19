@@ -235,9 +235,9 @@ public final class V04PowerAbilities {
                         && p.squaredDistanceTo(attacker)<=16.0){
                     Vec3d away=attacker.getPos().subtract(p.getPos()).normalize();
                     attacker.addVelocity(away.x*1.8,.9,away.z*1.8);attacker.velocityModified=true;
-                    Vec3d right=p.getRotationVector().rotateY((float)Math.PI/2).normalize();
+                    Vec3d handAxis=p.getRotationVector().rotateY((float)Math.PI/2).normalize();
                     for(int side:new int[]{-1,1}){
-                        Vec3d hand=p.getPos().add(right.multiply(side*.8)).add(0,.85,0);
+                        Vec3d hand=p.getPos().add(handAxis.multiply(side*.8)).add(0,.85,0);
                         w.spawnParticles(ParticleTypes.SOUL_FIRE_FLAME,hand.x,hand.y,hand.z,12,.16,.18,.16,.02);
                         w.spawnParticles(ParticleTypes.REVERSE_PORTAL,hand.x,hand.y,hand.z,8,.12,.18,.12,.02);
                     }
