@@ -22,12 +22,15 @@ import java.util.*;
 public final class V04PowerAbilities {
     private V04PowerAbilities() {}
     private record Spirit(UUID owner, UUID target, int age) {}
+    private record Shards(UUID owner, UUID target, int age, int hits) {}
     private record Capsule(UUID target, Vec3d origin, boolean wasInvulnerable, int age) {}
     private record Crystal(BlockPos pos, long expires, UUID target, int age) {}
     private record Hands(UUID owner, int age) {}
     private record Vanish(UUID target, int age) {}
     private record Freeze(UUID owner, Vec3d center, int age) {}
     private static final Map<UUID,Spirit> SPIRITS=new HashMap<>();
+    private static final Map<UUID,Shards> SHARDS=new HashMap<>();
+    private static final Map<UUID,Long> SOUL_ECHO_LIFETIMES=new HashMap<>();
     private static final Map<UUID,Capsule> CAPSULES=new HashMap<>();
     private static final Map<UUID,Crystal> CRYSTALS=new HashMap<>();
     private static final Map<UUID,Map<BlockPos,BlockState>> CRYSTAL_SHELLS=new HashMap<>();
@@ -66,12 +69,8 @@ public final class V04PowerAbilities {
     // 1: Seven sequential dimensional shards.
     public static boolean dimensionShards(World w, PlayerEntity owner) {
         if(!server(w)) return false; LivingEntity t=target(w,owner,18); if(t==null)return false;
-        for(int i=0;i<7;i++){ Vec3d p=t.getPos().add(0,t.getHeight()*.5,0).add(owner.getRotationVector().multiply(-2-i*.22));
-            ((ServerWorld)w).spawnParticles(ParticleTypes.END_ROD,p.x,p.y,p.z,5,.12,.12,.12,.02); }
-        Vec3d dir=owner.getRotationVector().normalize();
-        t.damage((ServerWorld)w,((ServerWorld)w).getDamageSources().magic(),7.0F);
-        t.addVelocity(dir.x*1.15,.28,dir.z*1.15); t.velocityModified=true;
-        burst((ServerWorld)w,t.getPos(),28); return true;
+        SHARDS.put(owner.getUuid(),new Shards(owner.getUuid(),t.getUuid(),0,0));
+        return true;
     }
 
     // 2: A spectral wisp travels from the caster and detonates on contact.
@@ -84,9 +83,22 @@ public final class V04PowerAbilities {
     // 3: Damage to the spectral mark is echoed to its original body.
     public static boolean soulChain(World w, PlayerEntity owner) {
         if(!server(w))return false; LivingEntity t=target(w,owner,18); if(t==null)return false;
-        SOUL_LINKS.put(owner.getUuid(),t.getUuid());
+        CopyCloneEntity echo=GucleriMod.COPY_CLONE_TYPE.create((ServerWorld)w,net.minecraft.entity.SpawnReason.MOB_SUMMONED);
+        if(echo==null)return false;
+        echo.refreshPositionAndAngles(t.getX()+.7,t.getY(),t.getZ()+.7,t.getYaw(),0);
+        echo.setAiDisabled(true);
+        var scale=echo.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.SCALE);
+        if(scale!=null)scale.setBaseValue(.55);
+        echo.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.MAX_HEALTH).setBaseValue(6.0);
+        echo.setHealth(6.0F);
+        echo.setCustomName(Text.literal("§dRuh Yankısı"));
+        echo.setCustomNameVisible(false);
+        echo.addCommandTag("1829_soul_echo");
+        if(!((ServerWorld)w).spawnEntity(echo))return false;
+        SOUL_LINKS.put(echo.getUuid(),t.getUuid());
+        SOUL_ECHO_LIFETIMES.put(echo.getUuid(),((ServerWorld)w).getTime()+120L);
         ((ServerWorld)w).spawnParticles(ParticleTypes.SOUL,t.getX(),t.getY()+1,t.getZ(),32,.4,.6,.4,.04);
-        owner.sendMessage(Text.literal("§5Ruh bağı kuruldu. Aldığın hasarın yarısı hedefe aktarılacak."),true);
+        owner.sendMessage(Text.literal("§5Ruh yankısı oluşturuldu. Ona verilen hasarın yarısı asıl hedefe aktarılır."),true);
         return true;
     }
 
@@ -147,6 +159,29 @@ public final class V04PowerAbilities {
     }
 
     private static void tick(ServerWorld w) {
+        Iterator<Map.Entry<UUID,Shards>> shards=SHARDS.entrySet().iterator();
+        while(shards.hasNext()){
+            var e=shards.next();Shards s=e.getValue();
+            Entity owner=w.getEntity(s.owner()),raw=w.getEntity(s.target());
+            if(!(owner instanceof PlayerEntity p)||!(raw instanceof LivingEntity target)||!target.isAlive()||s.hits()>=7){shards.remove();continue;}
+            if(s.age()%4==0){
+                Vec3d from=p.getPos().add(0,1.0,0),to=target.getPos().add(0,target.getHeight()*.55,0);
+                Vec3d point=from.lerp(to,Math.min(1.0,(s.hits()+1)/7.0));
+                w.spawnParticles(ParticleTypes.END_ROD,point.x,point.y,point.z,8,.12,.12,.12,.02);
+                w.spawnParticles(ParticleTypes.REVERSE_PORTAL,point.x,point.y,point.z,4,.08,.08,.08,.01);
+                target.damage(w,w.getDamageSources().magic(),1.0F);
+                if(s.hits()==6){burst(w,to,28);Vec3d push=to.subtract(from).normalize();target.addVelocity(push.x*.8,.25,push.z*.8);target.velocityModified=true;}
+                e.setValue(new Shards(s.owner(),s.target(),s.age()+1,s.hits()+1));
+            } else e.setValue(new Shards(s.owner(),s.target(),s.age()+1,s.hits()));
+        }
+        Iterator<Map.Entry<UUID,Long>> soulLife=SOUL_ECHO_LIFETIMES.entrySet().iterator();
+        while(soulLife.hasNext()){
+            var e=soulLife.next();
+            if(w.getTime()>=e.getValue()){
+                Entity echo=w.getEntity(e.getKey());if(echo!=null)echo.discard();
+                SOUL_LINKS.remove(e.getKey());soulLife.remove();
+            }
+        }
         Iterator<Map.Entry<UUID,Spirit>> spirits=SPIRITS.entrySet().iterator();
         while(spirits.hasNext()){
             var e=spirits.next(); Spirit s=e.getValue(); Entity owner=w.getEntity(s.owner()), target=w.getEntity(s.target());
