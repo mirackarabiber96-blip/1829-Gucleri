@@ -59,11 +59,11 @@ public final class CopyCloneRenderer extends MobEntityRenderer<CopyCloneEntity, 
             ModelData data = new ModelData();
             ModelPartData root = data.getRoot();
             root.addChild("head", ModelPartBuilder.create().uv(0,0).cuboid(-4,-8,-4,8,8,8), ModelTransform.pivot(0,0,0));
-            root.addChild("body", ModelPartBuilder.create().uv(0,16).cuboid(-4,0,-2,8,12,4), ModelTransform.pivot(0,0,0));
-            root.addChild("right_arm", ModelPartBuilder.create().uv(24,16).cuboid(-3,-2,-2,4,12,4), ModelTransform.pivot(-5,2,0));
-            root.addChild("left_arm", ModelPartBuilder.create().uv(40,16).cuboid(-1,-2,-2,4,12,4), ModelTransform.pivot(5,2,0));
-            root.addChild("right_leg", ModelPartBuilder.create().uv(0,32).cuboid(-2,0,-2,4,12,4), ModelTransform.pivot(-2,12,0));
-            root.addChild("left_leg", ModelPartBuilder.create().uv(16,32).cuboid(-2,0,-2,4,12,4), ModelTransform.pivot(2,12,0));
+            root.addChild("body", ModelPartBuilder.create().uv(16,16).cuboid(-4,0,-2,8,12,4), ModelTransform.pivot(0,0,0));
+            root.addChild("right_arm", ModelPartBuilder.create().uv(40,16).cuboid(-3,-2,-2,4,12,4), ModelTransform.pivot(-5,2,0));
+            root.addChild("left_arm", ModelPartBuilder.create().uv(32,48).cuboid(-1,-2,-2,4,12,4), ModelTransform.pivot(5,2,0));
+            root.addChild("right_leg", ModelPartBuilder.create().uv(0,16).cuboid(-2,0,-2,4,12,4), ModelTransform.pivot(-2,12,0));
+            root.addChild("left_leg", ModelPartBuilder.create().uv(16,48).cuboid(-2,0,-2,4,12,4), ModelTransform.pivot(2,12,0));
             return TexturedModelData.of(data,64,64);
         }
 
