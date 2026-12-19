@@ -1,0 +1,224 @@
+package com.bilgicom.gucleri;
+
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.text.Text;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
+import java.util.*;
+
+public final class V04PowerAbilities {
+    private V04PowerAbilities() {}
+    private record Spirit(UUID owner, UUID target, int age) {}
+    private record Capsule(UUID target, Vec3d origin, boolean wasInvulnerable, int age) {}
+    private record Crystal(BlockPos pos, long expires) {}
+    private record Hands(UUID owner, int age) {}
+    private record Vanish(UUID target, int age) {}
+    private record Freeze(UUID owner, Vec3d center, int age) {}
+    private static final Map<UUID,Spirit> SPIRITS=new HashMap<>();
+    private static final Map<UUID,Capsule> CAPSULES=new HashMap<>();
+    private static final Map<UUID,Crystal> CRYSTALS=new HashMap<>();
+    private static final Map<UUID,Hands> HANDS=new HashMap<>();
+    private static final Map<UUID,Vanish> VANISHES=new HashMap<>();
+    private static final Map<UUID,Freeze> FREEZES=new HashMap<>();
+    private static final Map<UUID,UUID> SOUL_LINKS=new HashMap<>();
+    private static final Map<UUID,Vec3d> FROZEN_VELOCITIES=new HashMap<>();
+
+    public static void register() {
+        ServerTickEvents.END_WORLD_TICK.register(V04PowerAbilities::tick);
+        ServerLivingEntityEvents.AFTER_DAMAGE.register((target, source, base, taken, blocked) -> {
+            if(blocked || taken<=0) return;
+            UUID linked=SOUL_LINKS.get(target.getUuid());
+            if(linked==null || !(target.getWorld() instanceof ServerWorld sw)) return;
+            Entity other=sw.getEntity(linked);
+            if(other instanceof LivingEntity living && living.isAlive())
+                living.damage(sw,sw.getDamageSources().magic(),taken*.5F);
+        });
+    }
+
+    private static LivingEntity target(World world, PlayerEntity player, double range) {
+        Vec3d start=player.getCameraPosVec(1), end=start.add(player.getRotationVector().multiply(range));
+        return world.getOtherEntities(player,player.getBoundingBox().stretch(player.getRotationVector().multiply(range)).expand(1),
+                e->e instanceof LivingEntity l && l.isAlive() && e!=player).stream()
+                .map(e->(LivingEntity)e).filter(e->e.getBoundingBox().expand(.3).raycast(start,end).isPresent())
+                .min(Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
+    }
+    private static boolean server(World w){return !w.isClient && w instanceof ServerWorld;}
+    private static void burst(ServerWorld w, Vec3d p, int count) {
+        w.spawnParticles(ParticleTypes.REVERSE_PORTAL,p.x,p.y,p.z,count,.45,.6,.45,.08);
+        w.spawnParticles(ParticleTypes.ELECTRIC_SPARK,p.x,p.y,p.z,Math.max(4,count/2),.35,.5,.35,.06);
+        w.playSound(null,BlockPos.ofFloored(p),SoundEvents.ENTITY_GENERIC_EXPLODE.value(),SoundCategory.PLAYERS,.8F,1.15F);
+    }
+
+    // 1: Seven sequential dimensional shards.
+    public static boolean dimensionShards(World w, PlayerEntity owner) {
+        if(!server(w)) return false; LivingEntity t=target(w,owner,18); if(t==null)return false;
+        for(int i=0;i<7;i++){ Vec3d p=t.getPos().add(0,t.getHeight()*.5,0).add(owner.getRotationVector().multiply(-2-i*.22));
+            ((ServerWorld)w).spawnParticles(ParticleTypes.END_ROD,p.x,p.y,p.z,5,.12,.12,.12,.02); }
+        Vec3d dir=owner.getRotationVector().normalize();
+        t.damage((ServerWorld)w,((ServerWorld)w).getDamageSources().magic(),7.0F);
+        t.addVelocity(dir.x*1.15,.28,dir.z*1.15); t.velocityModified=true;
+        burst((ServerWorld)w,t.getPos(),28); return true;
+    }
+
+    // 2: A spectral wisp travels from the caster and detonates on contact.
+    public static boolean shadowVerdict(World w, PlayerEntity owner) {
+        if(!server(w))return false; LivingEntity t=target(w,owner,20); if(t==null)return false;
+        SPIRITS.put(owner.getUuid(),new Spirit(owner.getUuid(),t.getUuid(),0));
+        owner.sendMessage(Text.literal("§5Gölge ruhu hedefe gönderildi."),true); return true;
+    }
+
+    // 3: Damage to the spectral mark is echoed to its original body.
+    public static boolean soulChain(World w, PlayerEntity owner) {
+        if(!server(w))return false; LivingEntity t=target(w,owner,18); if(t==null)return false;
+        SOUL_LINKS.put(owner.getUuid(),t.getUuid());
+        ((ServerWorld)w).spawnParticles(ParticleTypes.SOUL,t.getX(),t.getY()+1,t.getZ(),32,.4,.6,.4,.04);
+        owner.sendMessage(Text.literal("§5Ruh bağı kuruldu. Aldığın hasarın yarısı hedefe aktarılacak."),true);
+        return true;
+    }
+
+    // 4: Target is safely lifted, blinded, then returned to the detonation point.
+    public static boolean skyCapsule(World w, PlayerEntity owner) {
+        if(!server(w))return false; LivingEntity t=target(w,owner,18); if(t==null)return false;
+        CAPSULES.put(t.getUuid(),new Capsule(t.getUuid(),t.getPos(),t.isInvulnerable(),0));
+        t.setInvulnerable(true);
+        t.addStatusEffect(new StatusEffectInstance(StatusEffects.BLINDNESS,100,0,false,false,true));
+        ((ServerWorld)w).spawnParticles(ParticleTypes.REVERSE_PORTAL,t.getX(),t.getY()+t.getHeight()/2,t.getZ(),50,.65,.8,.65,.05);
+        return true;
+    }
+
+    // 5: A placed crystal triggers on the first nearby living entity.
+    public static boolean errorCrystal(World w, PlayerEntity owner) {
+        if(!server(w))return false;
+        BlockPos p=owner.getBlockPos().offset(owner.getHorizontalFacing(),2);
+        CRYSTALS.put(owner.getUuid(),new Crystal(p,((ServerWorld)w).getTime()+200));
+        ((ServerWorld)w).spawnParticles(ParticleTypes.END_ROD,p.getX()+.5,p.getY()+.7,p.getZ()+.5,24,.18,.3,.18,.01);
+        return true;
+    }
+
+    // 6: Twin void hands retaliate against entities attacking the owner.
+    public static boolean voidHands(World w, PlayerEntity owner) {
+        if(!server(w))return false; HANDS.put(owner.getUuid(),new Hands(owner.getUuid(),0)); return true;
+    }
+
+    // 7: Brief pixel erasure, followed by a safe reappearance.
+    public static boolean entityErase(World w, PlayerEntity owner) {
+        if(!server(w))return false; LivingEntity t=target(w,owner,16); if(t==null)return false;
+        VANISHES.put(t.getUuid(),new Vanish(t.getUuid(),0));
+        t.setInvulnerable(true);
+        t.addStatusEffect(new StatusEffectInstance(StatusEffects.INVISIBILITY,60,0,false,false,true));
+        return true;
+    }
+
+    // 8: Local time fracture; owner remains unaffected.
+    public static boolean timeFracture(World w, PlayerEntity owner) {
+        if(!server(w))return false; FREEZES.put(owner.getUuid(),new Freeze(owner.getUuid(),owner.getPos(),0)); return true;
+    }
+
+    // 9: Reverse the target's current motion and view direction.
+    public static boolean reverseUniverse(World w, PlayerEntity owner) {
+        if(!server(w))return false; LivingEntity t=target(w,owner,16); if(t==null)return false;
+        Vec3d v=t.getVelocity(); t.setVelocity(-v.x,Math.max(.15,-v.y),-v.z); t.velocityModified=true;
+        t.setYaw(t.getYaw()+180); t.setHeadYaw(t.getHeadYaw()+180);
+        ((ServerWorld)w).spawnParticles(ParticleTypes.REVERSE_PORTAL,t.getX(),t.getY()+.8,t.getZ(),35,.35,.45,.35,.04);
+        return true;
+    }
+
+    // 10: A delayed echo detonates behind the target after a short pursuit.
+    public static boolean voidEcho(World w, PlayerEntity owner) {
+        if(!server(w))return false; LivingEntity t=target(w,owner,18); if(t==null)return false;
+        Vec3d p=t.getPos().subtract(owner.getRotationVector().multiply(2));
+        ((ServerWorld)w).spawnParticles(ParticleTypes.PORTAL,p.x,p.y+1,p.z,50,.35,.6,.35,.05);
+        t.damage((ServerWorld)w,((ServerWorld)w).getDamageSources().magic(),5.0F);
+        t.addVelocity(0,.75,0); t.velocityModified=true; return true;
+    }
+
+    private static void tick(ServerWorld w) {
+        Iterator<Map.Entry<UUID,Spirit>> spirits=SPIRITS.entrySet().iterator();
+        while(spirits.hasNext()){
+            var e=spirits.next(); Spirit s=e.getValue(); Entity owner=w.getEntity(s.owner()), target=w.getEntity(s.target());
+            if(!(owner instanceof PlayerEntity p) || !(target instanceof LivingEntity t) || !t.isAlive()){spirits.remove();continue;}
+            Vec3d from=p.getPos().add(0,1,0), to=t.getPos().add(0,t.getHeight()*.5,0), delta=to.subtract(from);
+            Vec3d at=from.add(delta.multiply(Math.min(1,(s.age()+1)*.14)));
+            w.spawnParticles(ParticleTypes.SOUL,at.x,at.y,at.z,5,.12,.15,.12,.015);
+            if(s.age()>=7 || at.squaredDistanceTo(to)<1.0){burst(w,to,55);t.damage(w,w.getDamageSources().magic(),8);Vec3d away=to.subtract(from).normalize();t.addVelocity(away.x*1.5,.7,away.z*1.5);t.velocityModified=true;spirits.remove();}
+            else e.setValue(new Spirit(s.owner(),s.target(),s.age()+1));
+        }
+        Iterator<Map.Entry<UUID,Capsule>> caps=CAPSULES.entrySet().iterator();
+        while(caps.hasNext()){
+            var e=caps.next(); Capsule c=e.getValue(); Entity raw=w.getEntity(c.target());
+            if(!(raw instanceof LivingEntity t) || !t.isAlive()){caps.remove();continue;}
+            if(c.age()<40){
+                double a=w.getTime()*.25;
+                for(int i=0;i<4;i++){double x=t.getX()+Math.cos(a+i*Math.PI/2)*.8,z=t.getZ()+Math.sin(a+i*Math.PI/2)*.8;
+                    w.spawnParticles(ParticleTypes.END_ROD,x,t.getY()+.8,z,2,.03,.2,.03,.005);}
+                if(c.age()==39){burst(w,t.getPos().add(0,t.getHeight()/2,0),40);t.addStatusEffect(new StatusEffectInstance(StatusEffects.LEVITATION,60,200,false,false,true));}
+            } else if(c.age()>=100){
+                t.teleport(w,c.origin().x,c.origin().y,c.origin().z,Set.of(),t.getYaw(),t.getPitch(),true);
+                t.setVelocity(Vec3d.ZERO); t.setInvulnerable(c.wasInvulnerable()); t.removeStatusEffect(StatusEffects.LEVITATION);
+                burst(w,c.origin(),20);caps.remove();continue;
+            }
+            e.setValue(new Capsule(c.target(),c.origin(),c.wasInvulnerable(),c.age()+1));
+        }
+        Iterator<Map.Entry<UUID,Crystal>> crystals=CRYSTALS.entrySet().iterator();
+        while(crystals.hasNext()){
+            var e=crystals.next(); Crystal c=e.getValue();
+            if(w.getTime()>c.expires()){crystals.remove();continue;}
+            Vec3d center=Vec3d.ofCenter(c.pos());
+            if(w.getTime()%5==0)w.spawnParticles(ParticleTypes.END_ROD,center.x,center.y,center.z,3,.18,.25,.18,.01);
+            LivingEntity hit=w.getEntitiesByClass(LivingEntity.class,new net.minecraft.util.math.Box(c.pos()).expand(1.35),l->l.isAlive()).stream().findFirst().orElse(null);
+            if(hit!=null){Vec3d p=hit.getPos();w.spawnParticles(ParticleTypes.REVERSE_PORTAL,p.x,p.y+.6,p.z,32,.35,.5,.35,.04);
+                for(int i=0;i<16;i++){double a=i*Math.PI/8;w.spawnParticles(ParticleTypes.END_ROD,p.x+Math.cos(a)*.65,p.y+.6,p.z+Math.sin(a)*.65,2,.02,.02,.02,0);}
+                crystals.remove();break;}
+        }
+        Iterator<Map.Entry<UUID,Hands>> hands=HANDS.entrySet().iterator();
+        while(hands.hasNext()){
+            var e=hands.next(); Hands h=e.getValue(); Entity raw=w.getEntity(h.owner());
+            if(!(raw instanceof PlayerEntity p) || h.age()>=60){hands.remove();continue;}
+            Vec3d right=p.getRotationVector().rotateY((float)Math.PI/2).normalize();
+            for(int side:new int[]{-1,1}){
+                Vec3d pos=p.getPos().add(right.multiply(side*.8)).add(0,.8,0);
+                w.spawnParticles(ParticleTypes.SOUL_FIRE_FLAME,pos.x,pos.y,pos.z,3,.1,.15,.1,.005);
+            }
+            if(w.getTime()%3==0){
+                for(Entity attacker:w.getOtherEntities(p,p.getBoundingBox().expand(4),x->x instanceof LivingEntity l && l.isAlive() && x!=p && ((LivingEntity)x).getAttacker()==p)){
+                    Vec3d away=attacker.getPos().subtract(p.getPos()).normalize();attacker.addVelocity(away.x*1.8,.9,away.z*1.8);attacker.velocityModified=true;
+                    w.spawnParticles(ParticleTypes.REVERSE_PORTAL,attacker.getX(),attacker.getY()+.5,attacker.getZ(),20,.25,.4,.25,.03);
+                }
+            }
+            e.setValue(new Hands(h.owner(),h.age()+1));
+        }
+        Iterator<Map.Entry<UUID,Vanish>> van=VANISHES.entrySet().iterator();
+        while(van.hasNext()){
+            var e=van.next();Vanish v=e.getValue();Entity raw=w.getEntity(v.target());
+            if(!(raw instanceof LivingEntity t)){van.remove();continue;}
+            if(v.age()>=60){t.removeStatusEffect(StatusEffects.INVISIBILITY);t.setInvulnerable(false);w.spawnParticles(ParticleTypes.REVERSE_PORTAL,t.getX(),t.getY()+.8,t.getZ(),45,.4,.6,.4,.05);van.remove();continue;}
+            if(w.getTime()%4==0)w.spawnParticles(ParticleTypes.PORTAL,t.getX(),t.getY()+t.getHeight()/2,t.getZ(),5,.25,.4,.25,.02);
+            e.setValue(new Vanish(v.target(),v.age()+1));
+        }
+        Iterator<Map.Entry<UUID,Freeze>> freezes=FREEZES.entrySet().iterator();
+        while(freezes.hasNext()){
+            var e=freezes.next();Freeze f=e.getValue();Entity raw=w.getEntity(f.owner());
+            if(!(raw instanceof PlayerEntity p)||f.age()>=80){freezes.remove();continue;}
+            if(w.getTime()%2==0){
+                for(Entity entity:w.getOtherEntities(p,p.getBoundingBox().expand(7),x->x instanceof LivingEntity l && l.isAlive() && x!=p)){
+                    if(f.age()==0)FROZEN_VELOCITIES.put(entity.getUuid(),entity.getVelocity());
+                    entity.setVelocity(Vec3d.ZERO);entity.velocityModified=true;
+                    w.spawnParticles(ParticleTypes.REVERSE_PORTAL,entity.getX(),entity.getY()+.7,entity.getZ(),1,.1,.2,.1,0);
+                }
+            }
+            if(f.age()==79){for(var frozen:FROZEN_VELOCITIES.entrySet()){Entity entity=w.getEntity(frozen.getKey());if(entity!=null){entity.setVelocity(frozen.getValue());entity.velocityModified=true;}}FROZEN_VELOCITIES.clear();}
+            e.setValue(new Freeze(f.owner(),f.center(),f.age()+1));
+        }
+    }
+}
