@@ -41,7 +41,7 @@ public final class PowerItem extends Item {
         HATA_SILGECI(300),
         MOR_YAKALAYICI(420),
         YANKI_KESICI(360), YANKI_KAYDI(500), MOR_AYNA(420), KOD_ARINDIRMA(600), FAZ_GORUSU(500), BOYUT_DIKISI(700),
-        VARLIK_TAKASI(600), VERI_CEKIMI(400), PIKSEL_SICRAYISI(500), HICLIK_KAZISI(2400), MADDE_BUKUCU(700), KOPYA_SANDIK(1200), SONSUZ_BASAMAK(900), GERCEKLIK_CAPASI(1800), KUTLE_YANKISI(900), IZ_SOKUCU(700), BOYUT_DARBESI(600), PIKSEL_YAGMURU(800), GECIKMELI_DARBE(700), ALAN_CARPTIRMASI(1000), LAG_TUZAGI(1200), HASAR_ZINCIRI(900), BOYUT_HIRSIZI(1200), GLITCH_KAPISI(1000), VERI_HAPISHANESI(1200), SISTEM_COKUSU(1800), GERCEKLIK_HATASI(1500), PIKSEL_KUKLASI(700), BOYUT_YANKISI(900), MINIK_KOPYA_DALGASI(900);
+        VARLIK_TAKASI(600), VERI_CEKIMI(400), PIKSEL_SICRAYISI(500), HICLIK_KAZISI(2400), MADDE_BUKUCU(700), KOPYA_SANDIK(1200), SONSUZ_BASAMAK(900), GERCEKLIK_CAPASI(1800), KUTLE_YANKISI(900), IZ_SOKUCU(700), BOYUT_DARBESI(600), PIKSEL_YAGMURU(800), GECIKMELI_DARBE(700), ALAN_CARPTIRMASI(1000), LAG_TUZAGI(1200), HASAR_ZINCIRI(900), BOYUT_HIRSIZI(1200), GLITCH_KAPISI(1000), VERI_HAPISHANESI(1200), SISTEM_COKUSU(1800), GERCEKLIK_HATASI(1500), PIKSEL_KUKLASI(700), BOYUT_YANKISI(900), MINIK_KOPYA_DALGASI(900), BOYUT_PARÇALANMASI(800), GOLGE_HUKMU(700), RUH_ZINCIRI(900), GOK_KAPSULU(1400), HATA_KRISTALI(1000), HICLIK_ELLERI(900), VARLIK_SILINISI(800), ZAMAN_CATLAGI(1200), TERS_EVREN(700), HATA_YANKISI(900);
 
         public final int cooldown;
         Power(int cooldown) { this.cooldown = cooldown; }
@@ -135,6 +135,16 @@ public final class PowerItem extends Item {
             case PIKSEL_KUKLASI -> { LivingEntity target = lookedAt(world, user, 12); if (target == null) { user.sendMessage(net.minecraft.text.Text.literal("§c12 blok içinde baktığın bir canlı yok."), true); yield false; } yield PowerCompanions.startPixelPuppet(world, user, target); }
             case BOYUT_YANKISI -> PowerCompanions.startDimensionEcho(world, user);
             case MINIK_KOPYA_DALGASI -> PowerCompanions.startMiniCopyWave(world, user);
+            case BOYUT_PARÇALANMASI -> V04PowerAbilities.dimensionShards(world,user);
+            case GOLGE_HUKMU -> V04PowerAbilities.shadowVerdict(world,user);
+            case RUH_ZINCIRI -> V04PowerAbilities.soulChain(world,user);
+            case GOK_KAPSULU -> V04PowerAbilities.skyCapsule(world,user);
+            case HATA_KRISTALI -> V04PowerAbilities.errorCrystal(world,user);
+            case HICLIK_ELLERI -> V04PowerAbilities.voidHands(world,user);
+            case VARLIK_SILINISI -> V04PowerAbilities.entityErase(world,user);
+            case ZAMAN_CATLAGI -> V04PowerAbilities.timeFracture(world,user);
+            case TERS_EVREN -> V04PowerAbilities.reverseUniverse(world,user);
+            case HATA_YANKISI -> V04PowerAbilities.voidEcho(world,user);
         };
         if (used) user.getItemCooldownManager().set(stack, PowerCompanions.isSystemCrashActive(user) ? Math.max(1, power.cooldown / 2) : power.cooldown);
         return ActionResult.SUCCESS;
