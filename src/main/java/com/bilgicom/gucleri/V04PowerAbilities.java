@@ -26,7 +26,7 @@ public final class V04PowerAbilities {
     private record Capsule(UUID target, Vec3d origin, boolean wasInvulnerable, int age) {}
     private record Crystal(BlockPos pos, long expires, UUID target, int age) {}
     private record Hands(UUID owner, int age) {}
-    private record Vanish(UUID target, int age) {}
+    private record Vanish(UUID target, boolean wasInvulnerable, int age) {}
     private record Freeze(UUID owner, Vec3d center, int age) {}
     private static final Map<UUID,Spirit> SPIRITS=new HashMap<>();
     private static final Map<UUID,Shards> SHARDS=new HashMap<>();
@@ -129,7 +129,7 @@ public final class V04PowerAbilities {
     // 7: Brief pixel erasure, followed by a safe reappearance.
     public static boolean entityErase(World w, PlayerEntity owner) {
         if(!server(w))return false; LivingEntity t=target(w,owner,16); if(t==null)return false;
-        VANISHES.put(t.getUuid(),new Vanish(t.getUuid(),0));
+        VANISHES.put(t.getUuid(),new Vanish(t.getUuid(),t.isInvulnerable(),0));
         t.setInvulnerable(true);
         t.addStatusEffect(new StatusEffectInstance(StatusEffects.INVISIBILITY,60,0,false,false,true));
         return true;
@@ -285,9 +285,9 @@ public final class V04PowerAbilities {
         while(van.hasNext()){
             var e=van.next();Vanish v=e.getValue();Entity raw=w.getEntity(v.target());
             if(!(raw instanceof LivingEntity t)){van.remove();continue;}
-            if(v.age()>=60){t.removeStatusEffect(StatusEffects.INVISIBILITY);t.setInvulnerable(false);w.spawnParticles(ParticleTypes.REVERSE_PORTAL,t.getX(),t.getY()+.8,t.getZ(),45,.4,.6,.4,.05);van.remove();continue;}
+            if(v.age()>=60){t.removeStatusEffect(StatusEffects.INVISIBILITY);t.setInvulnerable(v.wasInvulnerable());w.spawnParticles(ParticleTypes.REVERSE_PORTAL,t.getX(),t.getY()+.8,t.getZ(),45,.4,.6,.4,.05);van.remove();continue;}
             if(w.getTime()%4==0)w.spawnParticles(ParticleTypes.PORTAL,t.getX(),t.getY()+t.getHeight()/2,t.getZ(),5,.25,.4,.25,.02);
-            e.setValue(new Vanish(v.target(),v.age()+1));
+            e.setValue(new Vanish(v.target(),v.wasInvulnerable(),v.age()+1));
         }
         Iterator<Map.Entry<UUID,Freeze>> freezes=FREEZES.entrySet().iterator();
         while(freezes.hasNext()){
