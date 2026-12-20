@@ -138,7 +138,7 @@ public final class PowerItem extends Item {
             case LAG_TUZAGI -> PowerCompanions.startLagTrap(world,user);
             case HASAR_ZINCIRI -> PowerCompanions.armDamageChain(user);
             case BOYUT_HIRSIZI -> { LivingEntity target = lookedAt(world, user, 18); if (target == null) { user.sendMessage(net.minecraft.text.Text.literal("§cÖnünde hedef yok."), true); yield false; } yield PowerCompanions.startDimensionThief(world, user, target); }
-            case GLITCH_KAPISI -> { LivingEntity target = lookedAt(world, user, 18); if (target == null) { user.sendMessage(net.minecraft.text.Text.literal("§cÖnünde hedef yok."), true); yield false; } yield PowerCompanions.startGlitchGate(world, user, target); }
+            case GLITCH_KAPISI -> PowerCompanions.startGlitchGate(world, user);
             case VERI_HAPISHANESI -> { LivingEntity target = lookedAt(world, user, 18); if (target == null) { user.sendMessage(net.minecraft.text.Text.literal("§cÖnünde hedef yok."), true); yield false; } yield PowerCompanions.startDataPrison(world, user, target); }
             case SISTEM_COKUSU -> PowerCompanions.startSystemCrash((net.minecraft.server.world.ServerWorld) world, user);
             case GERCEKLIK_HATASI -> { LivingEntity target = lookedAt(world, user, 8); if (target == null) { user.sendMessage(net.minecraft.text.Text.literal("§c8 blok içinde baktığın yönde hedef yok."), true); yield false; } yield PowerCompanions.startRealityGlitch(world, user, target); }
