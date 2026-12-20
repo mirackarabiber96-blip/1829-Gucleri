@@ -1,32 +1,22 @@
 package com.bilgicom.gucleri;
 
-import java.util.HashSet;
-import java.util.Set;
+import com.bilgicom.gucleri.mixin.PurpleExperienceAccess;
 import net.minecraft.entity.player.PlayerEntity;
 
 public final class PurpleExperience {
-    private static final String TAG_PREFIX = "1829_purple_xp_tenths:";
     public static final int BAR_CAPACITY = 100;
-
     private PurpleExperience() {}
 
+    private static PurpleExperienceAccess access(PlayerEntity player) {
+        return (PurpleExperienceAccess) player;
+    }
+
     private static int readTenths(PlayerEntity player) {
-        for (String tag : player.getScoreboardTags()) {
-            if (tag.startsWith(TAG_PREFIX)) {
-                try { return Math.max(0, Integer.parseInt(tag.substring(TAG_PREFIX.length()))); }
-                catch (NumberFormatException ignored) { return 0; }
-            }
-        }
-        return 0;
+        return access(player).gucleri$getPurpleXpTenths();
     }
 
     private static void writeTenths(PlayerEntity player, int value) {
-        Set<String> old = new HashSet<>();
-        for (String tag : player.getScoreboardTags()) {
-            if (tag.startsWith(TAG_PREFIX)) old.add(tag);
-        }
-        old.forEach(player::removeScoreboardTag);
-        player.addScoreboardTag(TAG_PREFIX + Math.max(0, value));
+        access(player).gucleri$setPurpleXpTenths(value);
     }
 
     public static int get(PlayerEntity player) {
@@ -48,8 +38,6 @@ public final class PurpleExperience {
     }
 
     public static void addFromVanillaOrb(PlayerEntity player, int vanillaXp) {
-        if (vanillaXp <= 0) return;
-        // 10% of collected vanilla XP; tenths preserve fractional progress.
-        writeTenths(player, readTenths(player) + vanillaXp);
+        if (vanillaXp > 0) writeTenths(player, readTenths(player) + vanillaXp);
     }
 }
