@@ -4,7 +4,9 @@
   "package": "com.bilgicom.gucleri.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "ExperienceOrbMixin"
+    "ExperienceOrbMixin",
+    "ForgingScreenHandlerAccessor",
+    "AnvilPowerMixin"
   ],
   "injectors": {
     "defaultRequire": 1
