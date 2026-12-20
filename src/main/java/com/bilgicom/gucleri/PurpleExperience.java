@@ -22,7 +22,12 @@ public final class PurpleExperience {
         return readTenths(player) / 10;
     }
 
-    public static String getDisplay(PlayerEntity player) {\n        int tenths = readTenths(player);\n        return tenths % 10 == 0 ? Integer.toString(tenths / 10) : (tenths / 10) + ".5";\n    }\n\n    public static int getProgressTenths(PlayerEntity player) {
+    public static String getDisplay(PlayerEntity player) {
+        int tenths = readTenths(player);
+        return tenths % 10 == 0 ? Integer.toString(tenths / 10) : (tenths / 10) + ".5";
+    }
+
+    public static int getProgressTenths(PlayerEntity player) {
         return readTenths(player) % (BAR_CAPACITY * 10);
     }
 
