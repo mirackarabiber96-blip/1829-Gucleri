@@ -93,7 +93,7 @@ public final class GucleriMod implements ModInitializer {
         Registry.register(Registries.ITEM_GROUP, groupKey,
                 FabricItemGroup.builder()
                         .icon(() -> GUC_KITABI.getDefaultStack())
-                        .displayName(Text.literal("1829 Güçleri V0.4.0"))
+                        .displayName(Text.literal("1829 Güçleri V0.4.5"))
                         .entries((context, entries) -> {
                             entries.add(GUC_KITABI);
                             entries.add(KAYBOLUS);
