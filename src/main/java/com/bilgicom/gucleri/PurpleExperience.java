@@ -28,7 +28,7 @@ public final class PurpleExperience {
     }
 
     public static int getProgressTenths(PlayerEntity player) {
-        return readTenths(player) % (BAR_CAPACITY * 10);
+        return Math.min(readTenths(player), BAR_CAPACITY * 10);
     }
 
     public static boolean has(PlayerEntity player, int amount) {
