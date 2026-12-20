@@ -86,6 +86,7 @@ public final class PowerBookScreen extends Screen {
         {"Zaman Çatlağı","Yakınındaki düşmanları 4 saniye dondurur; sen hareket etmeye devam edersin.","60 sn","Clock + amethyst shard + sculk sensor"},
         {"Ters Evren","Baktığın canlının hareketini ve yönünü tersine çevirir.","35 sn","Ender pearl + warped fungus + purple dye"},
         {"Hata Yankısı","Hedefin arkasında gecikmeli bir yankı patlaması oluşturur ve onu havaya savurur.","45 sn","Echo shard + fire charge + amethyst shard"},
+        {"Ruh Hırsızı","Elinden çıkan mor ruh baktığın canlıya uçar. Çarpınca mor zincirler hedefi sarar ve 5 saniye boyunca hareketini tamamen kilitler.","40 sn","Echo shard + chain + soul lantern"},
     };
 
     private int page = 0;
@@ -180,6 +181,7 @@ public final class PowerBookScreen extends Screen {
             case 72 -> new String[]{"clock","amethyst_shard","sculk_sensor"};
             case 73 -> new String[]{"ender_pearl","warped_fungus","purple_dye"};
             case 74 -> new String[]{"echo_shard","fire_charge","amethyst_shard"};
+            case 75 -> new String[]{"echo_shard","chain","soul_lantern"};
             default -> new String[]{"amethyst_shard","purple_dye","ender_pearl"};
         };
     }
