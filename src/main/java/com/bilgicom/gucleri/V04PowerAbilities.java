@@ -28,6 +28,8 @@ public final class V04PowerAbilities {
     private record Crystal(BlockPos pos, long expires, UUID target, int age) {}
     private record Hands(UUID owner, int age) {}
     private record Vanish(UUID target, boolean wasInvulnerable, int age) {}
+    private record SoulThief(UUID owner, UUID target, int age) {}
+    private record SoulPrison(Vec3d velocity, boolean aiDisabled, int age) {}
     private record Freeze(UUID owner, Vec3d center, int age) {}
     private static final Map<UUID,Spirit> SPIRITS=new HashMap<>();
     private static final Map<UUID,Shards> SHARDS=new HashMap<>();
@@ -37,6 +39,8 @@ public final class V04PowerAbilities {
     private static final Map<UUID,Map<BlockPos,BlockState>> CRYSTAL_SHELLS=new HashMap<>();
     private static final Map<UUID,Hands> HANDS=new HashMap<>();
     private static final Map<UUID,Vanish> VANISHES=new HashMap<>();
+    private static final Map<UUID,SoulThief> SOUL_THIEVES=new HashMap<>();
+    private static final Map<UUID,SoulPrison> SOUL_PRISONS=new HashMap<>();
     private static final Map<UUID,Freeze> FREEZES=new HashMap<>();
     private static final Map<UUID,UUID> SOUL_LINKS=new HashMap<>();
     private static final Map<UUID,Vec3d> FROZEN_VELOCITIES=new HashMap<>();
@@ -66,6 +70,21 @@ public final class V04PowerAbilities {
         w.spawnParticles(ParticleTypes.REVERSE_PORTAL,p.x,p.y,p.z,count,.45,.6,.45,.08);
         w.spawnParticles(ParticleTypes.ELECTRIC_SPARK,p.x,p.y,p.z,Math.max(4,count/2),.35,.5,.35,.06);
         w.playSound(null,BlockPos.ofFloored(p),SoundEvents.ENTITY_GENERIC_EXPLODE.value(),SoundCategory.PLAYERS,.8F,1.15F);
+    }
+
+    // A travelling purple wisp steals the target's movement for five seconds.
+    public static boolean soulThief(World w, PlayerEntity owner) {
+        if(!server(w)) return false;
+        LivingEntity target=target(w,owner,20);
+        if(target==null) {
+            owner.sendMessage(Text.literal("§c20 blok içinde baktığın bir canlı yok."),true);
+            return false;
+        }
+        if(SOUL_THIEVES.values().stream().anyMatch(s->s.owner().equals(owner.getUuid()))) return false;
+        SOUL_THIEVES.put(owner.getUuid(),new SoulThief(owner.getUuid(),target.getUuid(),0));
+        owner.sendMessage(Text.literal("§5Ruh Hırsızı hedefe doğru gönderildi."),true);
+        w.playSound(null,owner.getBlockPos(),SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,SoundCategory.PLAYERS,.8F,.65F);
+        return true;
     }
 
     // 1: Seven sequential dimensional shards.
@@ -186,6 +205,63 @@ public final class V04PowerAbilities {
     }
 
     private static void tick(ServerWorld w) {
+        Iterator<Map.Entry<UUID,SoulThief>> thieves=SOUL_THIEVES.entrySet().iterator();
+        while(thieves.hasNext()) {
+            var entry=thieves.next(); SoulThief thief=entry.getValue();
+            Entity rawOwner=w.getEntity(thief.owner()),rawTarget=w.getEntity(thief.target());
+            if(!(rawOwner instanceof PlayerEntity caster) || !(rawTarget instanceof LivingEntity victim) || !victim.isAlive()) {
+                thieves.remove(); continue;
+            }
+            Vec3d from=caster.getCameraPosVec(1).add(caster.getRotationVector().multiply(.65));
+            Vec3d to=victim.getPos().add(0,victim.getHeight()*.5,0);
+            Vec3d delta=to.subtract(from);
+            Vec3d point=from.add(delta.normalize().multiply(Math.min(delta.length(),1.55)));
+            w.spawnParticles(ParticleTypes.SOUL,point.x,point.y,point.z,7,.09,.12,.09,.015);
+            w.spawnParticles(ParticleTypes.REVERSE_PORTAL,point.x,point.y,point.z,4,.06,.08,.06,.01);
+            if(delta.lengthSquared()<2.5 || thief.age()>=24) {
+                Vec3d center=victim.getPos().add(0,victim.getHeight()*.5,0);
+                burst(w,center,24);
+                if(!SOUL_PRISONS.containsKey(victim.getUuid())) {
+                    boolean disabled=victim instanceof MobEntity mob && mob.isAiDisabled();
+                    SOUL_PRISONS.put(victim.getUuid(),new SoulPrison(victim.getVelocity(),disabled,0));
+                    if(victim instanceof MobEntity mob) mob.setAiDisabled(true);
+                }
+                victim.setVelocity(Vec3d.ZERO); victim.velocityModified=true;
+                victim.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,105,255,false,false,true));
+                victim.addStatusEffect(new StatusEffectInstance(StatusEffects.JUMP_BOOST,105,250,false,false,true));
+                w.playSound(null,victim.getBlockPos(),SoundEvents.BLOCK_CHAIN_PLACE,SoundCategory.PLAYERS,1F,.7F);
+                thieves.remove(); continue;
+            }
+            entry.setValue(new SoulThief(thief.owner(),thief.target(),thief.age()+1));
+        }
+        Iterator<Map.Entry<UUID,SoulPrison>> prisons=SOUL_PRISONS.entrySet().iterator();
+        while(prisons.hasNext()) {
+            var entry=prisons.next(); UUID id=entry.getKey(); SoulPrison prison=entry.getValue();
+            Entity raw=w.getEntity(id);
+            if(!(raw instanceof LivingEntity victim) || !victim.isAlive()) { prisons.remove(); continue; }
+            double y=victim.getY()+victim.getHeight()*.5;
+            for(int segment=0;segment<8;segment++) {
+                double angle=w.getTime()*.16+segment*Math.PI/4;
+                double x=victim.getX()+Math.cos(angle)*.72, z=victim.getZ()+Math.sin(angle)*.72;
+                w.spawnParticles(ParticleTypes.SOUL_FIRE_FLAME,x,y,z,2,.015,.08,.015,0);
+                w.spawnParticles(ParticleTypes.END_ROD,x,y,z,1,0,.04,0,0);
+            }
+            victim.setVelocity(Vec3d.ZERO); victim.velocityModified=true;
+            if(victim instanceof PlayerEntity player) {
+                player.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,3,255,false,false,true));
+                player.addStatusEffect(new StatusEffectInstance(StatusEffects.JUMP_BOOST,3,250,false,false,true));
+            }
+            if(prison.age()>=99) {
+                victim.removeStatusEffect(StatusEffects.SLOWNESS);
+                victim.removeStatusEffect(StatusEffects.JUMP_BOOST);
+                victim.setVelocity(prison.velocity()); victim.velocityModified=true;
+                if(victim instanceof MobEntity mob) mob.setAiDisabled(prison.aiDisabled());
+                burst(w,victim.getPos().add(0,victim.getHeight()*.5,0),18);
+                w.playSound(null,victim.getBlockPos(),SoundEvents.BLOCK_CHAIN_BREAK,SoundCategory.PLAYERS,.9F,1.1F);
+                prisons.remove(); continue;
+            }
+            entry.setValue(new SoulPrison(prison.velocity(),prison.aiDisabled(),prison.age()+1));
+        }
         Iterator<Map.Entry<UUID,Shards>> shards=SHARDS.entrySet().iterator();
         while(shards.hasNext()){
             var e=shards.next();Shards s=e.getValue();
