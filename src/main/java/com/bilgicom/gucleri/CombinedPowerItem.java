@@ -78,8 +78,8 @@ public final class CombinedPowerItem extends Item {
         }
         PowerItem executor = (PowerItem) GucleriMod.KAYBOLUS;
         boolean firstUsed = executor.activateAbility(world, user, a);
-        boolean secondUsed = executor.activateAbility(world, user, b);
-        if (firstUsed && secondUsed) {
+        boolean secondUsed = firstUsed && executor.activateAbility(world, user, b);
+        if (firstUsed || secondUsed) {
             int cooldown = Math.max(a.cooldown, b.cooldown) + Math.min(a.cooldown, b.cooldown) / 2;
             user.getItemCooldownManager().set(stack, cooldown);
         }
