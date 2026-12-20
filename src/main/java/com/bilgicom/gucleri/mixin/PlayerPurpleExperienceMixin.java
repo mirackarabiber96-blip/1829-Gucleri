@@ -1,6 +1,6 @@
 package com.bilgicom.gucleri.mixin;
 
-import com.bilgicom.gucleri.mixin.PurpleExperienceAccess;
+import com.bilgicom.gucleri.PurpleExperienceAccess;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
 import org.spongepowered.asm.mixin.Mixin;
