@@ -62,6 +62,8 @@ public final class PowerItem extends Item {
         }
     }
 
+    public Power getPower() { return power; }
+
     public PowerItem(Settings settings, Power power) {
         super(settings);
         this.power = power;
