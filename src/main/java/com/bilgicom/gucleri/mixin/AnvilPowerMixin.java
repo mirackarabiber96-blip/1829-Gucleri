@@ -22,7 +22,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(AnvilScreenHandler.class)
 public abstract class AnvilPowerMixin {
     @Shadow @Final private Property levelCost;
-    @Shadow @Final protected PlayerEntity player;
 
     private ForgingScreenHandlerAccessor gucleri$access() {
         return (ForgingScreenHandlerAccessor) this;
@@ -49,8 +48,6 @@ public abstract class AnvilPowerMixin {
                 || !CombinedPowerItem.compatible(a, b)) {
             output.setStack(0, ItemStack.EMPTY);
             levelCost.set(0);
-            player.sendMessage(
-                    Text.literal("§cBu iki güç birleştirilemez: uyumsuz veya performans riski taşıyor."), true);
             ci.cancel();
             return;
         }
