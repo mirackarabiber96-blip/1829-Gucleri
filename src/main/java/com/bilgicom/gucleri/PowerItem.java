@@ -71,7 +71,13 @@ public final class PowerItem extends Item {
     public ActionResult use(World world, net.minecraft.entity.player.PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
         if (world.isClient) return ActionResult.SUCCESS;
-        boolean used = switch (power) {
+        boolean used = activateAbility(world, user, power);
+        if (used) user.getItemCooldownManager().set(stack, PowerCompanions.isSystemCrashActive(user) ? Math.max(1, power.cooldown / 2) : power.cooldown);
+        return ActionResult.SUCCESS;
+    }
+
+    public boolean activateAbility(World world, net.minecraft.entity.player.PlayerEntity user, Power selectedPower) {
+        return switch (selectedPower) {
             case KAYBOLUS -> vanish(world, user);
             case GLITCH_KUPU -> PowerCompanions.summonCube(world, user);
             case KOPYA_KLON -> PowerCompanions.summonClone(world, user);
@@ -148,8 +154,6 @@ public final class PowerItem extends Item {
             case TERS_EVREN -> V04PowerAbilities.reverseUniverse(world,user);
             case HATA_YANKISI -> V04PowerAbilities.voidEcho(world,user);
         };
-        if (used) user.getItemCooldownManager().set(stack, PowerCompanions.isSystemCrashActive(user) ? Math.max(1, power.cooldown / 2) : power.cooldown);
-        return ActionResult.SUCCESS;
     }
 
 
