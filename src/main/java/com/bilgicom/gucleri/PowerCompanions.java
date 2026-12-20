@@ -996,15 +996,22 @@ public final class PowerCompanions {
         }
     }
 
-    public static boolean startGlitchGate(World world, PlayerEntity owner, LivingEntity target) {
-        if (world.isClient || !(world instanceof ServerWorld sw) || target == owner || !target.isAlive()) return false;
-        // The portal is placed three blocks beyond the selected target, perpendicular to the player's view.
-        Vec3d forward = owner.getRotationVector().multiply(3.0).normalize();
-        Vec3d center = target.getPos().add(forward);
-        Vec3d right = new Vec3d(-forward.z, 0, forward.x);
-        if (right.lengthSquared() < 0.001) right = new Vec3d(1, 0, 0);
-        right = right.normalize();
-        BlockPos base = BlockPos.ofFloored(center.x, center.y, center.z);
+    public static boolean startGlitchGate(World world, PlayerEntity owner) {
+        if (world.isClient || !(world instanceof ServerWorld sw)) return false;
+        if (GLITCH_GATES.containsKey(owner.getUuid())) {
+            owner.sendMessage(Text.literal("§cZaten açık bir Glitch Kapın var."), true);
+            return false;
+        }
+        // A three-wide, two-block-high vertical purple-glass gate appears three blocks ahead.
+        Vec3d look = owner.getRotationVector();
+        Vec3d forward = new Vec3d(look.x, 0, look.z);
+        if (forward.lengthSquared() < 0.001) {
+            forward = new Vec3d(owner.getHorizontalFacing().getOffsetX(), 0, owner.getHorizontalFacing().getOffsetZ());
+        }
+        forward = forward.normalize();
+        Vec3d center = owner.getPos().add(forward.multiply(3.0));
+        Vec3d right = new Vec3d(-forward.z, 0, forward.x).normalize();
+        BlockPos base = BlockPos.ofFloored(center.x, owner.getY(), center.z);
         List<SavedBlock> saved = new ArrayList<>();
         for (int side = -1; side <= 1; side++) {
             for (int height = 0; height < 2; height++) {
@@ -1017,12 +1024,12 @@ public final class PowerCompanions {
             }
         }
         if (saved.isEmpty()) {
-            owner.sendMessage(Text.literal("§cBurada portal açılacak uygun alan yok."), true);
+            owner.sendMessage(Text.literal("§cÜç blok önünde portal açılacak uygun alan yok."), true);
             return false;
         }
-        GLITCH_GATES.put(owner.getUuid(), new GlitchGate(sw,saved,center,100,new HashSet<>(),null));
-        owner.sendMessage(Text.literal("§d[GLITCH] §fGlitch Kapısı açıldı! Dokunan canlı rastgele bir güvenli noktaya gönderilecek."), false);
-        sw.spawnParticles(ParticleTypes.REVERSE_PORTAL, center.x, center.y+1, center.z, 65, .8, 1.0, .5, .08);
+        GLITCH_GATES.put(owner.getUuid(), new GlitchGate(sw, saved, center, 100, new HashSet<>(), null));
+        owner.sendMessage(Text.literal("§d[GLITCH] §fPortal 3 blok önünde açıldı! İçinden geçerek rastgele güvenli bir konuma ışınlan."), false);
+        sw.spawnParticles(ParticleTypes.REVERSE_PORTAL, center.x, center.y + 1, center.z, 65, .8, 1.0, .5, .08);
         sw.playSound(null, base, SoundEvents.BLOCK_PORTAL_TRIGGER, SoundCategory.PLAYERS, .9F, .8F);
         return true;
     }
