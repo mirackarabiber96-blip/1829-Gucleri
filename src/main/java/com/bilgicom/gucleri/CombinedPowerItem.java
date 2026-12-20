@@ -48,7 +48,7 @@ public final class CombinedPowerItem extends Item {
             PowerItem.Power.YANKI_KESICI, PowerItem.Power.YANKI_KAYDI,
             PowerItem.Power.MOR_AYNA, PowerItem.Power.KOD_ARINDIRMA,
             PowerItem.Power.FAZ_GORUSU, PowerItem.Power.VERI_CEKIMI,
-            PowerItem.Power.HATA_SILGECI
+            PowerItem.Power.HATA_SILGECI, PowerItem.Power.RUH_HIRSIZI
     );
 
     public static ItemStack create(PowerItem.Power a, PowerItem.Power b) {
