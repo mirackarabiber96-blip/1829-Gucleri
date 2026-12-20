@@ -19,15 +19,15 @@ public final class PurpleExperienceHud {
 
         int center = client.getWindow().getScaledWidth() / 2;
         // Vanilla XP çubuğunun hemen üstünde, onunla aynı genişlik ve merkezde.
-        int y = client.getWindow().getScaledHeight() - 39;
+        int y = client.getWindow().getScaledHeight() - 51;
         int width = 182;
         int x = center - width / 2;
         int progress = PurpleExperience.getProgressTenths(player);
-        int fill = Math.min(width, progress * width / (PurpleExperience.BAR_CAPACITY * 10));
+        int fill = progress <= 0 ? 0 : Math.max(1, Math.min(width, progress * width / (PurpleExperience.BAR_CAPACITY * 10)));
 
         context.fill(x, y, x + width, y + 5, 0xC0000000);
         context.fill(x, y, x + fill, y + 5, 0xFF8B35D6);
-        String label = "Mor XP: " + PurpleExperience.getDisplay(player);
+        String label = "Mor XP: " + PurpleExperience.getDisplay(player) + " XP";
         context.drawText(client.textRenderer, label, center - client.textRenderer.getWidth(label) / 2,
                 y - 11, 0xFFD79BFF, true);
     }
