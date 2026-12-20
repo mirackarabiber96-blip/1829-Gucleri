@@ -10,6 +10,7 @@ import net.minecraft.util.ActionResult;
 public final class GucleriClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        PurpleExperienceHud.register();
         EntityModelLayerRegistry.registerModelLayer(CopyCloneRenderer.MODEL_LAYER, CopyCloneRenderer.Model::getTexturedModelData);
         EntityRendererRegistry.register(GucleriMod.COPY_CLONE_TYPE, CopyCloneRenderer::new);
         UseItemCallback.EVENT.register((player, world, hand) -> {
