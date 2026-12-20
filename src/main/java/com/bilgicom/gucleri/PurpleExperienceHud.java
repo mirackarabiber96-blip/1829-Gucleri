@@ -18,7 +18,8 @@ public final class PurpleExperienceHud {
         if (player == null || client.options.hudHidden) return;
 
         int center = client.getWindow().getScaledWidth() / 2;
-        int y = client.getWindow().getScaledHeight() - 32;
+        // Vanilla XP çubuğunun hemen üstünde, onunla aynı genişlik ve merkezde.
+        int y = client.getWindow().getScaledHeight() - 39;
         int width = 182;
         int x = center - width / 2;
         int progress = PurpleExperience.getProgressTenths(player);
