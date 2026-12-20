@@ -1,6 +1,5 @@
 package com.bilgicom.gucleri;
 
-import com.bilgicom.gucleri.mixin.PurpleExperienceAccess;
 import net.minecraft.entity.player.PlayerEntity;
 
 public final class PurpleExperience {
