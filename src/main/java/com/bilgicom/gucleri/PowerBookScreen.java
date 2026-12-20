@@ -69,7 +69,7 @@ public final class PowerBookScreen extends Screen {
         {"Lag Tuzağı","4×4 alanda 5 saniye boyunca mor parçacıklar oluşturur; sana dokunmayan canlıları alan içinde savurup yavaşlatır.","60 sn","Sculk sensor + amethyst shard + purple dye"},
         {"Hasar Zinciri","Gücü etkinleştir; vurduğun ilk hedefe verdiğin hasarın yarısı 5 blok çevresindeki diğer canlılara da aktarılır.","45 sn","Chain + amethyst shard + redstone"},
         {"Boyut Hırsızı","Baktığın canlının elindeki eşyayı 10 saniyeliğine alır; süre bitince senden çıkarıp asıl sahibine geri verir.","60 sn","Ender pearl + amethyst shard + purple dye"},
-        {"Glitch Kapısı","3 blok genişliğinde, 2 blok yüksekliğinde dikey portal açar. Açık kaldığı sürece giren herkes aynı rastgele güvenli konuma gider.","50 sn","Purple stained glass + ender pearl + amethyst shard"},
+        {"Glitch Kapısı","3 blok önünde 3 blok genişliğinde ve 2 blok yüksekliğinde dikey mor cam portal açar. Portala doğru koşup içinden geçince rastgele güvenli bir konuma ışınlanırsın.","50 sn","Purple stained glass + ender pearl + amethyst shard"},
         {"Veri Hapishanesi","Baktığın canlıyı 3×3×3 mor cam kafese kapatır. 5 saniye sonra kafes dağılır ve eski bloklar geri yüklenir.","60 sn","Iron bars + amethyst shard + purple dye"},
         {"Sistem Çöküşü","10 saniye Hız II kazanırsın; mevcut ve yeni güç bekleme sürelerin yarıya iner. Vuruşlarında glitch parçacıkları çıkar.","90 sn","Redstone block + echo shard + amethyst shard"},
         {"Gerçeklik Hatası","Baktığın hedefin çevresindeki canlıların yerçekimini 5 saniye tersine çevirir; ardından yere çakılıp 4 kalp hasar alırlar.","75 sn","Crying obsidian + echo shard + amethyst shard"},
@@ -91,7 +91,7 @@ public final class PowerBookScreen extends Screen {
 
     private int page = 0;
 
-    public PowerBookScreen() { super(Text.literal("1829 Güç Kitabı V0.4.0")); }
+    public PowerBookScreen() { super(Text.literal("1829 Güç Kitabı V0.4.5")); }
 
     private static ItemStack powerStack(int index) {
         PowerItem.Power[] powers = PowerItem.Power.values();
@@ -212,7 +212,7 @@ public final class PowerBookScreen extends Screen {
         context.fill(left,top,right,bottom,0xFF211039);
         context.fill(left+7,top+7,right-7,bottom-7,0xFF170B29);
 
-        context.drawCenteredTextWithShadow(this.textRenderer,"1829 • MOR GÜÇLER KİTABI",this.width/2,top+13,0xFFFFE8FF);
+        context.drawCenteredTextWithShadow(this.textRenderer,"1829 • MOR GÜÇLER KİTABI V0.4.5",this.width/2,top+13,0xFFFFE8FF);
         context.drawCenteredTextWithShadow(this.textRenderer,"GÜÇ ARŞİVİ  •  HER SAYFADA 1 GÜÇ",this.width/2,top+28,0xFFD9B5FF);
 
         int pageTop=top+48,pageBottom=bottom-42;
