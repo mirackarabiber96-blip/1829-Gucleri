@@ -60,12 +60,19 @@ public final class GucleriMod implements ModInitializer {
     public static final Item FAZ_KAFESI = register("faz_kafesi", PowerItem.Power.FAZ_KAFESI);
     public static final Item SILINME_ALANI = register("silinme_alani", PowerItem.Power.SILINME_ALANI);
     public static final Item GUC_KITABI = registerSimple("1829_guc_kitabi");
+    public static final Item COMBINED_POWER = registerCombined();
     private static final Map<PowerItem.Power, Item> EXTRA_ITEMS = new EnumMap<>(PowerItem.Power.class);
 
     private static Item register(String name, PowerItem.Power power) {
         Identifier id = Identifier.of(MOD_ID, name);
         RegistryKey<Item> key = RegistryKey.of(RegistryKeys.ITEM, id);
         return Registry.register(Registries.ITEM, id, new PowerItem(new Item.Settings().registryKey(key), power));
+    }
+
+    private static Item registerCombined() {
+        Identifier id = Identifier.of(MOD_ID, "combined_power");
+        RegistryKey<Item> key = RegistryKey.of(RegistryKeys.ITEM, id);
+        return Registry.register(Registries.ITEM, id, new CombinedPowerItem(new Item.Settings().registryKey(key).maxCount(1)));
     }
 
     private static Item registerSimple(String name) {
