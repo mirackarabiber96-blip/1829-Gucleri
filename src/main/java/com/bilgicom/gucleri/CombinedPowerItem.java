@@ -39,15 +39,24 @@ public final class CombinedPowerItem extends Item {
     }
 
     private static final java.util.Set<PowerItem.Power> SAFE = java.util.EnumSet.of(
-            PowerItem.Power.KAYBOLUS, PowerItem.Power.FREE_LESS,
-            PowerItem.Power.HEAS_YILDIRIM_HALKASI, PowerItem.Power.FAZ_KONTROLU,
-            PowerItem.Power.SHOCKWAVE, PowerItem.Power.VOID_BARRIER,
-            PowerItem.Power.REALITY_SWAP, PowerItem.Power.GLITCH_SHIFT,
+            PowerItem.Power.KAYBOLUS, PowerItem.Power.GLITCH_KUPU,
+            PowerItem.Power.FREE_LESS, PowerItem.Power.HEAS_YILDIRIM_HALKASI,
+            PowerItem.Power.FAZ_KONTROLU, PowerItem.Power.SHOCKWAVE,
+            PowerItem.Power.VOID_BARRIER, PowerItem.Power.REALITY_SWAP,
+            PowerItem.Power.GLITCH_SHIFT, PowerItem.Power.PIXEL_COLLAPSE,
+            PowerItem.Power.RIFT_WALK, PowerItem.Power.GRAVITY_WELL,
             PowerItem.Power.ZIHIN_KIRILMASI, PowerItem.Power.VERI_SICRAMASI,
-            PowerItem.Power.TERS_AKIS, PowerItem.Power.CATLAK_ZIRH,
-            PowerItem.Power.YANKI_KESICI, PowerItem.Power.YANKI_KAYDI,
-            PowerItem.Power.MOR_AYNA, PowerItem.Power.KOD_ARINDIRMA,
-            PowerItem.Power.FAZ_GORUSU, PowerItem.Power.VERI_CEKIMI,
+            PowerItem.Power.KOD_PATLAMASI, PowerItem.Power.TERS_AKIS,
+            PowerItem.Power.GLITCH_KAPANI, PowerItem.Power.BOYUT_CENGELI,
+            PowerItem.Power.KUTLE_SIFIRLAMA, PowerItem.Power.HAYALET_ADIM,
+            PowerItem.Power.VERI_PATLAMASI, PowerItem.Power.CATLAK_ZIRH,
+            PowerItem.Power.YANKI_ZINCIRI, PowerItem.Power.BOSLUK_DALGASI,
+            PowerItem.Power.GERCEKLIK_CIVISI, PowerItem.Power.FAZ_KAFESI,
+            PowerItem.Power.VERI_TARAMASI, PowerItem.Power.PIKSEL_HASADI,
+            PowerItem.Power.MOR_YAKALAYICI, PowerItem.Power.YANKI_KESICI,
+            PowerItem.Power.YANKI_KAYDI, PowerItem.Power.MOR_AYNA,
+            PowerItem.Power.KOD_ARINDIRMA, PowerItem.Power.FAZ_GORUSU,
+            PowerItem.Power.BOYUT_DIKISI, PowerItem.Power.VERI_CEKIMI,
             PowerItem.Power.HATA_SILGECI, PowerItem.Power.RUH_HIRSIZI
     );
 
