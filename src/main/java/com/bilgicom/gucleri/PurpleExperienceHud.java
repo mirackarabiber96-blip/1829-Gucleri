@@ -27,7 +27,7 @@ public final class PurpleExperienceHud {
 
         context.fill(x, y, x + width, y + 5, 0xC0000000);
         context.fill(x, y, x + fill, y + 5, 0xFF8B35D6);
-        String label = "Mor XP: " + PurpleExperience.get(player);
+        String label = "Mor XP: " + PurpleExperience.getDisplay(player);
         context.drawText(client.textRenderer, label, center - client.textRenderer.getWidth(label) / 2,
                 y - 11, 0xFFD79BFF, true);
     }
