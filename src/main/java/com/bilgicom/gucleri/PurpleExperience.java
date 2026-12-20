@@ -15,7 +15,7 @@ public final class PurpleExperience {
     }
 
     private static void writeTenths(PlayerEntity player, int value) {
-        access(player).gucleri$setPurpleXpTenths(value);
+        access(player).gucleri$setPurpleXpTenths(Math.max(0, value));
     }
 
     public static int get(PlayerEntity player) {
@@ -36,7 +36,17 @@ public final class PurpleExperience {
         return true;
     }
 
+    public static void add(PlayerEntity player, int amount) {
+        if (amount > 0) writeTenths(player, (int)Math.min(Integer.MAX_VALUE, (long)readTenths(player) + (long)amount * 10L));
+    }
+
+    public static void remove(PlayerEntity player, int amount) {
+        if (amount > 0) writeTenths(player, Math.max(0, readTenths(player) - amount * 10));
+    }
+
+    // Normal XP kazanımı aynen kalır; kazanılan miktarın yarısı mor XP'ye eklenir.
+    // Ondalık yarımları kaybetmemek için XP'nin onda biri hassasiyetinde saklanır.
     public static void addFromVanillaOrb(PlayerEntity player, int vanillaXp) {
-        if (vanillaXp > 0) writeTenths(player, readTenths(player) + vanillaXp);
+        if (vanillaXp > 0) writeTenths(player, (int)Math.min(Integer.MAX_VALUE, (long)readTenths(player) + (long)vanillaXp * 5L));
     }
 }
