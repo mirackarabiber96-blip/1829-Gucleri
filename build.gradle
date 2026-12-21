@@ -76,75 +76,50 @@ tasks.register('generatePowerAssets') {
           ['silinme_alani','minecraft:item/ink_sac',['minecraft:ink_sac','minecraft:sculk','minecraft:amethyst_shard']]
         ]
         powers.addAll([
-          ['golge_izi','minecraft:item:ender_pearl',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['mor_carpisma','minecraft:item:amethyst_shard',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['bosluk_dikenleri','minecraft:item:pointed_dripstone',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['veri_surgunu','minecraft:item:chorus_fruit',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['cift_yarik','minecraft:item:ender_eye',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['kirik_yansima','minecraft:item:amethyst_shard',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['hata_sarmali','minecraft:item:glow_berries',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['piksel_kancasi','minecraft:item:fishing_rod',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['kod_muhru','minecraft:item:echo_shard',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['sonsuz_basamak','minecraft:item:feather',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['catlak_patika','minecraft:item:crying_obsidian',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['yanki_kapani','minecraft:item:cobweb',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['boyut_dalgasi','minecraft:item:ender_pearl',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['karanlik_yorunge','minecraft:item:ender_eye',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['parcacik_kasirgasi','minecraft:item:amethyst_cluster',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['silk_kopya','minecraft:item:player_head',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['glitch_mizragi','minecraft:item:trident',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['mor_deprem','minecraft:item:obsidian',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['gerceklik_kiskaci','minecraft:item:chain',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['bosluk_yirtigi','minecraft:item:nether_star',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['karanlik_igne','minecraft:item:arrow',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['veri_sokumu','minecraft:item:sculk',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['faz_patika','minecraft:item:chorus_fruit',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['yanki_carpmasi','minecraft:item:bell',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['mor_cember','minecraft:item:amethyst_shard',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['coken_alan','minecraft:item:heavy_core',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['kod_zinciri','minecraft:item:chain',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['boyut_dugumu','minecraft:item:ender_eye',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['glitch_kirbaci','minecraft:item:lead',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['kirik_zemin','minecraft:item:stone',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['hayalet_kivilcim','minecraft:item:glowstone_dust',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['silinme_darbesi','minecraft:item:ink_sac',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['veri_firtinasi','minecraft:item:wind_charge',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['mor_prizma','minecraft:item:amethyst_cluster',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['bosluk_muhru','minecraft:item:obsidian',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['catlak_kalkan','minecraft:item:shield',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['faz_dalgasi','minecraft:item:echo_shard',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['karanlik_tunel','minecraft:item:ender_pearl',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['piksel_kapani','minecraft:item:iron_bars',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['yanki_sicramasi','minecraft:item:chorus_fruit',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['glitch_kivilcimi','minecraft:item:firework_star',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['kod_cekimi','minecraft:item:lead',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['boyut_sarsintisi','minecraft:item:amethyst_shard',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['mor_suruklenme','minecraft:item:purple_dye',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['veri_kafesi','minecraft:item:iron_bars',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['bosluk_oku','minecraft:item:arrow',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['carpik_yanki','minecraft:item:clock',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['hayalet_patlama','minecraft:item:fire_charge',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['catlak_mizrak','minecraft:item:trident',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['silik_yorunge','minecraft:item:ender_eye',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['kirilma_noktasi','minecraft:item:amethyst_shard',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['mor_tirpan','minecraft:item:iron_hoe',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['kod_bozumu','minecraft:item:redstone',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['piksel_cekirdegi','minecraft:item:nether_star',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['yanki_perdesi','minecraft:item:glass',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['boyut_kirbaci','minecraft:item:lead',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['karanlik_kure','minecraft:item:ender_pearl',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['veri_atimi','minecraft:item:firework_star',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['glitch_sarmali','minecraft:item:amethyst_shard',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['bosluk_sicrayisi','minecraft:item:chorus_fruit',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['faz_kirilmasi','minecraft:item:echo_shard',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['mor_cokus','minecraft:item:heavy_core',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['catlak_dalgasi','minecraft:item:obsidian',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['silinme_zinciri','minecraft:item:ink_sac',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['kopya_yansima','minecraft:item:player_head',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['gerceklik_catlagi','minecraft:item:crying_obsidian',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['kod_firtinasi','minecraft:item:redstone_block',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['piksel_muhru','minecraft:item:amethyst_shard',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']],
-          ['boyut_patika','minecraft:item:ender_pearl',['minecraft:amethyst_shard','minecraft:purple_dye','minecraft:ender_pearl']]
+          ['veri_taramasi','minecraft:item:spyglass',['minecraft:amethyst_shard','minecraft:spyglass','minecraft:purple_dye']],
+          ['piksel_hasadi','minecraft:item:iron_hoe',['minecraft:iron_hoe','minecraft:amethyst_shard','minecraft:wheat']],
+          ['hata_silgeci','minecraft:item:snowball',['minecraft:fire_charge','minecraft:amethyst_shard','minecraft:snowball']],
+          ['mor_yakalayici','minecraft:item:hopper',['minecraft:hopper','minecraft:amethyst_shard','minecraft:purple_dye']],
+          ['yanki_kesici','minecraft:item:shield',['minecraft:shield','minecraft:echo_shard','minecraft:amethyst_shard']],
+          ['yanki_kaydi','minecraft:item:echo_shard',['minecraft:echo_shard','minecraft:ender_pearl','minecraft:purple_dye']],
+          ['mor_ayna','minecraft:item:shield',['minecraft:amethyst_shard','minecraft:shield','minecraft:glass']],
+          ['kod_arindirma','minecraft:item:honey_bottle',['minecraft:honey_bottle','minecraft:amethyst_shard','minecraft:milk_bucket']],
+          ['faz_gorusu','minecraft:item:spyglass',['minecraft:spyglass','minecraft:glowstone_dust','minecraft:amethyst_shard']],
+          ['boyut_dikisi','minecraft:item:phantom_membrane',['minecraft:phantom_membrane','minecraft:amethyst_shard','minecraft:iron_ingot']],
+          ['varlik_takasi','minecraft:item:ender_pearl',['minecraft:ender_pearl','minecraft:amethyst_shard','minecraft:chorus_fruit']],
+          ['veri_cekimi','minecraft:item:experience_bottle',['minecraft:experience_bottle','minecraft:amethyst_shard','minecraft:hopper']],
+          ['hiclik_kazisi','minecraft:item:netherite_pickaxe',['minecraft:redstone','minecraft:diamond_pickaxe','minecraft:amethyst_shard']],
+          ['piksel_sicrayisi','minecraft:item:slime_block',['minecraft:slime_block','minecraft:feather','minecraft:amethyst_shard']],
+          ['madde_bukucu','minecraft:item:amethyst_shard',['minecraft:amethyst_shard','minecraft:redstone','minecraft:purple_dye']],
+          ['kopya_sandik','minecraft:item:chest',['minecraft:chest','minecraft:amethyst_shard','minecraft:purple_dye']],
+          ['sonsuz_basamak','minecraft:item:glass',['minecraft:glass','minecraft:amethyst_shard','minecraft:purple_dye']],
+          ['gerceklik_capasi','minecraft:item:obsidian',['minecraft:obsidian','minecraft:amethyst_shard','minecraft:clock']],
+          ['kutle_yankisi','minecraft:item:heavy_core',['minecraft:heavy_core','minecraft:amethyst_shard','minecraft:purple_dye']],
+          ['iz_sokucu','minecraft:item:echo_shard',['minecraft:echo_shard','minecraft:glow_ink_sac','minecraft:amethyst_shard']],
+          ['boyut_darbesi','minecraft:item:piston',['minecraft:piston','minecraft:crying_obsidian','minecraft:amethyst_shard']],
+          ['piksel_yagmuru','minecraft:item:amethyst_cluster',['minecraft:amethyst_cluster','minecraft:glass','minecraft:purple_dye']],
+          ['gecikmeli_darbe','minecraft:item:redstone',['minecraft:redstone','minecraft:echo_shard','minecraft:amethyst_shard']],
+          ['alan_carptirmasi','minecraft:item:compass',['minecraft:compass','minecraft:chorus_fruit','minecraft:purple_dye']],
+          ['boyut_hirsizi','minecraft:item:ender_eye',['minecraft:ender_pearl','minecraft:amethyst_shard','minecraft:purple_dye']],
+          ['lag_tuzagi','minecraft:item:sculk_sensor',['minecraft:sculk_sensor','minecraft:amethyst_shard','minecraft:purple_dye']],
+          ['hasar_zinciri','minecraft:item:chain',['minecraft:chain','minecraft:amethyst_shard','minecraft:redstone']],
+          ['glitch_kapisi','minecraft:item:purple_stained_glass',['minecraft:purple_stained_glass','minecraft:ender_pearl','minecraft:amethyst_shard']],
+          ['veri_hapishanesi','minecraft:item:iron_bars',['minecraft:iron_bars','minecraft:amethyst_shard','minecraft:purple_dye']],
+          ['sistem_cokusu','minecraft:item:redstone_block',['minecraft:redstone_block','minecraft:echo_shard','minecraft:amethyst_shard']],
+          ['gerceklik_hatasi','minecraft:item:crying_obsidian',['minecraft:crying_obsidian','minecraft:echo_shard','minecraft:amethyst_shard']],
+          ['piksel_kuklasi','minecraft:item:string',['minecraft:string','minecraft:amethyst_shard','minecraft:purple_dye']],
+          ['boyut_yankisi','minecraft:item:ender_eye',['minecraft:ender_eye','minecraft:echo_shard','minecraft:crying_obsidian']],
+          ['minik_kopya_dalgasi','minecraft:item:rotten_flesh',['minecraft:echo_shard','minecraft:rotten_flesh','minecraft:purple_dye']],
+          ['boyut_parcalanmasi','minecraft:item:amethyst_shard',['minecraft:amethyst_shard','minecraft:prismarine_shard','minecraft:purple_dye']],
+          ['golge_hukmu','minecraft:item:soul_sand',['minecraft:soul_sand','minecraft:echo_shard','minecraft:purple_dye']],
+          ['ruh_zinciri','minecraft:item:chain',['minecraft:echo_shard','minecraft:soul_sand','minecraft:amethyst_shard']],
+          ['gok_kapsulu','minecraft:item:purple_stained_glass',['minecraft:purple_stained_glass','minecraft:ender_pearl','minecraft:amethyst_shard']],
+          ['hata_kristali','minecraft:item:amethyst_cluster',['minecraft:amethyst_cluster','minecraft:purple_stained_glass','minecraft:sculk_sensor']],
+          ['hiclik_elleri','minecraft:item:soul_soil',['minecraft:soul_soil','minecraft:phantom_membrane','minecraft:amethyst_shard']],
+          ['varlik_silinisi','minecraft:item:dragon_breath',['minecraft:dragon_breath','minecraft:echo_shard','minecraft:purple_dye']],
+          ['zaman_catlagi','minecraft:item:clock',['minecraft:clock','minecraft:amethyst_shard','minecraft:sculk_sensor']],
+          ['ters_evren','minecraft:item:ender_pearl',['minecraft:ender_pearl','minecraft:warped_fungus','minecraft:purple_dye']],
+          ['hata_yankisi','minecraft:item:echo_shard',['minecraft:echo_shard','minecraft:fire_charge','minecraft:amethyst_shard']],
         ])
         powers.each { p ->
             def id=p[0]; def texture=p[1].replace('minecraft:item:','minecraft:item/')
@@ -153,9 +128,43 @@ tasks.register('generatePowerAssets') {
             itemFile.text=groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([model:[type:'minecraft:model',model:"1829_gucleri:item/${id}"]]))
             def modelFile=new File(root,"assets/1829_gucleri/models/item/${id}.json")
             modelFile.parentFile.mkdirs()
-            def modelData = id == 'glitch_kupu' ? [parent:'minecraft:block/cube_all',textures:[all:'1829_gucleri:item/glitch_kupu']] : [parent:'minecraft:item/generated',textures:[layer0:texture]]
+            def modelData = [parent:'minecraft:item/generated',textures:[layer0:"1829_gucleri:item/${id}"]]
+            def image = new java.awt.image.BufferedImage(32, 32, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+            def g = image.createGraphics()
+            g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_OFF)
+            g.setColor(new java.awt.Color(22, 8, 42, 0)); g.fillRect(0, 0, 32, 32)
+            int seed = id.hashCode()
+            int motif = Math.floorMod(seed, 8)
+            def dark = new java.awt.Color(19 + Math.floorMod(seed, 18), 5, 38 + Math.floorMod(seed >>> 4, 35), 255)
+            def violet = new java.awt.Color(125 + Math.floorMod(seed >>> 7, 90), 35, 220 + Math.floorMod(seed >>> 11, 35), 255)
+            def cyan = new java.awt.Color(55, 205 + Math.floorMod(seed >>> 13, 45), 255, 255)
+            g.setColor(dark); g.fillRoundRect(5, 3, 22, 26, 5, 5)
+            g.setColor(violet)
+            switch(motif) {
+              case 0: g.fillPolygon([16,25,16,7] as int[], [4,15,27,15] as int[], 4); break
+              case 1: g.fillOval(6,6,20,20); g.setColor(dark); g.fillOval(11,11,10,10); break
+              case 2: g.fillRect(8,5,16,22); g.fillRect(4,11,24,10); break
+              case 3: g.fillPolygon([6,26,22,10] as int[], [8,8,24,24] as int[], 4); break
+              case 4: g.fillOval(7,4,18,24); g.fillRect(3,13,26,6); break
+              case 5: g.fillPolygon([16,27,22,10,5] as int[], [3,12,25,25,12] as int[], 5); break
+              case 6: g.fillRoundRect(7,5,18,22,8,8); g.fillRect(3,14,26,4); break
+              default: g.fillRect(7,6,18,20); g.fillPolygon([16,27,16,5] as int[], [3,15,28,15] as int[], 4); break
+            }
+            g.setColor(cyan); g.fillRect(4 + Math.floorMod(seed, 5), 8 + Math.floorMod(seed >>> 8, 14), 4, 3); g.fillRect(24, 7 + Math.floorMod(seed >>> 12, 15), 4, 3)
+            // Each item receives its own deterministic 5x5 pixel glyph from its registry ID.
+            g.setColor(new java.awt.Color(250, 225, 255, 255))
+            for (int yy = 0; yy < 5; yy++) for (int xx = 0; xx < 5; xx++) {
+                int bit = Math.floorMod(yy * 5 + xx + Math.floorMod(seed, 11), 31)
+                if (((seed >>> bit) & 1) != 0) g.fillRect(10 + xx * 2, 9 + yy * 2, 2, 2)
+            }
+            g.setColor(new java.awt.Color(245,225,255,255)); g.fillRect(14,2,4,4); g.fillRect(13,26,5,4)
+            g.setColor(new java.awt.Color(255,255,255,110)); g.drawRect(6,4,19,23)
+            g.dispose()
+            def iconFile = new File(root,"assets/1829_gucleri/textures/item/${id}.png")
+            iconFile.parentFile.mkdirs()
+            javax.imageio.ImageIO.write(image, 'png', iconFile)
             modelFile.text=groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(modelData))
-            def recipeFile=new File(root,"data/1829_gucleri/recipe/${id}.json")
+            def recipeFile=new File(root,"data/1829_gucleri/recipes/${id}.json")
             recipeFile.parentFile.mkdirs()
             recipeFile.text=groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([
                 type:'minecraft:crafting_shapeless',
@@ -165,6 +174,8 @@ tasks.register('generatePowerAssets') {
         }
 
         def langFile=new File(root,'assets/1829_gucleri/lang/tr_tr.json')
+        langFile.parentFile.mkdirs()
+        if (!langFile.exists()) langFile.text = '{}'
         def langData=new groovy.json.JsonSlurper().parse(langFile)
         def extraNames=[
           'golge_izi':'Gölge İzi',
@@ -177,6 +188,36 @@ tasks.register('generatePowerAssets') {
           'piksel_kancasi':'Piksel Kancası',
           'kod_muhru':'Kod Mührü',
           'sonsuz_basamak':'Sonsuz Basamak',
+          'boyut_parcalanmasi':'Boyut Parçalanması',
+          'golge_hukmu':'Gölge Hükmü',
+          'ruh_zinciri':'Ruh Zinciri',
+          'gok_kapsulu':'Gök Kapsülü',
+          'hata_kristali':'Hata Kristali',
+          'hiclik_elleri':'Hiçlik Elleri',
+          'varlik_silinisi':'Varlık Silinişi',
+          'zaman_catlagi':'Zaman Çatlağı',
+          'ters_evren':'Ters Evren',
+          'hata_yankisi':'Hata Yankısı',
+          'hiclik_kazisi':'Hiçlik Kazısı',
+          'madde_bukucu':'Madde Bükücü',
+          'kopya_sandik':'Kopya Sandık',
+          'gerceklik_capasi':'Gerçeklik Çapası',
+          'kutle_yankisi':'Kütle Yankısı',
+          'iz_sokucu':'İz Sökücü',
+          'boyut_darbesi':'Boyut Darbesi',
+          'piksel_yagmuru':'Piksel Yağmuru',
+          'gecikmeli_darbe':'Gecikmeli Darbe',
+          'alan_carptirmasi':'Alan Çarpıtması',
+          'lag_tuzagi':'Lag Tuzağı',
+          'hasar_zinciri':'Hasar Zinciri',
+          'glitch_kapisi':'Glitch Kapısı',
+          'veri_hapishanesi':'Veri Hapishanesi',
+          'sistem_cokusu':'Sistem Çöküşü',
+          'gerceklik_hatasi':'Gerçeklik Hatası',
+          'piksel_kuklasi':'Piksel Kuklası',
+          'boyut_yankisi':'Boyut Yankısı',
+          'minik_kopya_dalgasi':'Minik Kopya Dalgası',
+          'boyut_hirsizi':'Boyut Hırsızı',
           'catlak_patika':'Çatlak Patika',
           'yanki_kapani':'Yankı Kapanı',
           'boyut_dalgasi':'Boyut Dalgası',
@@ -235,7 +276,26 @@ tasks.register('generatePowerAssets') {
           'gerceklik_catlagi':'Gerçeklik Çatlağı',
           'kod_firtinasi':'Kod Fırtınası',
           'piksel_muhru':'Piksel Mührü',
-          'boyut_patika':'Boyut Patikası'
+          'boyut_patika':'Boyut Patikası',
+          'yanki_kaydi':'Yankı Kaydı',
+          'mor_ayna':'Mor Ayna',
+          'kod_arindirma':'Kod Arındırma',
+          'faz_gorusu':'Faz Görüşü',
+          'boyut_dikisi':'Boyut Dikişi',
+          'varlik_takasi':'Varlık Takası',
+          
+          
+          'veri_cekimi':'Veri Çekimi',
+          
+          
+          
+          'piksel_sicrayisi':'Piksel Sıçrayışı',
+          'hiclik_kazisi':'Hiçlik Kazısı',
+          
+          'mor_cagrisi':'Mor Çağrısı',
+          'madde_bukucu':'Madde Bükücü',
+          'kopya_sandik':'Kopya Sandık',
+          'sonsuz_basamak':'Sonsuz Basamak'
         ]
         extraNames.each { id,name -> langData["item.1829_gucleri.${id}"]=name }
         langFile.text=groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(langData))
@@ -244,7 +304,7 @@ tasks.register('generatePowerAssets') {
         cloneSkin.bytes=java.util.Base64.decoder.decode('iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACY0lEQVR42u1bO0sDQRCelTyMClqJHkZQEF8oWEiEgKVNem0UO/MXgj9A/AvaiWm0jo2lImglKD6CaGEgiilUCNGosBYqJpfNJpu9y+7dzXS3m5nZ/W7mm5mDkO7gBAWF8lQ8Jyr9+wAAjMCkEufZjzNQLS3gcWECsDqUhNWhpJChRnS0AsDqC7Ds6QiS51PAx1pcu1kUNtSIjg5CuoMTVGUV0KIM8qTTb3D3Xz+z7ksBs4TbxpnrmcKFO8ug5/sAs+TTy5BPL1d9xghwOwd0DG8BAMDGys9bj/8+P3sFgD+Jb265MwJ4U1mn3+CyvQ4TnRQAAdLO/cFt4ZC7X0u/BQJSB+xvneV+r7h/PyDSETAYitiC7t3bCQAARLvmmftHL7t12ZHVF+IAIzjCcLRd5WBLlSlRvMYy6MoqYGSOyt90OCrkaKZnoez5+HGnqfoYAQgAAoAAIACys4CMyLK2VazfMACiZQ9TAAFwKAewevmB0DQ7LRzW97OE9LXOUHtDjD8O1xpn7R6HSW9wiuvgoXjKdSCrr0UKjIbmmJtXb/t1GZHVRxJEABAABEB5H+C7XC/b+BpLiBmS1McIQAAQALUcIJuzTsl5jAAEAAFAACpIUHZqc8LU5yqJZSmNZWnZd4hUhNJU5H8tl6A0l6DN/S9E6QGqHdQuAKT7ACfJnkGII0PXHKZW/97S8LLDca0L1RPaTclrJcjbyBnm+6i4m1IQLHmhMocSKUl2RUFDZax03a5DKbusCABuaJy0LXWqAfDEMGRunKrykdNToF4CFeolahlUytpOJZBmRJqOXKRlqn0Do8tILGTjWaMAAAAASUVORK5CYII=')
         def bookModel=new File(root,'assets/1829_gucleri/models/item/1829_guc_kitabi.json')
         bookModel.text=groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([parent:'minecraft:item/generated',textures:[layer0:'1829_gucleri:item/1829_guc_kitabi']]))
-        def bookRecipe=new File(root,'data/1829_gucleri/recipe/1829_guc_kitabi.json')
+        def bookRecipe=new File(root,'data/1829_gucleri/recipes/1829_guc_kitabi.json')
         bookRecipe.parentFile.mkdirs()
         bookRecipe.text=groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([
             type:'minecraft:crafting_shapeless',

@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.bilgicom.gucleri.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "ExperienceOrbMixin",
+    "PlayerPurpleExperienceMixin",
+    "ForgingScreenHandlerAccessor",
+    "AnvilPowerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

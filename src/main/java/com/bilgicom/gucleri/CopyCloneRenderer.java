@@ -13,25 +13,37 @@ import net.minecraft.client.render.entity.model.EntityModelLayer;
 import net.minecraft.client.render.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Identifier;
 
-public final class CopyCloneRenderer extends MobEntityRenderer<CopyCloneEntity, LivingEntityRenderState, CopyCloneRenderer.Model> {
+public final class CopyCloneRenderer extends MobEntityRenderer<CopyCloneEntity, CopyCloneRenderer.CloneState, CopyCloneRenderer.Model> {
     public static final EntityModelLayer MODEL_LAYER = new EntityModelLayer(
             Identifier.of(GucleriMod.MOD_ID, "kopya_klon"), "main");
+
+    public static final class CloneState extends LivingEntityRenderState {
+        public boolean miniCopy;
+    }
 
     public CopyCloneRenderer(EntityRendererFactory.Context context) {
         super(context, new Model(context.getPart(MODEL_LAYER)), .35F);
     }
 
     @Override
-    public LivingEntityRenderState createRenderState() {
-        return new LivingEntityRenderState();
+    public CloneState createRenderState() {
+        return new CloneState();
     }
 
     @Override
-    public Identifier getTexture(LivingEntityRenderState state) {
-        return Identifier.of(GucleriMod.MOD_ID, "textures/entity/kopya_klon.png");
+    public void updateRenderState(CopyCloneEntity entity, CloneState state, float tickDelta) {
+        super.updateRenderState(entity, state, tickDelta);
+        state.miniCopy = entity.getCommandTags().contains("1829_mini_copy");
     }
 
-    public static final class Model extends EntityModel<LivingEntityRenderState> {
+    @Override
+    public Identifier getTexture(CloneState state) {
+        return Identifier.of(GucleriMod.MOD_ID, state.miniCopy
+                ? "textures/entity/minik_kopya.png"
+                : "textures/entity/kopya_klon.png");
+    }
+
+    public static final class Model extends EntityModel<CloneState> {
         private final ModelPart head;
         private final ModelPart leftArm;
         private final ModelPart rightArm;
@@ -47,16 +59,16 @@ public final class CopyCloneRenderer extends MobEntityRenderer<CopyCloneEntity, 
             ModelData data = new ModelData();
             ModelPartData root = data.getRoot();
             root.addChild("head", ModelPartBuilder.create().uv(0,0).cuboid(-4,-8,-4,8,8,8), ModelTransform.pivot(0,0,0));
-            root.addChild("body", ModelPartBuilder.create().uv(0,16).cuboid(-4,0,-2,8,12,4), ModelTransform.pivot(0,0,0));
-            root.addChild("right_arm", ModelPartBuilder.create().uv(24,16).cuboid(-3,-2,-2,4,12,4), ModelTransform.pivot(-5,2,0));
-            root.addChild("left_arm", ModelPartBuilder.create().uv(40,16).cuboid(-1,-2,-2,4,12,4), ModelTransform.pivot(5,2,0));
-            root.addChild("right_leg", ModelPartBuilder.create().uv(0,32).cuboid(-2,0,-2,4,12,4), ModelTransform.pivot(-2,12,0));
-            root.addChild("left_leg", ModelPartBuilder.create().uv(16,32).cuboid(-2,0,-2,4,12,4), ModelTransform.pivot(2,12,0));
+            root.addChild("body", ModelPartBuilder.create().uv(16,16).cuboid(-4,0,-2,8,12,4), ModelTransform.pivot(0,0,0));
+            root.addChild("right_arm", ModelPartBuilder.create().uv(40,16).cuboid(-3,-2,-2,4,12,4), ModelTransform.pivot(-5,2,0));
+            root.addChild("left_arm", ModelPartBuilder.create().uv(32,48).cuboid(-1,-2,-2,4,12,4), ModelTransform.pivot(5,2,0));
+            root.addChild("right_leg", ModelPartBuilder.create().uv(0,16).cuboid(-2,0,-2,4,12,4), ModelTransform.pivot(-2,12,0));
+            root.addChild("left_leg", ModelPartBuilder.create().uv(16,48).cuboid(-2,0,-2,4,12,4), ModelTransform.pivot(2,12,0));
             return TexturedModelData.of(data,64,64);
         }
 
         @Override
-        public void setAngles(LivingEntityRenderState state) {
+        public void setAngles(CloneState state) {
             head.yaw = state.yawDegrees * (float)(Math.PI/180.0);
             head.pitch = state.pitch * (float)(Math.PI/180.0);
             rightArm.pitch = (float)Math.cos(state.age * .09F) * .12F;

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PAP",
+    "EBE",
+    "PAP"
+  ],
+  "key": {
+    "P": { "item": "minecraft:purple_dye" },
+    "A": { "item": "minecraft:amethyst_shard" },
+    "E": { "item": "minecraft:echo_shard" },
+    "B": { "item": "minecraft:book" }
+  },
+  "result": {
+    "id": "1829_gucleri:1829_guc_kitabi",
+    "count": 1
+  }
+}
