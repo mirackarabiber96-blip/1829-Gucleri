@@ -60,6 +60,7 @@ public final class GucleriMod implements ModInitializer {
     public static final Item FAZ_KAFESI = register("faz_kafesi", PowerItem.Power.FAZ_KAFESI);
     public static final Item SILINME_ALANI = register("silinme_alani", PowerItem.Power.SILINME_ALANI);
     public static final Item GUC_KITABI = registerSimple("1829_guc_kitabi");
+    public static final Item MOR_XP_SISESI = registerPurpleXpBottle();
     public static final Item COMBINED_POWER = registerCombined();
     private static final Map<PowerItem.Power, Item> EXTRA_ITEMS = new EnumMap<>(PowerItem.Power.class);
 
@@ -67,6 +68,12 @@ public final class GucleriMod implements ModInitializer {
         Identifier id = Identifier.of(MOD_ID, name);
         RegistryKey<Item> key = RegistryKey.of(RegistryKeys.ITEM, id);
         return Registry.register(Registries.ITEM, id, new PowerItem(new Item.Settings().registryKey(key), power));
+    }
+
+    private static Item registerPurpleXpBottle() {
+        Identifier id = Identifier.of(MOD_ID, "mor_xp_sisesi");
+        RegistryKey<Item> key = RegistryKey.of(RegistryKeys.ITEM, id);
+        return Registry.register(Registries.ITEM, id, new PurpleXpBottleItem(new Item.Settings().registryKey(key).maxCount(16)));
     }
 
     private static Item registerCombined() {
@@ -97,6 +104,7 @@ public final class GucleriMod implements ModInitializer {
                         .displayName(Text.literal("1829 Güçleri V0.4.5"))
                         .entries((context, entries) -> {
                             entries.add(GUC_KITABI);
+                            entries.add(MOR_XP_SISESI);
                             entries.add(KAYBOLUS);
                             entries.add(GLITCH_KUPU);
                             entries.add(KOPYA_KLON);
