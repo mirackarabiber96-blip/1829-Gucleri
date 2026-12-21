@@ -3,7 +3,6 @@ package com.bilgicom.gucleri;
 import net.minecraft.entity.player.PlayerEntity;
 
 public final class PurpleExperience {
-    public static final int BAR_CAPACITY = 100;
     private PurpleExperience() {}
 
     private static PurpleExperienceAccess access(PlayerEntity player) {
@@ -18,21 +17,18 @@ public final class PurpleExperience {
         access(player).gucleri$setPurpleXpTenths(Math.max(0, value));
     }
 
+    // The number shown is the number of complete purple XP points.
     public static int get(PlayerEntity player) {
         return readTenths(player) / 10;
     }
 
-    public static String getDisplay(PlayerEntity player) {
-        int tenths = readTenths(player);
-        return tenths % 10 == 0 ? Integer.toString(tenths / 10) : (tenths / 10) + ".5";
-    }
-
+    // Ten cells represent the next whole purple XP point.
     public static int getProgressTenths(PlayerEntity player) {
-        return Math.min(readTenths(player), BAR_CAPACITY * 10);
+        return readTenths(player) % 10;
     }
 
     public static boolean has(PlayerEntity player, int amount) {
-        return amount >= 0 && get(player) >= amount;
+        return amount >= 0 && readTenths(player) >= (long) amount * 10L;
     }
 
     public static boolean spend(PlayerEntity player, int amount) {
@@ -45,13 +41,16 @@ public final class PurpleExperience {
         if (amount > 0) writeTenths(player, (int)Math.min(Integer.MAX_VALUE, (long)readTenths(player) + (long)amount * 10L));
     }
 
+    public static void addTenths(PlayerEntity player, int tenths) {
+        if (tenths > 0) writeTenths(player, (int)Math.min(Integer.MAX_VALUE, (long)readTenths(player) + tenths));
+    }
+
     public static void remove(PlayerEntity player, int amount) {
         if (amount > 0) writeTenths(player, Math.max(0, readTenths(player) - amount * 10));
     }
 
-    // Normal XP kazanımı aynen kalır; kazanılan miktarın yarısı mor XP'ye eklenir.
-    // Ondalık yarımları kaybetmemek için XP'nin onda biri hassasiyetinde saklanır.
+    // Vanilla XP remains unchanged; half of each collected orb is added to purple XP.
     public static void addFromVanillaOrb(PlayerEntity player, int vanillaXp) {
-        if (vanillaXp > 0) writeTenths(player, (int)Math.min(Integer.MAX_VALUE, (long)readTenths(player) + (long)vanillaXp * 5L));
+        if (vanillaXp > 0) addTenths(player, vanillaXp * 5);
     }
 }
