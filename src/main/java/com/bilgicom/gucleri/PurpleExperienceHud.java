@@ -18,16 +18,24 @@ public final class PurpleExperienceHud {
         if (player == null || client.options.hudHidden) return;
 
         int center = client.getWindow().getScaledWidth() / 2;
-        // Vanilla XP çubuğunun hemen üstünde, onunla aynı genişlik ve merkezde.
-        int y = client.getWindow().getScaledHeight() - 51;
-        int width = 182;
-        int x = center - width / 2;
+        // Ten distinct cells sit just above the red hearts.
+        int y = client.getWindow().getScaledHeight() - 53;
+        int cellWidth = 16;
+        int cellHeight = 6;
+        int gap = 2;
+        int totalWidth = cellWidth * 10 + gap * 9;
+        int x = center - totalWidth / 2;
         int progress = PurpleExperience.getProgressTenths(player);
-        int fill = progress <= 0 ? 0 : Math.max(1, Math.min(width, progress * width / (PurpleExperience.BAR_CAPACITY * 10)));
 
-        context.fill(x, y, x + width, y + 5, 0xC0000000);
-        context.fill(x, y, x + fill, y + 5, 0xFF8B35D6);
-        String label = "Mor XP: " + PurpleExperience.getDisplay(player) + " XP";
+        for (int i = 0; i < 10; i++) {
+            int cellX = x + i * (cellWidth + gap);
+            context.fill(cellX, y, cellX + cellWidth, y + cellHeight, 0xC0000000);
+            if (i < progress) {
+                context.fill(cellX + 1, y + 1, cellX + cellWidth - 1, y + cellHeight - 1, 0xFF9B42E8);
+            }
+        }
+
+        String label = "Mor XP: " + PurpleExperience.get(player) + " XP";
         context.drawText(client.textRenderer, label, center - client.textRenderer.getWidth(label) / 2,
                 y - 11, 0xFFD79BFF, true);
     }
