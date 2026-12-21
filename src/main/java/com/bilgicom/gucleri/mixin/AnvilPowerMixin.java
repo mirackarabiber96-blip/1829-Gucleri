@@ -63,8 +63,11 @@ public abstract class AnvilPowerMixin {
         if (CombinedPowerItem.isCombined(result)) {
             PowerItem.Power a = CombinedPowerItem.getPower(result, CombinedPowerItem.FIRST);
             PowerItem.Power b = CombinedPowerItem.getPower(result, CombinedPowerItem.SECOND);
-            cir.setReturnValue(CombinedPowerItem.compatible(a, b)
-                    && PurpleExperience.has(player, CombinedPowerItem.cost(a, b)));
+            boolean valid = CombinedPowerItem.compatible(a, b);
+            int cost = valid ? CombinedPowerItem.cost(a, b) : Integer.MAX_VALUE;
+            // Purple XP is the only level cost for a combined power.
+            levelCost.set(0);
+            cir.setReturnValue(valid && PurpleExperience.has(player, cost));
         }
     }
 
